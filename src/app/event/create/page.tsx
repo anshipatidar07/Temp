@@ -19,6 +19,7 @@ import {
   InputLabel,
   InputAdornment,
 } from '@mui/material';
+import { TimePicker } from '@mui/x-date-pickers/TimePicker';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
@@ -30,8 +31,8 @@ import {
 } from '@mui/icons-material';
 import { format, differenceInDays, addDays } from 'date-fns';
 
-interface WeddingFormData {
-  weddingName: string;
+interface eventFormData {
+  eventName: string;
   primaryContact: string;
   contactDetails: string;
   startDate: Date | null;
@@ -39,20 +40,20 @@ interface WeddingFormData {
   ceremonyTime: string;
   receptionTime: string;
   eventDuration: string;
-  checkInTime: string;
-  checkOutTime: string;
+  checkInTime: Date | null;        
+  checkOutTime: Date | null;       
   specialRequirements: string;
 }
 
-interface CreateWeddingProps {
+interface CreateeventProps {
   onClose?: () => void;
-  onSave?: (data: WeddingFormData, isDraft: boolean) => void;
+  onSave?: (data: eventFormData, isDraft: boolean) => void;
 }
 
-const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
+const Createevent: React.FC<CreateeventProps> = ({ onClose, onSave }) => {
   const [currentPage, setCurrentPage] = useState<1 | 2>(1);
-  const [formData, setFormData] = useState<WeddingFormData>({
-    weddingName: '',
+  const [formData, setFormData] = useState<eventFormData>({
+    eventName: '',
     primaryContact: '',
     contactDetails: '',
     startDate: new Date(),
@@ -65,7 +66,7 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
     specialRequirements: '',
   });
 
-  const [errors, setErrors] = useState<Partial<WeddingFormData>>({});
+  const [errors, setErrors] = useState<Partial<eventFormData>>({});
 
   const steps = ['', ''];
   const activeStep = currentPage - 1;
@@ -126,7 +127,7 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
     }
   };
 
-  const handleInputChange = (field: keyof WeddingFormData) => (
+  const handleInputChange = (field: keyof eventFormData) => (
     event: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement> | { target: { value: string } }
   ) => {
     const value = event.target.value;
@@ -145,10 +146,10 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
   };
 
   const validatePage1 = (): boolean => {
-    const newErrors: Partial<WeddingFormData> = {};
+    const newErrors: Partial<eventFormData> = {};
 
-    if (!formData.weddingName.trim()) {
-      newErrors.weddingName = 'Wedding name is required';
+    if (!formData.eventName.trim()) {
+      newErrors.eventName = 'event name is required';
     }
 
     if (!formData.primaryContact.trim()) {
@@ -157,19 +158,21 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
 
     if (!formData.contactDetails.trim()) {
       newErrors.contactDetails = 'Contact details are required';
-    } else {
-      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(formData.contactDetails.trim())) {
-        newErrors.contactDetails = 'Please enter a valid email address';
-      }
-    }
+    } 
+//     else {
+//       const phoneRegex = /^[6-9]\d{9}$/;  // Indian 10-digit mobile numbers
+// if (!phoneRegex.test(formData.contactDetails.trim())) {
+//   newErrors.contactDetails = 'Please enter a valid phone number';
+// }
+
+//     }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
 
   const validatePage2 = (): boolean => {
-    const newErrors: Partial<WeddingFormData> = {};
+    const newErrors: Partial<eventFormData> = {};
 
     if (!formData.startDate) {
       newErrors.startDate = 'Start date is required';
@@ -216,21 +219,21 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
   const renderPage1 = () => (
     <>
       <Typography variant="h6" fontWeight="500" sx={{ mb: 3, color: 'text.primary' }}>
-        Wedding Details
+        Event Details
       </Typography>
 
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Box>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            Wedding Name
+            Event Name
           </Typography>
           <TextField
             fullWidth
             placeholder="e.g. Sarah & David"
-            value={formData.weddingName}
-            onChange={handleInputChange('weddingName')}
-            error={!!errors.weddingName}
-            helperText={errors.weddingName}
+            value={formData.eventName}
+            onChange={handleInputChange('eventName')}
+            error={!!errors.eventName}
+            helperText={errors.eventName}
             variant="outlined"
             sx={{
               '& .MuiOutlinedInput-root': {
@@ -284,7 +287,7 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
           </Typography>
           <TextField
             fullWidth
-            placeholder="e.g. emily.carter@email.com"
+placeholder="e.g. 9876543210"
             value={formData.contactDetails}
             onChange={handleInputChange('contactDetails')}
             error={!!errors.contactDetails}
@@ -378,7 +381,7 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
           </LocalizationProvider>
         </Box>
 
-        {/* Wedding Timing Section */}
+        {/* event Timing Section */}
         <Box>
 
           <Box sx={{ }}>
@@ -516,7 +519,7 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
                 </IconButton>
               )}
               <Typography variant="h5" fontWeight="600" color="text.primary">
-                Create Wedding
+                Create event
               </Typography>
             </Box>
             <IconButton onClick={onClose} size="small">
@@ -616,4 +619,4 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
   );
 };
 
-export default CreateWedding;
+export default Createevent;

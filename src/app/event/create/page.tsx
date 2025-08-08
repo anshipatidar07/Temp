@@ -21,6 +21,7 @@ import {
 } from '@mui/material';
 import { TimePicker } from '@mui/x-date-pickers/TimePicker';
 import { DatePicker } from '@mui/x-date-pickers/DatePicker';
+import { TimePicker } from '@mui/x-date-pickers/TimePicker';
 import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider';
 import { AdapterDateFns } from '@mui/x-date-pickers/AdapterDateFns';
 import { 
@@ -157,15 +158,14 @@ const Createevent: React.FC<CreateeventProps> = ({ onClose, onSave }) => {
     }
 
     if (!formData.contactDetails.trim()) {
-      newErrors.contactDetails = 'Contact details are required';
-    } 
-//     else {
-//       const phoneRegex = /^[6-9]\d{9}$/;  // Indian 10-digit mobile numbers
-// if (!phoneRegex.test(formData.contactDetails.trim())) {
-//   newErrors.contactDetails = 'Please enter a valid phone number';
-// }
+      newErrors.contactDetails = 'Phone number is required';
+    } else {
+      const phoneRegex = /^\+?\d{10,15}$/; // Allows +countrycode and 10–15 digits
+      if (!phoneRegex.test(formData.contactDetails.trim())) {
+        newErrors.contactDetails = 'Please enter a valid phone number';
+      }
+    }
 
-//     }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -283,11 +283,11 @@ const Createevent: React.FC<CreateeventProps> = ({ onClose, onSave }) => {
 
         <Box>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            Contact Details
+            Phone Number
           </Typography>
           <TextField
             fullWidth
-placeholder="e.g. 9876543210"
+            placeholder="e.g. +91 9876543210"
             value={formData.contactDetails}
             onChange={handleInputChange('contactDetails')}
             error={!!errors.contactDetails}
@@ -296,19 +296,14 @@ placeholder="e.g. 9876543210"
             sx={{
               '& .MuiOutlinedInput-root': {
                 backgroundColor: '#f5f5f5',
-                '& fieldset': {
-                  borderColor: '#e0e0e0',
-                },
-                '&:hover fieldset': {
-                  borderColor: '#bdbdbd',
-                },
-                '&.Mui-focused fieldset': {
-                  borderColor: '#e91e63',
-                },
+                '& fieldset': { borderColor: '#e0e0e0' },
+                '&:hover fieldset': { borderColor: '#bdbdbd' },
+                '&.Mui-focused fieldset': { borderColor: '#e91e63' },
               },
             }}
           />
         </Box>
+
       </Box>
     </>
   );
@@ -424,61 +419,68 @@ placeholder="e.g. 9876543210"
           <Typography variant="body1" fontWeight="500" sx={{ mb: 2, color: 'text.primary' }}>
             Additional Settings (Optional)
           </Typography>
-          
+          <LocalizationProvider dateAdapter={AdapterDateFns}>
           <Grid container spacing={2}>
             <Grid item xs={6}>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
                 Check-in Time
               </Typography>
-              <TextField
-                fullWidth
-                placeholder="Select Time"
-                value={formData.checkInTime}
-                onChange={handleInputChange('checkInTime')}
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <TimeIcon sx={{ color: 'text.secondary' }} />
-                    </InputAdornment>
-                  ),
-                }}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    backgroundColor: '#f5f5f5',
-                    '& fieldset': { borderColor: '#e0e0e0' },
-                    '&:hover fieldset': { borderColor: '#bdbdbd' },
-                    '&.Mui-focused fieldset': { borderColor: '#e91e63' },
-                  },
-                }}
-              />
+              <TimePicker
+  value={formData.checkInTime ? new Date(`1970-01-01T${formData.checkInTime}`) : null}
+  onChange={(time) => {
+    setFormData(prev => ({
+      ...prev,
+      checkInTime: time ? format(time, 'HH:mm') : ''
+    }));
+  }}
+  slotProps={{
+    textField: {
+      fullWidth: true,
+      placeholder: "Select Time",
+      sx: {
+        '& .MuiOutlinedInput-root': {
+          backgroundColor: '#f5f5f5',
+          '& fieldset': { borderColor: '#e0e0e0' },
+          '&:hover fieldset': { borderColor: '#bdbdbd' },
+          '&.Mui-focused fieldset': { borderColor: '#e91e63' },
+        },
+      }
+    }
+  }}
+/>
+
             </Grid>
             <Grid item xs={6}>
               <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
                 Check-out Time
               </Typography>
-              <TextField
-                fullWidth
-                placeholder="Select Time"
-                value={formData.checkOutTime}
-                onChange={handleInputChange('checkOutTime')}
-                InputProps={{
-                  endAdornment: (
-                    <InputAdornment position="end">
-                      <TimeIcon sx={{ color: 'text.secondary' }} />
-                    </InputAdornment>
-                  ),
-                }}
-                sx={{
-                  '& .MuiOutlinedInput-root': {
-                    backgroundColor: '#f5f5f5',
-                    '& fieldset': { borderColor: '#e0e0e0' },
-                    '&:hover fieldset': { borderColor: '#bdbdbd' },
-                    '&.Mui-focused fieldset': { borderColor: '#e91e63' },
-                  },
-                }}
-              />
+              <TimePicker
+  value={formData.checkOutTime ? new Date(`1970-01-01T${formData.checkOutTime}`) : null}
+  onChange={(time) => {
+    setFormData(prev => ({
+      ...prev,
+      checkOutTime: time ? format(time, 'HH:mm') : ''
+    }));
+  }}
+  slotProps={{
+    textField: {
+      fullWidth: true,
+      placeholder: "Select Time",
+      sx: {
+        '& .MuiOutlinedInput-root': {
+          backgroundColor: '#f5f5f5',
+          '& fieldset': { borderColor: '#e0e0e0' },
+          '&:hover fieldset': { borderColor: '#bdbdbd' },
+          '&.Mui-focused fieldset': { borderColor: '#e91e63' },
+        },
+      }
+    }
+  }}
+/>
+
             </Grid>
           </Grid>
+          </LocalizationProvider>
         </Box>
 
         {/* Special Requirements Section */}

@@ -1,26 +1,48 @@
 @import "tailwindcss";
 
+/* :root { */
+    /* --primary-font: 'Inter', sans-serif; */
+  /* --primary-color: #333; */
+  /* --background-color: #DDDDDD; greyish */
+/* } */
+
+/* @theme inline { */
+  /* --color-background: var(--background); */
+  /* --color-foreground: var(--foreground); */
+  /* --font-sans: var(--font-geist-sans); */
+  /* --font-mono: var(--font-geist-mono); */
+/* } */
+
+/* @media (prefers-color-scheme: dark) { */
+  /* :root { */
+    /* --background: #0a0a0a; */
+    /* --foreground: #ededed; */
+  /* } */
+/* } */
+
+/* body { */
+  /* background: var(--background); */
+  /* color: var(--foreground); */
+  /* font-family: Arial, Helvetica, sans-serif; */
+/* } */
+
+/* src/app/globals.css */
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --font-family: 'Inter', sans-serif;
+  --primary-text-color: #222222;
+  --background-color: #DDDDDD; /* light grey */
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-family);
+  background-color: var(--background-color);
+  color: var(--primary-text-color);
+}
+
+* {
+  box-sizing: border-box;
 }

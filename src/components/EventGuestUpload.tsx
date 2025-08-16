@@ -271,61 +271,138 @@ const handleFileUpload = (file: File) => {
       accommodationStatus: 12,
     };
 
-    for (let i = 2; i <= 1000; i++) {
-      sheet.getCell(i, colIndex.gender).dataValidation = {
-        type: "list",
-        allowBlank: false,
-        formulae: ['"Male,Female,Other"'],
-      };
+    // for (let i = 2; i <= 1000; i++) {
+    //   sheet.getCell(i, colIndex.gender).dataValidation = {
+    //     type: "list",
+    //     allowBlank: false,
+    //     formulae: ['"Male,Female,Other"'],
+    //   };
 
-      sheet.getCell(i, colIndex.side).dataValidation = {
-        type: "list",
-        allowBlank: false,
-        formulae: ['"Bride,Groom"'],
-      };
+    //   sheet.getCell(i, colIndex.side).dataValidation = {
+    //     type: "list",
+    //     allowBlank: false,
+    //     formulae: ['"Bride,Groom"'],
+    //   };
 
-      sheet.getCell(i, colIndex.phone).dataValidation = {
-        type: "custom",
-        allowBlank: false,
-        formulae: ['AND(ISNUMBER(A1*1),LEN(A1)=10)'],
-        showErrorMessage: true,
-        errorTitle: "Invalid Number",
-        error: "Phone number must be exactly 10 digits.",
-      };
+    //   sheet.getCell(i, colIndex.phone).dataValidation = {
+    //     type: "custom",
+    //     allowBlank: false,
+    //     formulae: ['AND(ISNUMBER(A1*1),LEN(A1)=10)'],
+    //     showErrorMessage: true,
+    //     errorTitle: "Invalid Number",
+    //     error: "Phone number must be exactly 10 digits.",
+    //   };
 
-      sheet.getCell(i, colIndex.whatsapp).dataValidation = {
-        type: "custom",
-        allowBlank: false,
-        formulae: ['AND(ISNUMBER(A1*1),LEN(A1)=10)'],
-        showErrorMessage: true,
-        errorTitle: "Invalid Number",
-        error: "WhatsApp number must be exactly 10 digits.",
-      };
+    //   sheet.getCell(i, colIndex.whatsapp).dataValidation = {
+    //     type: "custom",
+    //     allowBlank: false,
+    //     formulae: ['AND(ISNUMBER(A1*1),LEN(A1)=10)'],
+    //     showErrorMessage: true,
+    //     errorTitle: "Invalid Number",
+    //     error: "WhatsApp number must be exactly 10 digits.",
+    //   };
 
-      sheet.getCell(i, colIndex.isFamilyHead).dataValidation = {
-        type: "list",
-        allowBlank: false,
-        formulae: ['"Yes,No"'],
-      };
+    //   sheet.getCell(i, colIndex.isFamilyHead).dataValidation = {
+    //     type: "list",
+    //     allowBlank: false,
+    //     formulae: ['"Yes,No"'],
+    //   };
 
-      sheet.getCell(i, colIndex.rsvpStatus).dataValidation = {
-        type: "list",
-        allowBlank: false,
-        formulae: ['"Confirmed,Declined,Pending"'],
-      };
+    //   sheet.getCell(i, colIndex.rsvpStatus).dataValidation = {
+    //     type: "list",
+    //     allowBlank: false,
+    //     formulae: ['"Confirmed,Declined,Pending"'],
+    //   };
 
-      sheet.getCell(i, colIndex.guestCategory).dataValidation = {
-        type: "list", 
-        allowBlank: false,
-        formulae: ['"Family,Friends,Colleagues,Relatives"'],
-      };
+    //   sheet.getCell(i, colIndex.guestCategory).dataValidation = {
+    //     type: "list", 
+    //     allowBlank: false,
+    //     formulae: ['"Family,Friends,Colleagues,Relatives"'],
+    //   };
 
-      sheet.getCell(i, colIndex.accommodationStatus).dataValidation = {
-        type: "list",
-        allowBlank: false,
-        formulae: ['"Required,Pending,Not Required"'],
-      };
-    }
+    //   sheet.getCell(i, colIndex.accommodationStatus).dataValidation = {
+    //     type: "list",
+    //     allowBlank: false,
+    //     formulae: ['"Required,Pending,Not Required"'],
+    //   };
+    // }
+
+    const getColumnLetter = (colNumber) => {
+  let letter = '';
+  while (colNumber > 0) {
+    let remainder = (colNumber - 1) % 26;
+    letter = String.fromCharCode(65 + remainder) + letter;
+    colNumber = Math.floor((colNumber - 1) / 26);
+  }
+  return letter;
+};
+
+for (let i = 2; i <= 1000; i++) {
+  // Gender
+  sheet.getCell(i, colIndex.gender).dataValidation = {
+    type: "list",
+    allowBlank: false,
+    formulae: ['"Male,Female,Other"'],
+  };
+
+  // Side
+  sheet.getCell(i, colIndex.side).dataValidation = {
+    type: "list",
+    allowBlank: false,
+    formulae: ['"Bride,Groom"'],
+  };
+
+  // Phone
+  const phoneColLetter = getColumnLetter(colIndex.phone);
+  sheet.getCell(i, colIndex.phone).dataValidation = {
+    type: "custom",
+    allowBlank: false,
+    formulae: [`AND(ISNUMBER(${phoneColLetter}${i}),LEN(${phoneColLetter}${i})=10)`],
+    showErrorMessage: true,
+    errorTitle: "Invalid Number",
+    error: "Phone number must be exactly 10 digits.",
+  };
+
+  // WhatsApp
+  const whatsappColLetter = getColumnLetter(colIndex.whatsapp);
+  sheet.getCell(i, colIndex.whatsapp).dataValidation = {
+    type: "custom",
+    allowBlank: false,
+    formulae: [`AND(ISNUMBER(${whatsappColLetter}${i}),LEN(${whatsappColLetter}${i})=10)`],
+    showErrorMessage: true,
+    errorTitle: "Invalid Number",
+    error: "WhatsApp number must be exactly 10 digits.",
+  };
+
+  // Is Family Head
+  sheet.getCell(i, colIndex.isFamilyHead).dataValidation = {
+    type: "list",
+    allowBlank: false,
+    formulae: ['"Yes,No"'],
+  };
+
+  // RSVP Status
+  sheet.getCell(i, colIndex.rsvpStatus).dataValidation = {
+    type: "list",
+    allowBlank: false,
+    formulae: ['"Confirmed,Declined,Pending"'],
+  };
+
+  // Guest Category
+  sheet.getCell(i, colIndex.guestCategory).dataValidation = {
+    type: "list",
+    allowBlank: false,
+    formulae: ['"Family,Friends,Colleagues,Relatives"'],
+  };
+
+  // Accommodation Status
+  sheet.getCell(i, colIndex.accommodationStatus).dataValidation = {
+    type: "list",
+    allowBlank: false,
+    formulae: ['"Required,Pending,Not Required"'],
+  };
+}
+
 
     sheet.getRow(1).eachCell(cell => {
       cell.font = { bold: true, color: { argb: "FFFFFFFF" } };

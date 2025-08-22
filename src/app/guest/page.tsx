@@ -24,6 +24,31 @@ const GuestPage = () => {
     { _id: '4', name: 'Noah Thompson', side: "Groom's side", attending: true },
     { _id: '5', name: 'Isabella Hayes', side: "Bride's side", attending: false },
     { _id: '6', name: 'Liam Foster', side: "Groom's side", attending: false },
+    { _id: '7', name: 'Ava Mitchell', side: "Bride's side", attending: true },
+    { _id: '8', name: 'Mason Brooks', side: "Groom's side", attending: true },
+    { _id: '9', name: 'Charlotte Reed', side: "Bride's side", attending: false },
+    { _id: '10', name: 'James Parker', side: "Groom's side", attending: true },
+    { _id: '11', name: 'Amelia Collins', side: "Bride's side", attending: true },
+    { _id: '12', name: 'Lucas Rivera', side: "Groom's side", attending: false },
+    { _id: '13', name: 'Mia Turner', side: "Bride's side", attending: true },
+    { _id: '14', name: 'Elijah Cooper', side: "Groom's side", attending: false },
+    { _id: '15', name: 'Harper Phillips', side: "Bride's side", attending: true },
+    { _id: '16', name: 'Benjamin Ward', side: "Groom's side", attending: true },
+    { _id: '17', name: 'Evelyn Hughes', side: "Bride's side", attending: false },
+    { _id: '18', name: 'Alexander Torres', side: "Groom's side", attending: true },
+    { _id: '19', name: 'Abigail Peterson', side: "Bride's side", attending: true },
+    { _id: '20', name: 'William Gray', side: "Groom's side", attending: false },
+    { _id: '21', name: 'Emily Ramirez', side: "Bride's side", attending: false },
+    { _id: '22', name: 'Michael James', side: "Groom's side", attending: true },
+    { _id: '23', name: 'Elizabeth Cook', side: "Bride's side", attending: true },
+    { _id: '24', name: 'Daniel Murphy', side: "Groom's side", attending: false },
+    { _id: '25', name: 'Sofia Rogers', side: "Bride's side", attending: true },
+    { _id: '26', name: 'Henry Morgan', side: "Groom's side", attending: true },
+    { _id: '27', name: 'Avery Bailey', side: "Bride's side", attending: false },
+    { _id: '28', name: 'Jackson Kelly', side: "Groom's side", attending: true },
+    { _id: '29', name: 'Ella Sanders', side: "Bride's side", attending: true },
+    { _id: '30', name: 'Sebastian Price', side: "Groom's side", attending: false },
+
   ]);
   const [loading] = useState<boolean>(false);
   const [error] = useState<string | null>(null);
@@ -70,7 +95,7 @@ const GuestPage = () => {
 
   return (
     <div className="ml-[240px]">
-      <div className="p-8 bg-[#F4F6F8] min-h-screen relative">
+  <div className="p-8 bg-[#F4F6F8] h-svh min-h-0 flex flex-col overflow-hidden">
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-[34px] font-bold">Guests</h1>
           <button
@@ -171,7 +196,7 @@ const GuestPage = () => {
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow-[0_4px_6px_rgba(0,0,0,0.05)] min-h-[400px]">
+  <div className="bg-white rounded-lg shadow-[0_4px_6px_rgba(0,0,0,0.05)] flex-1 min-h-0 flex flex-col">
           <div>
             <div className="flex justify-between items-center bg-[#F7FAFC] py-4 px-6 border-b border-[#E2E8F0]">
               <span className="font-bold text-[#4A5568]" style={{ flex: 1.5 }}>Name</span>
@@ -180,7 +205,7 @@ const GuestPage = () => {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 overflow-y-scroll overscroll-contain [scrollbar-gutter:stable]">
             {loading ? (
               <div className="flex justify-center py-8">
                 <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-300 border-t-gray-500" />

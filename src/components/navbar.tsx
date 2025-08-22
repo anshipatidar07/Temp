@@ -14,18 +14,29 @@ import MenuIcon from '@mui/icons-material/Menu';
 import Toolbar from '@mui/material/Toolbar';
 import DashboardIcon from '@mui/icons-material/Dashboard';
 import PeopleIcon from '@mui/icons-material/People';
-import HotelIcon from '@mui/icons-material/Hotel';
+import ChatIcon from '@mui/icons-material/Chat';
+import DescriptionIcon from '@mui/icons-material/Description';
+import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import DirectionsCarIcon from '@mui/icons-material/DirectionsCar';
-import SettingsIcon from '@mui/icons-material/Settings';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { Hotel, HotelIcon, SettingsIcon } from 'lucide-react';
 
 const drawerWidth = 240;
 
-const navigationItems = [
-  { text: 'Dashboard', icon: <DashboardIcon /> },
-  { text: 'Guests', icon: <PeopleIcon /> },
-  { text: 'Rooms', icon: <HotelIcon /> },
-  { text: 'Transport', icon: <DirectionsCarIcon /> },
-  { text: 'Settings', icon: <SettingsIcon /> }
+const defaultNavItems = [
+  { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
+  { text: 'Guests', icon: <PeopleIcon />, path: '/guest' },
+  { text: 'Rooms', icon: <HotelIcon />, path: '/rooms' },
+  { text: 'Transport', icon: <DirectionsCarIcon />, path: '/transport' },
+  { text: 'Settings', icon: <SettingsIcon />, path: '/settings' }
+];
+
+const guestsNavItems = [
+  { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
+  { text: 'Guests', icon: <PeopleIcon />, path: '/guest' },
+  { text: 'Messages', icon: <ChatIcon />, path: '/messages' },
+  { text: 'Details', icon: <DescriptionIcon />, path: '/details' }
 ];
 
 interface Props {
@@ -36,6 +47,7 @@ export default function Navbar(props: Props) {
   const { window } = props;
   const [mobileOpen, setMobileOpen] = React.useState(false);
   const [isClosing, setIsClosing] = React.useState(false);
+  const pathname = usePathname();
 
   const handleDrawerClose = () => {
     setIsClosing(true);
@@ -52,14 +64,18 @@ export default function Navbar(props: Props) {
     }
   };
 
+  const getNavItems = () => {
+    return pathname === '/guest' ? guestsNavItems : defaultNavItems;
+  };
+
   const drawer = (
-    <div>
+    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <Toolbar />
       <Divider />
-      <List>
-        {navigationItems.map((item) => (
+      <List sx={{ flexGrow: 1 }}>
+        {getNavItems().map((item) => (
           <ListItem key={item.text} disablePadding>
-            <ListItemButton>
+            <ListItemButton component={Link} href={item.path} selected={pathname === item.path}>
               <ListItemIcon>
                 {item.icon}
               </ListItemIcon>
@@ -68,7 +84,35 @@ export default function Navbar(props: Props) {
           </ListItem>
         ))}
       </List>
-    </div>
+      <Divider />
+      {pathname?.startsWith('/guest') ? (
+        <List>
+          <ListItem disablePadding>
+            <ListItemButton
+              component={Link}
+              href="/guest/bulk-upload"
+              selected={pathname?.startsWith('/guest/bulk-upload')}
+            >
+              <ListItemIcon>
+                <CloudUploadIcon />
+              </ListItemIcon>
+              <ListItemText primary="Bulk Upload" />
+            </ListItemButton>
+          </ListItem>
+        </List>
+      ) : (
+        <List>
+          <ListItem disablePadding>
+            <ListItemButton component={Link} href="/settings" selected={pathname === '/settings'}>
+              <ListItemIcon>
+                <SettingsIcon />
+              </ListItemIcon>
+              <ListItemText primary="Settings" />
+            </ListItemButton>
+          </ListItem>
+        </List>
+      )}
+    </Box>
   );
 
   const container = window !== undefined ? () => window().document.body : undefined;
@@ -77,7 +121,7 @@ export default function Navbar(props: Props) {
     <Box sx={{ display: 'flex' }}>
       <CssBaseline />
       
-      {/* Mobile menu button */}
+      {/* Hamburger icon for toggle */}
       <IconButton
         color="inherit"
         aria-label="open drawer"

@@ -48,7 +48,26 @@ const GuestPage = () => {
     { _id: '28', name: 'Jackson Kelly', side: "Groom's side", attending: true },
     { _id: '29', name: 'Ella Sanders', side: "Bride's side", attending: true },
     { _id: '30', name: 'Sebastian Price', side: "Groom's side", attending: false },
-
+    { _id: '31', name: 'Scarlett Bennett', side: "Bride's side", attending: true },
+    { _id: '32', name: 'Logan Ross', side: "Groom's side", attending: false },
+    { _id: '33', name: 'Victoria Diaz', side: "Bride's side", attending: true },
+    { _id: '34', name: 'Joseph Jenkins', side: "Groom's side", attending: true },
+    { _id: '35', name: 'Grace Perry', side: "Bride's side", attending: false },
+    { _id: '36', name: 'David Russell', side: "Groom's side", attending: true },
+    { _id: '37', name: 'Aria Howard', side: "Bride's side", attending: true },
+    { _id: '38', name: 'Carter Diaz', side: "Groom's side", attending: false },
+    { _id: '39', name: 'Luna Bryant', side: "Bride's side", attending: true },
+    { _id: '40', name: 'Mateo Griffin', side: "Groom's side", attending: true },
+    { _id: '41', name: 'Chloe Simmons', side: "Bride's side", attending: false },
+    { _id: '42', name: 'Levi Hayes', side: "Groom's side", attending: true },
+    { _id: '43', name: 'Penelope Ward', side: "Bride's side", attending: true },
+    { _id: '44', name: 'Wyatt Patterson', side: "Groom's side", attending: false },
+    { _id: '45', name: 'Layla Hughes', side: "Bride's side", attending: false },
+    { _id: '46', name: 'Jack Flores', side: "Groom's side", attending: true },
+    { _id: '47', name: 'Nora Cox', side: "Bride's side", attending: true },
+    { _id: '48', name: 'Luke Ramirez', side: "Groom's side", attending: false },
+    { _id: '49', name: 'Zoey Alexander', side: "Bride's side", attending: true },
+    { _id: '50', name: 'Hudson Bryant', side: "Groom's side", attending: true },
   ]);
   const [loading] = useState<boolean>(false);
   const [error] = useState<string | null>(null);
@@ -95,7 +114,7 @@ const GuestPage = () => {
 
   return (
     <div className="ml-[240px]">
-  <div className="p-8 bg-[#F4F6F8] h-svh min-h-0 flex flex-col overflow-hidden">
+      <div className="p-8 bg-[#F4F6F8] min-h-screen relative">
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-[34px] font-bold">Guests</h1>
           <button
@@ -196,7 +215,7 @@ const GuestPage = () => {
           </div>
         </div>
 
-  <div className="bg-white rounded-lg shadow-[0_4px_6px_rgba(0,0,0,0.05)] flex-1 min-h-0 flex flex-col">
+        <div className="bg-white rounded-lg shadow-[0_4px_6px_rgba(0,0,0,0.05)] min-h-[400px]">
           <div>
             <div className="flex justify-between items-center bg-[#F7FAFC] py-4 px-6 border-b border-[#E2E8F0]">
               <span className="font-bold text-[#4A5568]" style={{ flex: 1.5 }}>Name</span>
@@ -205,7 +224,7 @@ const GuestPage = () => {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-scroll overscroll-contain [scrollbar-gutter:stable]">
+          <div className="flex-1 overflow-y-auto">
             {loading ? (
               <div className="flex justify-center py-8">
                 <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-300 border-t-gray-500" />

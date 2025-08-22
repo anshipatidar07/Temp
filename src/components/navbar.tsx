@@ -29,7 +29,6 @@ const defaultNavItems = [
   { text: 'Guests', icon: <PeopleIcon />, path: '/guest' },
   { text: 'Rooms', icon: <HotelIcon />, path: '/rooms' },
   { text: 'Transport', icon: <DirectionsCarIcon />, path: '/transport' },
-  { text: 'Settings', icon: <SettingsIcon />, path: '/settings' }
 ];
 
 const guestsNavItems = [

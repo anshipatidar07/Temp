@@ -113,7 +113,7 @@ const GuestPage = () => {
   });
 
   return (
-    <div className="ml-[240px]">
+    <div style={{ marginLeft: 'var(--drawer-width, 240px)' }}>
       <div className="p-6 bg-[#F4F6F8] min-h-screen relative">
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-4xl font-bold">Guests</h1>

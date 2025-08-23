@@ -114,9 +114,9 @@ const GuestPage = () => {
 
   return (
     <div className="ml-[240px]">
-      <div className="p-8 bg-[#F4F6F8] min-h-screen relative">
+      <div className="p-6 bg-[#F4F6F8] min-h-screen relative">
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-[34px] font-bold">Guests</h1>
+          <h1 className="text-4xl font-bold">Guests</h1>
           <button
             className="inline-flex items-center gap-2 bg-[#2D3748] hover:bg-[#1A202C] text-white px-4 py-2 rounded-md"
             type="button"

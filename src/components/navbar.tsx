@@ -70,7 +70,7 @@ export default function Navbar(props: Props) {
           <h2 style={{ 
             margin: 0, 
             color: '#2D3748',
-``            fontSize: '20px',
+            fontSize: '20px',
             fontWeight: 600,
             letterSpacing: '-0.025em'
           }}>

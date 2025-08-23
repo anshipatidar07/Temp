@@ -20,6 +20,8 @@ import {
   Menu as MenuIcon,
   CloudUpload as CloudUploadIcon,
   Settings as SettingsIcon,
+  Chat as ChatIcon,
+  Description as DescriptionIcon,
 } from '@mui/icons-material';
 import { usePathname, useRouter } from 'next/navigation';
 
@@ -31,6 +33,13 @@ const defaultNavItems = [
   { text: 'Guests', icon: <PeopleIcon />, path: '/guest' },
   { text: 'Rooms', icon: <HotelIcon />, path: '/rooms' },
   { text: 'Transport', icon: <DirectionsCarIcon />, path: '/transport' },
+];
+
+const guestsNavItems = [
+  { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
+  { text: 'Guests', icon: <PeopleIcon />, path: '/guest' },
+  { text: 'Messages', icon: <ChatIcon />, path: '/messages' },
+  { text: 'Details', icon: <DescriptionIcon />, path: '/details' }
 ];
 
 interface Props {
@@ -55,7 +64,9 @@ export default function Navbar(props: Props) {
     );
   }, [drawerOpen]);
 
-  const getNavItems = () => defaultNavItems;
+  const getNavItems = () => {
+    return pathname === '/guest' ? guestsNavItems : defaultNavItems;
+  };
 
   const drawer = (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>

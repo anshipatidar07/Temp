@@ -11,6 +11,11 @@ import {
   Box,
   CssBaseline,
   IconButton,
+  BottomNavigation,
+  BottomNavigationAction,
+  Paper,
+  useMediaQuery,
+  useTheme,
 } from '@mui/material';
 import {
   Dashboard as DashboardIcon,
@@ -29,17 +34,17 @@ const drawerWidth = 240;
 const miniDrawerWidth = 60;
 
 const defaultNavItems = [
-  { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
-  { text: 'Guests', icon: <PeopleIcon />, path: '/guest' },
-  { text: 'Rooms', icon: <HotelIcon />, path: '/rooms' },
-  { text: 'Transport', icon: <DirectionsCarIcon />, path: '/transport' },
+  { text: 'Dashboard', mobileText: 'Home', icon: <DashboardIcon />, path: '/dashboard' },
+  { text: 'Guests', mobileText: 'Guests', icon: <PeopleIcon />, path: '/guest' },
+  { text: 'Rooms', mobileText: 'Rooms', icon: <HotelIcon />, path: '/rooms' },
+  { text: 'Transport', mobileText: 'Travel', icon: <DirectionsCarIcon />, path: '/transport' },
 ];
 
 const guestsNavItems = [
-  { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
-  { text: 'Guests', icon: <PeopleIcon />, path: '/guest' },
-  { text: 'Messages', icon: <ChatIcon />, path: '/messages' },
-  { text: 'Details', icon: <DescriptionIcon />, path: '/details' }
+  { text: 'Dashboard', mobileText: 'Home', icon: <DashboardIcon />, path: '/dashboard' },
+  { text: 'Guests', mobileText: 'Guests', icon: <PeopleIcon />, path: '/guest' },
+  { text: 'Messages', mobileText: 'Chat', icon: <ChatIcon />, path: '/messages' },
+  { text: 'Details', mobileText: 'Info', icon: <DescriptionIcon />, path: '/details' }
 ];
 
 interface Props {
@@ -48,7 +53,9 @@ interface Props {
 
 export default function Navbar(props: Props) {
   const { window } = props;
-  const [drawerOpen, setDrawerOpen] = React.useState(true);
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const [drawerOpen, setDrawerOpen] = React.useState(!isMobile);
   const pathname = usePathname();
   const router = useRouter();
 
@@ -58,14 +65,35 @@ export default function Navbar(props: Props) {
 
   // Set CSS variable on document root so all pages can access it
   React.useEffect(() => {
-    document.documentElement.style.setProperty(
-      '--drawer-width', 
-      drawerOpen ? `${drawerWidth}px` : `${miniDrawerWidth}px`
-    );
-  }, [drawerOpen]);
+    if (isMobile) {
+      document.documentElement.style.setProperty('--drawer-width', '0px');
+      document.documentElement.style.setProperty('--bottom-nav-height', '56px');
+    } else {
+      document.documentElement.style.setProperty(
+        '--drawer-width', 
+        drawerOpen ? `${drawerWidth}px` : `${miniDrawerWidth}px`
+      );
+      document.documentElement.style.setProperty('--bottom-nav-height', '0px');
+    }
+  }, [drawerOpen, isMobile]);
 
   const getNavItems = () => {
-    return pathname === '/guest' ? guestsNavItems : defaultNavItems;
+    const baseItems = pathname === '/guest' ? guestsNavItems : defaultNavItems;
+    const lastItem = pathname?.startsWith('/guest') 
+      ? { 
+          text: 'Bulk Upload',
+          mobileText: 'Upload', 
+          icon: <CloudUploadIcon />, 
+          path: '/guest/bulk-upload' 
+        }
+      : { 
+          text: 'Settings', 
+          mobileText: 'Settings',
+          icon: <SettingsIcon />, 
+          path: '/settings' 
+        };
+    
+    return [...baseItems, lastItem];
   };
 
   const drawer = (
@@ -106,7 +134,7 @@ export default function Navbar(props: Props) {
         {getNavItems().map((item) => (
           <ListItem key={item.text} disablePadding sx={{ mb: 0.5 }}>
             <ListItemButton
-              selected={pathname === item.path}
+              selected={pathname === item.path || pathname?.startsWith(item.path)}
               onClick={() => router.push(item.path)}
               sx={{
                 minHeight: 48,
@@ -129,62 +157,67 @@ export default function Navbar(props: Props) {
           </ListItem>
         ))}
       </List>
-
-      <List sx={{ px: 1 }}>
-        {pathname?.startsWith('/guest') ? (
-          <ListItem disablePadding>
-            <ListItemButton
-              selected={pathname?.startsWith('/guest/bulk-upload')}
-              onClick={() => router.push('/guest/bulk-upload')}
-              sx={{
-                minHeight: 48,
-                justifyContent: drawerOpen ? 'initial' : 'center',
-                px: 2.5,
-                borderRadius: 1,
-              }}
-            >
-              <ListItemIcon
-                sx={{
-                  minWidth: 0,
-                  mr: drawerOpen ? 3 : 'auto',
-                  justifyContent: 'center',
-                }}
-              >
-                <CloudUploadIcon />
-              </ListItemIcon>
-              {drawerOpen && <ListItemText primary="Bulk Upload" />}
-            </ListItemButton>
-          </ListItem>
-        ) : (
-          <ListItem disablePadding>
-            <ListItemButton
-              selected={pathname === '/settings'}
-              onClick={() => router.push('/settings')}
-              sx={{
-                minHeight: 48,
-                justifyContent: drawerOpen ? 'initial' : 'center',
-                px: 2.5,
-                borderRadius: 1,
-              }}
-            >
-              <ListItemIcon
-                sx={{
-                  minWidth: 0,
-                  mr: drawerOpen ? 3 : 'auto',
-                  justifyContent: 'center',
-                }}
-              >
-                <SettingsIcon />
-              </ListItemIcon>
-              {drawerOpen && <ListItemText primary="Settings" />}
-            </ListItemButton>
-          </ListItem>
-        )}
-      </List>
     </Box>
   );
 
   const container = window !== undefined ? () => window().document.body : undefined;
+
+  if (isMobile) {
+    return (
+      <Box>
+        <CssBaseline />
+        <Paper 
+          sx={{ 
+            position: 'fixed', 
+            bottom: 0, 
+            left: 0, 
+            right: 0, 
+            zIndex: 1000,
+            borderTop: '1px solid #e0e0e0'
+          }} 
+          elevation={3}
+        >
+          <BottomNavigation
+            showLabels
+            value={pathname}
+            onChange={(event, newValue) => {
+              router.push(newValue);
+            }}
+            sx={{
+              backgroundColor: 'white',
+              '& .MuiBottomNavigationAction-root': {
+                color: '#6B7280',
+                minWidth: 'auto',
+                padding: '6px 4px',
+                fontSize: '0.75rem',
+                '& .MuiBottomNavigationAction-label': {
+                  fontSize: '0.7rem',
+                  marginTop: '2px',
+                },
+                '&.Mui-selected': {
+                  color: '#2D3748',
+                },
+              },
+            }}
+          >
+            {getNavItems().map((item) => (
+              <BottomNavigationAction
+                key={item.text}
+                label={item.mobileText || item.text}
+                value={item.path}
+                icon={item.icon}
+                sx={{
+                  '&.Mui-selected': {
+                    color: '#2D3748',
+                  },
+                }}
+              />
+            ))}
+          </BottomNavigation>
+        </Paper>
+      </Box>
+    );
+  }
 
   return (
     <Box sx={{ display: 'flex' }}>

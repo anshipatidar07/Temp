@@ -1,10 +1,24 @@
 "use client";
 
-import React, { useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { 
+  Box, 
+  Button, 
+  TextField, 
+  InputAdornment, 
+  Select, 
+  MenuItem, 
+  FormControl,
+  Paper,
+  Typography,
+  Switch,
+  useMediaQuery,
+  useTheme,
+  Chip,
+} from '@mui/material';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
-import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 
 // Placeholder data types
 interface Guest {
@@ -16,6 +30,9 @@ interface Guest {
 
 const GuestPage = () => {
   const router = useRouter();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  
   // Dummy guest data to match the image
   const [guests,setGuests] = useState<Guest[]>([
     { _id: '1', name: 'Sophia Carter', side: "Bride's side", attending: true },
@@ -74,35 +91,9 @@ const GuestPage = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [filterAttending, setFilterAttending] = useState<string | null>(null);
   const [filterAll, setFilterAll] = useState<string | null>(null);
-
-  // State for filter dropdowns
-  const [isAttendingOpen, setIsAttendingOpen] = useState(false);
-  const [isAllOpen, setIsAllOpen] = useState(false);
-  const attendingBtnRef = useRef<HTMLButtonElement | null>(null);
-  const allBtnRef = useRef<HTMLButtonElement | null>(null);
   
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(event.target.value);
-  };
-
-  const handleAttendingFilterClick = () => {
-    setIsAttendingOpen((v) => !v);
-    setIsAllOpen(false);
-  };
-
-  const handleAllFilterClick = () => {
-    setIsAllOpen((v) => !v);
-    setIsAttendingOpen(false);
-  };
-
-  const handleAttendingFilterClose = (filter: string | null) => {
-    setFilterAttending(filter);
-    setIsAttendingOpen(false);
-  };
-
-  const handleAllFilterClose = (filter: string | null) => {
-    setFilterAll(filter);
-    setIsAllOpen(false);
   };
 
   const filteredGuests = guests.filter(guest => {
@@ -113,165 +104,288 @@ const GuestPage = () => {
   });
 
   return (
-    <div style={{ marginLeft: 'var(--drawer-width, 240px)' }}>
-      <div className="p-6 bg-[#F4F6F8] min-h-screen relative">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-4xl font-bold">Guests</h1>
-          <button
-            className="inline-flex items-center gap-2 bg-[#2D3748] hover:bg-[#1A202C] text-white px-4 py-2 rounded-md"
-            type="button"
+    <Box 
+      sx={{ 
+        marginLeft: { xs: 0, md: 'var(--drawer-width, 240px)' },
+        paddingBottom: { xs: 'var(--bottom-nav-height, 56px)', md: 0 },
+        minHeight: '100vh',
+      }}
+    >
+      <Box 
+        sx={{ 
+          p: { xs: 2, md: 3 }, 
+          backgroundColor: '#F4F6F8', 
+          minHeight: '100vh' 
+        }}
+      >
+        {/* Header */}
+        <Box 
+          sx={{ 
+            display: 'flex', 
+            justifyContent: 'space-between', 
+            alignItems: 'center', 
+            mb: { xs: 3, md: 4 }
+          }}
+        >
+          <Typography 
+            variant="h4" 
+            sx={{ 
+              fontWeight: 'bold',
+              fontSize: { xs: '1.75rem', md: '2.125rem' }
+            }}
           >
-            <AddIcon sx={{ fontSize: 18 }} />
-            <span className="leading-none">Add Guest</span>
-          </button>
-        </div>
+            Guests
+          </Typography>
+          <Button
+            variant="contained"
+            startIcon={<AddIcon />}
+            sx={{
+              backgroundColor: '#2D3748',
+              '&:hover': { backgroundColor: '#1A202C' },
+              textTransform: 'none',
+              px: { xs: 2, md: 3 },
+              py: 1,
+              minWidth: 'auto',
+              flexShrink: 0
+            }}
+          >
+            Add Guest
+          </Button>
+        </Box>
 
-        <div className="p-4 bg-white rounded-lg flex items-center gap-4 mb-8 shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center gap-2 flex-1 bg-[#F4F6F8] rounded-md px-3 py-2">
-            <SearchIcon sx={{ fontSize: 18, color: '#6B7280' }} />
-            <input
-              value={searchQuery}
-              onChange={handleSearchChange}
-              placeholder="Search guests"
-              className="w-full bg-transparent outline-none text-[16px]"
-            />
-          </div>
+        {/* Search and Filters */}
+        <Paper 
+          elevation={1}
+          sx={{ 
+            p: { xs: 2, md: 3 }, 
+            mb: { xs: 3, md: 4 },
+            display: 'flex',
+            flexDirection: { xs: 'column', md: 'row' },
+            gap: { xs: 2, md: 2 },
+            alignItems: { xs: 'stretch', md: 'center' }
+          }}
+        >
+          <TextField
+            fullWidth
+            placeholder="Search guests"
+            value={searchQuery}
+            onChange={handleSearchChange}
+            InputProps={{
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon sx={{ color: '#6B7280' }} />
+                </InputAdornment>
+              ),
+            }}
+            sx={{
+              flex: 1,
+              '& .MuiOutlinedInput-root': {
+                backgroundColor: '#F4F6F8',
+                border: 'none',
+                '& fieldset': { border: 'none' },
+                '&:hover fieldset': { border: 'none' },
+                '&.Mui-focused fieldset': { border: 'none' },
+              },
+            }}
+          />
 
-          {/* Attending filter */}
-          <div className="relative">
-            <button
-              ref={attendingBtnRef}
-              onClick={handleAttendingFilterClick}
-              type="button"
-              className="inline-flex items-center gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-4 py-2"
-            >
-              <span className="leading-none">{filterAttending || 'All'}</span>
-              <ExpandMoreIcon sx={{ fontSize: 16 }} />
-            </button>
-            {isAttendingOpen && (
-              <div
-                className="absolute right-0 mt-2 w-44 bg-white border border-[#E2E8F0] rounded-md shadow-lg z-10"
-                role="menu"
+          {/* Filters */}
+          <Box 
+            sx={{ 
+              display: 'flex', 
+              gap: 2,
+              flexDirection: { xs: 'row', md: 'row' },
+              width: { xs: '100%', md: 'auto' }
+            }}
+          >
+            <FormControl sx={{ minWidth: { xs: '50%', md: 120 } }}>
+              <Select
+                value={filterAttending || 'All'}
+                onChange={(e) => setFilterAttending(e.target.value === 'All' ? null : e.target.value)}
+                displayEmpty
+                size="small"
+                sx={{
+                  '& .MuiOutlinedInput-notchedOutline': {
+                    borderColor: '#E2E8F0',
+                  },
+                }}
               >
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAttendingFilterClose('Attending')}
-                >
-                  Attending
-                </button>
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAttendingFilterClose('Not Attending')}
-                >
-                  Not Attending
-                </button>
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAttendingFilterClose(null)}
-                >
-                  All
-                </button>
+                <MenuItem value="All">All</MenuItem>
+                <MenuItem value="Attending">Attending</MenuItem>
+                <MenuItem value="Not Attending">Not Attending</MenuItem>
+              </Select>
+            </FormControl>
 
-              </div>
-            )}
-          </div>
-
-          {/* All filter */}
-          <div className="relative">
-            <button
-              ref={allBtnRef}
-              onClick={handleAllFilterClick}
-              type="button"
-              className="inline-flex items-center gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-4 py-2"
-            >
-              <span className="leading-none">{filterAll || 'All'}</span>
-              <ExpandMoreIcon sx={{ fontSize: 16 }} />
-            </button>
-            {isAllOpen && (
-              <div
-                className="absolute right-0 mt-2 w-44 bg-white border border-[#E2E8F0] rounded-md shadow-lg z-10"
-                role="menu"
+            <FormControl sx={{ minWidth: { xs: '50%', md: 120 } }}>
+              <Select
+                value={filterAll || 'All'}
+                onChange={(e) => setFilterAll(e.target.value === 'All' ? null : e.target.value)}
+                displayEmpty
+                size="small"
+                sx={{
+                  '& .MuiOutlinedInput-notchedOutline': {
+                    borderColor: '#E2E8F0',
+                  },
+                }}
               >
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAllFilterClose("Bride's side")}
-                >
-                  Bride's side
-                </button>
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAllFilterClose("Groom's side")}
-                >
-                  Groom's side
-                </button>
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAllFilterClose(null)}
-                >
-                  All
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+                <MenuItem value="All">All</MenuItem>
+                <MenuItem value="Bride's side">Bride's side</MenuItem>
+                <MenuItem value="Groom's side">Groom's side</MenuItem>
+              </Select>
+            </FormControl>
+          </Box>
+        </Paper>
 
-        <div className="bg-white rounded-lg shadow-[0_4px_6px_rgba(0,0,0,0.05)] min-h-[400px]">
-          <div>
-            <div className="flex justify-between items-center bg-[#F7FAFC] py-4 px-6 border-b border-[#E2E8F0]">
-              <span className="font-bold text-[#4A5568]" style={{ flex: 1.5 }}>Name</span>
-              <span className="font-bold text-[#4A5568]" style={{ flex: 1 }}>Side</span>
-              <span className="font-bold text-[#4A5568]" style={{ flex: 0.5 }}>Attending</span>
-            </div>
-          </div>
+        {/* Guest List */}
+        <Paper elevation={1}>
+          {/* Desktop Header */}
+          {!isMobile && (
+            <Box 
+              sx={{ 
+                display: 'flex', 
+                backgroundColor: '#F7FAFC', 
+                py: 2, 
+                px: 3, 
+                borderBottom: '1px solid #E2E8F0' 
+              }}
+            >
+              <Typography variant="subtitle1" sx={{ flex: 1.5, fontWeight: 'bold', color: '#4A5568' }}>
+                Name
+              </Typography>
+              <Typography variant="subtitle1" sx={{ flex: 1, fontWeight: 'bold', color: '#4A5568' }}>
+                Side
+              </Typography>
+              <Typography variant="subtitle1" sx={{ flex: 0.5, fontWeight: 'bold', color: '#4A5568' }}>
+                Attending
+              </Typography>
+            </Box>
+          )}
 
-          <div className="flex-1 overflow-y-auto">
+          <Box
+            sx={{
+              height: { xs: 'calc(100vh - 280px)', md: 'calc(100vh - 280px)' },
+              overflowY: 'auto',
+              '&::-webkit-scrollbar': {
+                width: '8px',
+              },
+              '&::-webkit-scrollbar-track': {
+                background: '#f1f1f1',
+                borderRadius: '4px',
+              },
+              '&::-webkit-scrollbar-thumb': {
+                background: '#c1c1c1',
+                borderRadius: '4px',
+                '&:hover': {
+                  background: '#a8a8a8',
+                },
+              },
+            }}
+          >
             {loading ? (
-              <div className="flex justify-center py-8">
-                <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-300 border-t-gray-500" />
-              </div>
+              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                <Box sx={{ 
+                  width: 24, 
+                  height: 24, 
+                  border: '2px solid #e0e0e0', 
+                  borderTop: '2px solid #666', 
+                  borderRadius: '50%',
+                  animation: 'spin 1s linear infinite',
+                  '@keyframes spin': {
+                    '0%': { transform: 'rotate(0deg)' },
+                    '100%': { transform: 'rotate(360deg)' },
+                  },
+                }} />
+              </Box>
             ) : error ? (
-              <p className="text-red-600 text-center py-8">{error}</p>
+              <Typography color="error" sx={{ textAlign: 'center', py: 4 }}>
+                {error}
+              </Typography>
             ) : (
-              <ul className="m-0 p-0 list-none">
+              <Box>
                 {filteredGuests.map((guest) => (
-                  <li
+                  <Box
                     key={guest._id}
-                    className="flex justify-between items-center p-4 border-b border-[#E2E8F0] last:border-b-0"
+                    sx={{
+                      display: 'flex',
+                      flexDirection: { xs: 'column', md: 'row' },
+                      alignItems: { xs: 'flex-start', md: 'center' },
+                      p: { xs: 2, md: 2 },
+                      borderBottom: '1px solid #E2E8F0',
+                      '&:last-child': { borderBottom: 'none' },
+                      gap: { xs: 1, md: 0 }
+                    }}
                   >
-                    <div className="flex items-center" style={{ flex: 1.5 }}>
-                      <span className="text-[16px]">{guest.name}</span>
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <span className="text-gray-500">{guest.side}</span>
-                    </div>
-                    <div style={{ flex: 0.5 }}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setGuests(guests.map((ele)=>{
-                            return ele._id==guest._id ? {...ele,attending:!ele.attending} : ele
-                          }))
-                        }}
-                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                          guest.attending ? 'bg-[#1976d2]' : 'bg-gray-300'
-                        }`}
-                        aria-pressed={guest.attending}
-                      >
-                        <span
-                          className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
-                            guest.attending ? 'translate-x-5' : 'translate-x-1'
-                          }`}
+                    {isMobile ? (
+                      <>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                          <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                            {guest.name}
+                          </Typography>
+                          <Switch
+                            checked={guest.attending}
+                            onChange={() => {
+                              setGuests(guests.map((ele) => {
+                                return ele._id === guest._id ? { ...ele, attending: !ele.attending } : ele;
+                              }));
+                            }}
+                            sx={{
+                              '& .MuiSwitch-switchBase.Mui-checked': {
+                                color: '#1976d2',
+                                '& + .MuiSwitch-track': {
+                                  backgroundColor: '#1976d2',
+                                },
+                              },
+                            }}
+                          />
+                        </Box>
+                        <Chip 
+                          label={guest.side} 
+                          size="small" 
+                          sx={{ 
+                            backgroundColor: '#F4F6F8',
+                            color: '#6B7280',
+                            fontSize: '0.75rem'
+                          }} 
                         />
-                      </button>
-                    </div>
-                  </li>
+                      </>
+                    ) : (
+                      <>
+                        <Box sx={{ flex: 1.5 }}>
+                          <Typography variant="body1">{guest.name}</Typography>
+                        </Box>
+                        <Box sx={{ flex: 1 }}>
+                          <Typography variant="body2" color="text.secondary">
+                            {guest.side}
+                          </Typography>
+                        </Box>
+                        <Box sx={{ flex: 0.5 }}>
+                          <Switch
+                            checked={guest.attending}
+                            onChange={() => {
+                              setGuests(guests.map((ele) => {
+                                return ele._id === guest._id ? { ...ele, attending: !ele.attending } : ele;
+                              }));
+                            }}
+                            sx={{
+                              '& .MuiSwitch-switchBase.Mui-checked': {
+                                color: '#1976d2',
+                                '& + .MuiSwitch-track': {
+                                  backgroundColor: '#1976d2',
+                                },
+                              },
+                            }}
+                          />
+                        </Box>
+                      </>
+                    )}
+                  </Box>
                 ))}
-              </ul>
+              </Box>
             )}
-          </div>
-        </div>
-      </div>
-    </div>
+          </Box>
+        </Paper>
+      </Box>
+    </Box>
   );
 };
 

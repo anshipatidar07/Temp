@@ -192,13 +192,13 @@ const GuestPage = () => {
           {/* Filters */}
           <Box 
             sx={{ 
-              display: 'flex', 
-              gap: 2,
-              flexDirection: { xs: 'row', md: 'row' },
-              width: { xs: '100%', md: 'auto' }
+              display: 'flex',
+              width: '100%',
+              gap: { xs: 1.5, md: 2 },
+              alignItems: 'center'
             }}
           >
-            <FormControl sx={{ minWidth: { xs: '50%', md: 120 } }}>
+            <FormControl fullWidth sx={{ flexGrow: { xs: 1, md: 0 }, minWidth: { xs: 0, md: 140 } }}>
               <Select
                 value={filterAttending || 'All'}
                 onChange={(e) => setFilterAttending(e.target.value === 'All' ? null : e.target.value)}
@@ -216,7 +216,7 @@ const GuestPage = () => {
               </Select>
             </FormControl>
 
-            <FormControl sx={{ minWidth: { xs: '50%', md: 120 } }}>
+            <FormControl fullWidth sx={{ flexGrow: { xs: 1, md: 0 }, minWidth: { xs: 0, md: 140 } }}>
               <Select
                 value={filterAll || 'All'}
                 onChange={(e) => setFilterAll(e.target.value === 'All' ? null : e.target.value)}

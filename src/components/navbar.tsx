@@ -78,8 +78,11 @@ export default function Navbar(props: Props) {
   }, [drawerOpen, isMobile]);
 
   const getNavItems = () => {
-    const baseItems = pathname === '/guest' ? guestsNavItems : defaultNavItems;
-    const lastItem = pathname?.startsWith('/guest') 
+    return pathname === '/guest' ? guestsNavItems : defaultNavItems;
+  };
+
+  const getBottomNavItem = () => {
+    return pathname?.startsWith('/guest') 
       ? { 
           text: 'Bulk Upload',
           mobileText: 'Upload', 
@@ -92,8 +95,6 @@ export default function Navbar(props: Props) {
           icon: <SettingsIcon />, 
           path: '/settings' 
         };
-    
-    return [...baseItems, lastItem];
   };
 
   const drawer = (
@@ -157,6 +158,33 @@ export default function Navbar(props: Props) {
           </ListItem>
         ))}
       </List>
+
+      {/* Bottom Navigation Item */}
+      <List sx={{ px: 1 }}>
+        <ListItem disablePadding>
+          <ListItemButton
+            selected={pathname === getBottomNavItem().path || pathname?.startsWith(getBottomNavItem().path)}
+            onClick={() => router.push(getBottomNavItem().path)}
+            sx={{
+              minHeight: 48,
+              justifyContent: drawerOpen ? 'initial' : 'center',
+              px: 2.5,
+              borderRadius: 1,
+            }}
+          >
+            <ListItemIcon
+              sx={{
+                minWidth: 0,
+                mr: drawerOpen ? 3 : 'auto',
+                justifyContent: 'center',
+              }}
+            >
+              {getBottomNavItem().icon}
+            </ListItemIcon>
+            {drawerOpen && <ListItemText primary={getBottomNavItem().text} />}
+          </ListItemButton>
+        </ListItem>
+      </List>
     </Box>
   );
 
@@ -200,7 +228,7 @@ export default function Navbar(props: Props) {
               },
             }}
           >
-            {getNavItems().map((item) => (
+            {[...getNavItems(), getBottomNavItem()].map((item) => (
               <BottomNavigationAction
                 key={item.text}
                 label={item.mobileText || item.text}

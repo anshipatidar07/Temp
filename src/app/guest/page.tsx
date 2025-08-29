@@ -114,7 +114,7 @@ const GuestPage = () => {
       <Box 
         sx={{ 
           p: { xs: 2, md: 3 }, 
-          backgroundColor: '#F4F6F8', 
+          backgroundColor: 'var(--custom-grey)', 
           minHeight: '100vh' 
         }}
       >
@@ -140,8 +140,8 @@ const GuestPage = () => {
             variant="contained"
             startIcon={<AddIcon />}
             sx={{
-              backgroundColor: '#2D3748',
-              '&:hover': { backgroundColor: '#1A202C' },
+              backgroundColor: 'var(--custom-pink)',
+              '&:hover': { backgroundColor: '#D63B7D' },
               textTransform: 'none',
               px: { xs: 2, md: 3 },
               py: 1,
@@ -180,7 +180,7 @@ const GuestPage = () => {
             sx={{
               flex: 1,
               '& .MuiOutlinedInput-root': {
-                backgroundColor: '#F4F6F8',
+                backgroundColor: 'var(--custom-grey)',
                 border: 'none',
                 '& fieldset': { border: 'none' },
                 '&:hover fieldset': { border: 'none' },
@@ -193,7 +193,7 @@ const GuestPage = () => {
           <Box 
             sx={{ 
               display: 'flex',
-              width: '100%',
+              width: { xs: '100%', md: 'auto' },
               gap: { xs: 1.5, md: 2 },
               alignItems: 'center'
             }}
@@ -243,7 +243,7 @@ const GuestPage = () => {
             <Box 
               sx={{ 
                 display: 'flex', 
-                backgroundColor: '#F7FAFC', 
+                backgroundColor: 'var(--custom-grey)', 
                 py: 2, 
                 px: 3, 
                 borderBottom: '1px solid #E2E8F0' 
@@ -342,7 +342,7 @@ const GuestPage = () => {
                           label={guest.side} 
                           size="small" 
                           sx={{ 
-                            backgroundColor: '#F4F6F8',
+                            backgroundColor: 'var(--custom-grey)',
                             color: '#6B7280',
                             fontSize: '0.75rem'
                           }} 

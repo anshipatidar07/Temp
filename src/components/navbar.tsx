@@ -1,3 +1,5 @@
+ 
+
 "use client"
 
 import React from 'react';
@@ -11,6 +13,14 @@ import {
   Box,
   CssBaseline,
   IconButton,
+  useMediaQuery,
+  useTheme,
+  AppBar,
+  Toolbar,
+  Typography,
+  BottomNavigation,
+  BottomNavigationAction,
+  Paper
 } from '@mui/material';
 import {
   Dashboard as DashboardIcon,
@@ -52,20 +62,41 @@ export default function Navbar(props: Props) {
   const pathname = usePathname();
   const router = useRouter();
 
-  const handleDrawerToggle = () => {
-    setDrawerOpen(prev => !prev);
-  };
+  const theme = useTheme();
+  
+  // Check if viewport is mobile (smaller than "md" breakpoint)
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const [mobileOpen, setMobileOpen] = React.useState(false);
+
+ const handleDrawerToggle = () => {
+  setMobileOpen(!mobileOpen); // for mobile
+};
+
+const handleDesktopDrawerToggle = () => {
+  setDrawerOpen(!drawerOpen); // for desktop
+};
 
   // Set CSS variable on document root so all pages can access it
   React.useEffect(() => {
     document.documentElement.style.setProperty(
       '--drawer-width', 
       drawerOpen ? `${drawerWidth}px` : `${miniDrawerWidth}px`
+ 
     );
   }, [drawerOpen]);
 
   const getNavItems = () => {
     return pathname === '/guest' ? guestsNavItems : defaultNavItems;
+  };
+
+  const getCurrentNavValue = () => {
+    const navItems = getNavItems();
+    const currentItem = navItems.find(item => item.path === pathname);
+    return currentItem ? pathname : navItems[0].path;
+  };
+
+  const handleNavChange = (event: React.SyntheticEvent, newValue: string) => {
+    router.push(newValue);
   };
 
   const drawer = (
@@ -89,7 +120,7 @@ export default function Navbar(props: Props) {
           </h2>
         )}
         <IconButton
-          onClick={handleDrawerToggle}
+          onClick={handleDesktopDrawerToggle}
           size="small"
           sx={{ 
             color: '#2D3748',
@@ -186,7 +217,68 @@ export default function Navbar(props: Props) {
 
   const container = window !== undefined ? () => window().document.body : undefined;
 
-  return (
+  // -------------------------------MOBILE NAVBAR ------------------------------------
+ const mobileNavbar = (
+  <>
+    {/* Add bottom padding to body to prevent content from being hidden behind navbar */}
+    <style jsx global>{`
+      body {
+        padding-bottom: 64px;
+      }
+    `}</style>
+
+    {/* Bottom Horizontal Navigation */}
+    <Paper 
+      sx={{ 
+        position: 'fixed', 
+        bottom: 0, 
+        left: 0, 
+        right: 0,
+        zIndex: 1000,
+        boxShadow: '0 -1px 3px rgba(0,0,0,0.1)'
+      }} 
+      elevation={3}
+    >
+   <BottomNavigation
+  value={getCurrentNavValue()}
+  onChange={handleNavChange}
+  showLabels
+  sx={{
+    height: 64, // force fixed height
+    '& .MuiBottomNavigationAction-root': {
+      minWidth: 'auto',
+      padding: '6px 12px',
+      flex: 1, // evenly space items
+      '&.Mui-selected': {
+        color: '#1976d2',
+      },
+    },
+    '& .MuiBottomNavigationAction-label': {
+      fontSize: '0.75rem',
+      lineHeight: 1.2,
+      transition: 'none', // prevent font growing on select
+      '&.Mui-selected': {
+        fontSize: '0.75rem', // keep same size when selected
+      },
+    },
+  }}
+>
+
+        {getNavItems().map((item) => (
+          <BottomNavigationAction
+            key={item.text}
+            label={item.text}
+            value={item.path}
+            icon={item.icon}
+          />
+        ))}
+      </BottomNavigation>
+    </Paper>
+  </>
+);
+
+  // -------------------------------DESKTOP NAVBAR ------------------------------------
+  const desktopNavbar = (
     <Box sx={{ display: 'flex' }}>
       <CssBaseline />
 
@@ -215,4 +307,6 @@ export default function Navbar(props: Props) {
       </Drawer>
     </Box>
   );
+
+  return isMobile ? mobileNavbar : desktopNavbar;
 }

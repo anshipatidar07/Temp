@@ -1,5 +1,3 @@
- 
-
 "use client"
 
 import React from 'react';
@@ -63,25 +61,21 @@ export default function Navbar(props: Props) {
   const router = useRouter();
 
   const theme = useTheme();
-  
-  // Check if viewport is mobile (smaller than "md" breakpoint)
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const [mobileOpen, setMobileOpen] = React.useState(false);
 
- const handleDrawerToggle = () => {
-  setMobileOpen(!mobileOpen); // for mobile
-};
+  const handleDrawerToggle = () => {
+    setMobileOpen(!mobileOpen); // for mobile
+  };
 
-const handleDesktopDrawerToggle = () => {
-  setDrawerOpen(!drawerOpen); // for desktop
-};
+  const handleDesktopDrawerToggle = () => {
+    setDrawerOpen(!drawerOpen); // for desktop
+  };
 
-  // Set CSS variable on document root so all pages can access it
   React.useEffect(() => {
     document.documentElement.style.setProperty(
       '--drawer-width', 
       drawerOpen ? `${drawerWidth}px` : `${miniDrawerWidth}px`
- 
     );
   }, [drawerOpen]);
 
@@ -218,64 +212,61 @@ const handleDesktopDrawerToggle = () => {
   const container = window !== undefined ? () => window().document.body : undefined;
 
   // -------------------------------MOBILE NAVBAR ------------------------------------
- const mobileNavbar = (
-  <>
-    {/* Add bottom padding to body to prevent content from being hidden behind navbar */}
-    <style jsx global>{`
-      body {
-        padding-bottom: 64px;
-      }
-    `}</style>
+  const mobileNavbar = (
+    <>
+      <style jsx global>{`
+        body {
+          padding-bottom: 64px;
+        }
+      `}</style>
 
-    {/* Bottom Horizontal Navigation */}
-    <Paper 
-      sx={{ 
-        position: 'fixed', 
-        bottom: 0, 
-        left: 0, 
-        right: 0,
-        zIndex: 1000,
-        boxShadow: '0 -1px 3px rgba(0,0,0,0.1)'
-      }} 
-      elevation={3}
-    >
-   <BottomNavigation
-  value={getCurrentNavValue()}
-  onChange={handleNavChange}
-  showLabels
-  sx={{
-    height: 64, // force fixed height
-    '& .MuiBottomNavigationAction-root': {
-      minWidth: 'auto',
-      padding: '6px 12px',
-      flex: 1, // evenly space items
-      '&.Mui-selected': {
-        color: '#1976d2',
-      },
-    },
-    '& .MuiBottomNavigationAction-label': {
-      fontSize: '0.75rem',
-      lineHeight: 1.2,
-      transition: 'none', // prevent font growing on select
-      '&.Mui-selected': {
-        fontSize: '0.75rem', // keep same size when selected
-      },
-    },
-  }}
->
-
-        {getNavItems().map((item) => (
-          <BottomNavigationAction
-            key={item.text}
-            label={item.text}
-            value={item.path}
-            icon={item.icon}
-          />
-        ))}
-      </BottomNavigation>
-    </Paper>
-  </>
-);
+      <Paper 
+        sx={{ 
+          position: 'fixed', 
+          bottom: 0, 
+          left: 0, 
+          right: 0,
+          zIndex: 1000,
+          boxShadow: '0 -1px 3px rgba(0,0,0,0.1)'
+        }} 
+        elevation={3}
+      >
+        <BottomNavigation
+          value={getCurrentNavValue()}
+          onChange={handleNavChange}
+          showLabels
+          sx={{
+            height: 64,
+            '& .MuiBottomNavigationAction-root': {
+              minWidth: 'auto',
+              padding: '6px 12px',
+              flex: 1,
+              '&.Mui-selected': {
+                color: '#1976d2',
+              },
+            },
+            '& .MuiBottomNavigationAction-label': {
+              fontSize: '0.75rem',
+              lineHeight: 1.2,
+              transition: 'none',
+              '&.Mui-selected': {
+                fontSize: '0.75rem',
+              },
+            },
+          }}
+        >
+          {getNavItems().map((item) => (
+            <BottomNavigationAction
+              key={item.text}
+              label={item.text}
+              value={item.path}
+              icon={item.icon}
+            />
+          ))}
+        </BottomNavigation>
+      </Paper>
+    </>
+  );
 
   // -------------------------------DESKTOP NAVBAR ------------------------------------
   const desktopNavbar = (

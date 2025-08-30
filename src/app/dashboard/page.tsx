@@ -82,7 +82,7 @@ const Dashboard: React.FC = () => {
   ];
 
   return (
-    <div className="p-6 bg-gray-50 min-h-screen">
+    <div className="p-6 bg-gray-50 min-h-svh" style={{ marginLeft: 'var(--drawer-width, 240px)' }}>
       {/* Header */}
       <div className="flex justify-between items-center mb-8">
         <div>

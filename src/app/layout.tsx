@@ -53,6 +53,7 @@
 //   )
 // }
 
+
 import './globals.css';
 import { ReactNode } from 'react';
 import Navbar from '../components/navbar'; // Correct path to your Navbar component

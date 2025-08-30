@@ -4,18 +4,15 @@ import React from 'react';
 export default function LoginPage() {
   const handleGoogleSignIn = () => {
     // In a real app, this would handle Google authentication
-    // For now, it just navigates to /event/create
-    window.location.href = '/event/create';
+    // For now, it just navigates to /dashboard
+    window.location.href = '/dashboard';
   };
 
   return (
     <div className="min-h-screen relative flex items-center justify-center">
       {/* Background Image with Overlay */}
       <div 
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat  blur-sm"
-        style={{
-          backgroundImage: "url('/cover_page_bg.jpg')"
-        }}
+          className="absolute inset-0 bg-custom-grey"
       >
         {/* Overlay for transparency effect */}
         <div className="absolute inset-0  "></div>
@@ -80,7 +77,9 @@ export default function LoginPage() {
             {/* Sign In Button */}
             <button
               type="button"
-              className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition duration-150 ease-in-out"
+              onClick={handleGoogleSignIn}
+              className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-semibold text-white bg-custom-pink hover:bg-pink-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pink-500 transition-all duration-200 transform hover:-translate-y-0.5 hover:shadow-md"
+              style={{ backgroundColor: '#ec4899' }}
             >
               Sign In
             </button>
@@ -99,7 +98,7 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={handleGoogleSignIn}
-              className="w-full flex items-center justify-center px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition duration-150 ease-in-out"
+              className="w-full flex items-center justify-center px-4 py-3 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pink-500 transition-all duration-200 transform hover:-translate-y-0.5 hover:shadow-md"
             >
               <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
                 <path

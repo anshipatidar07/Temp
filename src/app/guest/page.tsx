@@ -28,13 +28,280 @@ interface Guest {
   attending: boolean;
 }
 
+// Search Bar Component
+interface SearchBarProps {
+  searchQuery: string;
+  filterAttending: string | null;
+  filterAll: string | null;
+  onSearchChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onFilterAttendingChange: (value: string | null) => void;
+  onFilterAllChange: (value: string | null) => void;
+}
+
+const SearchBar: React.FC<SearchBarProps> = ({
+  searchQuery,
+  filterAttending,
+  filterAll,
+  onSearchChange,
+  onFilterAttendingChange,
+  onFilterAllChange
+}) => {
+  return (
+    <Paper 
+      elevation={1}
+      sx={{ 
+        p: { xs: 2, md: 3 }, 
+        mb: { xs: 3, md: 4 },
+        display: 'flex',
+        flexDirection: { xs: 'column', md: 'row' },
+        gap: { xs: 2, md: 2 },
+        alignItems: { xs: 'stretch', md: 'center' }
+      }}
+    >
+      <TextField
+        fullWidth
+        placeholder="Search guests"
+        value={searchQuery}
+        onChange={onSearchChange}
+        InputProps={{
+          startAdornment: (
+            <InputAdornment position="start">
+              <SearchIcon sx={{ color: '#6B7280' }} />
+            </InputAdornment>
+          ),
+        }}
+        sx={{
+          flex: 1,
+          '& .MuiOutlinedInput-root': {
+            backgroundColor: 'var(--custom-grey)',
+            border: 'none',
+            '& fieldset': { border: 'none' },
+            '&:hover fieldset': { border: 'none' },
+            '&.Mui-focused fieldset': { border: 'none' },
+          },
+        }}
+      />
+
+      {/* Filters */}
+      <Box 
+        sx={{ 
+          display: 'flex',
+          width: { xs: '100%', md: 'auto' },
+          gap: { xs: 1.5, md: 2 },
+          alignItems: 'center'
+        }}
+      >
+        <FormControl fullWidth sx={{ flexGrow: { xs: 1, md: 0 }, minWidth: { xs: 0, md: 140 } }}>
+          <Select
+            value={filterAttending || 'All'}
+            onChange={(e) => onFilterAttendingChange(e.target.value === 'All' ? null : e.target.value)}
+            displayEmpty
+            size="small"
+            sx={{
+              '& .MuiOutlinedInput-notchedOutline': {
+                borderColor: '#E2E8F0',
+              },
+            }}
+          >
+            <MenuItem value="All">All</MenuItem>
+            <MenuItem value="Attending">Attending</MenuItem>
+            <MenuItem value="Not Attending">Not Attending</MenuItem>
+          </Select>
+        </FormControl>
+
+        <FormControl fullWidth sx={{ flexGrow: { xs: 1, md: 0 }, minWidth: { xs: 0, md: 140 } }}>
+          <Select
+            value={filterAll || 'All'}
+            onChange={(e) => onFilterAllChange(e.target.value === 'All' ? null : e.target.value)}
+            displayEmpty
+            size="small"
+            sx={{
+              '& .MuiOutlinedInput-notchedOutline': {
+                borderColor: '#E2E8F0',
+              },
+            }}
+          >
+            <MenuItem value="All">All</MenuItem>
+            <MenuItem value="Bride's side">Bride's side</MenuItem>
+            <MenuItem value="Groom's side">Groom's side</MenuItem>
+          </Select>
+        </FormControl>
+      </Box>
+    </Paper>
+  );
+};
+
+// Guest List Component
+interface GuestListProps {
+  guests: Guest[];
+  loading: boolean;
+  error: string | null;
+  onToggleAttending: (guestId: string) => void;
+}
+
+const GuestList: React.FC<GuestListProps> = ({
+  guests,
+  loading,
+  error,
+  onToggleAttending
+}) => {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+
+  return (
+    <Paper elevation={1}>
+      {/* Desktop Header */}
+      {!isMobile && (
+        <Box 
+          sx={{ 
+            display: 'flex', 
+            backgroundColor: 'var(--custom-grey)', 
+            py: 2, 
+            px: 3, 
+            borderBottom: '1px solid #E2E8F0' 
+          }}
+        >
+          <Typography variant="subtitle1" sx={{ flex: 1.5, fontWeight: 'bold', color: '#4A5568' }}>
+            Name
+          </Typography>
+          <Typography variant="subtitle1" sx={{ flex: 1, fontWeight: 'bold', color: '#4A5568' }}>
+            Side
+          </Typography>
+          <Typography variant="subtitle1" sx={{ flex: 0.5, fontWeight: 'bold', color: '#4A5568' }}>
+            Attending
+          </Typography>
+        </Box>
+      )}
+
+      <Box
+        sx={{
+          height: { xs: 'calc(100vh - 280px)', md: 'calc(100vh - 280px)' },
+          overflowY: 'auto',
+          '&::-webkit-scrollbar': {
+            width: '8px',
+          },
+          '&::-webkit-scrollbar-track': {
+            background: '#f1f1f1',
+            borderRadius: '4px',
+          },
+          '&::-webkit-scrollbar-thumb': {
+            background: '#c1c1c1',
+            borderRadius: '4px',
+            '&:hover': {
+              background: '#a8a8a8',
+            },
+          },
+        }}
+      >
+        {loading ? (
+          <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+            <Box sx={{ 
+              width: 24, 
+              height: 24, 
+              border: '2px solid #e0e0e0', 
+              borderTop: '2px solid #666', 
+              borderRadius: '50%',
+              animation: 'spin 1s linear infinite',
+              '@keyframes spin': {
+                '0%': { transform: 'rotate(0deg)' },
+                '100%': { transform: 'rotate(360deg)' },
+              },
+            }} />
+          </Box>
+        ) : error ? (
+          <Typography color="error" sx={{ textAlign: 'center', py: 4 }}>
+            {error}
+          </Typography>
+        ) : guests.length === 0 ? (
+          <Typography sx={{ textAlign: 'center', py: 4, color: 'text.secondary' }}>
+            No guests found matching your criteria.
+          </Typography>
+        ) : (
+          <Box>
+            {guests.map((guest) => (
+              <Box
+                key={guest._id}
+                sx={{
+                  display: 'flex',
+                  flexDirection: { xs: 'column', md: 'row' },
+                  alignItems: { xs: 'flex-start', md: 'center' },
+                  p: { xs: 2, md: 2 },
+                  borderBottom: '1px solid #E2E8F0',
+                  '&:last-child': { borderBottom: 'none' },
+                  gap: { xs: 1, md: 0 }
+                }}
+              >
+                {isMobile ? (
+                  <>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
+                      <Typography variant="body1" sx={{ fontWeight: 500 }}>
+                        {guest.name}
+                      </Typography>
+                      <Switch
+                        checked={guest.attending}
+                        onChange={() => onToggleAttending(guest._id)}
+                        sx={{
+                          '& .MuiSwitch-switchBase.Mui-checked': {
+                            color: 'var(--custom-pink)',
+                            '& + .MuiSwitch-track': {
+                              backgroundColor: 'var(--custom-pink)',
+                            },
+                          },
+                        }}
+                      />
+                    </Box>
+                    <Chip 
+                      label={guest.side} 
+                      size="small" 
+                      sx={{ 
+                        backgroundColor: 'var(--custom-grey)',
+                        color: '#6B7280',
+                        fontSize: '0.75rem'
+                      }} 
+                    />
+                  </>
+                ) : (
+                  <>
+                    <Box sx={{ flex: 1.5 }}>
+                      <Typography variant="body1">{guest.name}</Typography>
+                    </Box>
+                    <Box sx={{ flex: 1 }}>
+                      <Typography variant="body2" color="text.secondary">
+                        {guest.side}
+                      </Typography>
+                    </Box>
+                    <Box sx={{ flex: 0.5 }}>
+                      <Switch
+                        checked={guest.attending}
+                        onChange={() => onToggleAttending(guest._id)}
+                        sx={{
+                          '& .MuiSwitch-switchBase.Mui-checked': {
+                            color: 'var(--custom-pink)',
+                            '& + .MuiSwitch-track': {
+                              backgroundColor: 'var(--custom-pink)',
+                            },
+                          },
+                        }}
+                      />
+                    </Box>
+                  </>
+                )}
+              </Box>
+            ))}
+          </Box>
+        )}
+      </Box>
+    </Paper>
+  );
+};
+
 const GuestPage = () => {
   const router = useRouter();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   
   // Dummy guest data to match the image
-  const [guests,setGuests] = useState<Guest[]>([
+  const [guests, setGuests] = useState<Guest[]>([
     { _id: '1', name: 'Sophia Carter', side: "Bride's side", attending: true },
     { _id: '2', name: 'Ethan Bennett', side: "Groom's side", attending: false },
     { _id: '3', name: 'Olivia Harper', side: "Bride's side", attending: true },
@@ -86,6 +353,7 @@ const GuestPage = () => {
     { _id: '49', name: 'Zoey Alexander', side: "Bride's side", attending: true },
     { _id: '50', name: 'Hudson Bryant', side: "Groom's side", attending: true },
   ]);
+  
   const [loading] = useState<boolean>(false);
   const [error] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -94,6 +362,12 @@ const GuestPage = () => {
   
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(event.target.value);
+  };
+
+  const handleToggleAttending = (guestId: string) => {
+    setGuests(guests.map((guest) => {
+      return guest._id === guestId ? { ...guest, attending: !guest.attending } : guest;
+    }));
   };
 
   const filteredGuests = guests.filter(guest => {
@@ -153,237 +427,23 @@ const GuestPage = () => {
           </Button>
         </Box>
 
-        {/* Search and Filters */}
-        <Paper 
-          elevation={1}
-          sx={{ 
-            p: { xs: 2, md: 3 }, 
-            mb: { xs: 3, md: 4 },
-            display: 'flex',
-            flexDirection: { xs: 'column', md: 'row' },
-            gap: { xs: 2, md: 2 },
-            alignItems: { xs: 'stretch', md: 'center' }
-          }}
-        >
-          <TextField
-            fullWidth
-            placeholder="Search guests"
-            value={searchQuery}
-            onChange={handleSearchChange}
-            InputProps={{
-              startAdornment: (
-                <InputAdornment position="start">
-                  <SearchIcon sx={{ color: '#6B7280' }} />
-                </InputAdornment>
-              ),
-            }}
-            sx={{
-              flex: 1,
-              '& .MuiOutlinedInput-root': {
-                backgroundColor: 'var(--custom-grey)',
-                border: 'none',
-                '& fieldset': { border: 'none' },
-                '&:hover fieldset': { border: 'none' },
-                '&.Mui-focused fieldset': { border: 'none' },
-              },
-            }}
-          />
+        {/* Search Bar Component */}
+        <SearchBar
+          searchQuery={searchQuery}
+          filterAttending={filterAttending}
+          filterAll={filterAll}
+          onSearchChange={handleSearchChange}
+          onFilterAttendingChange={setFilterAttending}
+          onFilterAllChange={setFilterAll}
+        />
 
-          {/* Filters */}
-          <Box 
-            sx={{ 
-              display: 'flex',
-              width: { xs: '100%', md: 'auto' },
-              gap: { xs: 1.5, md: 2 },
-              alignItems: 'center'
-            }}
-          >
-            <FormControl fullWidth sx={{ flexGrow: { xs: 1, md: 0 }, minWidth: { xs: 0, md: 140 } }}>
-              <Select
-                value={filterAttending || 'All'}
-                onChange={(e) => setFilterAttending(e.target.value === 'All' ? null : e.target.value)}
-                displayEmpty
-                size="small"
-                sx={{
-                  '& .MuiOutlinedInput-notchedOutline': {
-                    borderColor: '#E2E8F0',
-                  },
-                }}
-              >
-                <MenuItem value="All">All</MenuItem>
-                <MenuItem value="Attending">Attending</MenuItem>
-                <MenuItem value="Not Attending">Not Attending</MenuItem>
-              </Select>
-            </FormControl>
-
-            <FormControl fullWidth sx={{ flexGrow: { xs: 1, md: 0 }, minWidth: { xs: 0, md: 140 } }}>
-              <Select
-                value={filterAll || 'All'}
-                onChange={(e) => setFilterAll(e.target.value === 'All' ? null : e.target.value)}
-                displayEmpty
-                size="small"
-                sx={{
-                  '& .MuiOutlinedInput-notchedOutline': {
-                    borderColor: '#E2E8F0',
-                  },
-                }}
-              >
-                <MenuItem value="All">All</MenuItem>
-                <MenuItem value="Bride's side">Bride's side</MenuItem>
-                <MenuItem value="Groom's side">Groom's side</MenuItem>
-              </Select>
-            </FormControl>
-          </Box>
-        </Paper>
-
-        {/* Guest List */}
-        <Paper elevation={1}>
-          {/* Desktop Header */}
-          {!isMobile && (
-            <Box 
-              sx={{ 
-                display: 'flex', 
-                backgroundColor: 'var(--custom-grey)', 
-                py: 2, 
-                px: 3, 
-                borderBottom: '1px solid #E2E8F0' 
-              }}
-            >
-              <Typography variant="subtitle1" sx={{ flex: 1.5, fontWeight: 'bold', color: '#4A5568' }}>
-                Name
-              </Typography>
-              <Typography variant="subtitle1" sx={{ flex: 1, fontWeight: 'bold', color: '#4A5568' }}>
-                Side
-              </Typography>
-              <Typography variant="subtitle1" sx={{ flex: 0.5, fontWeight: 'bold', color: '#4A5568' }}>
-                Attending
-              </Typography>
-            </Box>
-          )}
-
-          <Box
-            sx={{
-              height: { xs: 'calc(100vh - 280px)', md: 'calc(100vh - 280px)' },
-              overflowY: 'auto',
-              '&::-webkit-scrollbar': {
-                width: '8px',
-              },
-              '&::-webkit-scrollbar-track': {
-                background: '#f1f1f1',
-                borderRadius: '4px',
-              },
-              '&::-webkit-scrollbar-thumb': {
-                background: '#c1c1c1',
-                borderRadius: '4px',
-                '&:hover': {
-                  background: '#a8a8a8',
-                },
-              },
-            }}
-          >
-            {loading ? (
-              <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                <Box sx={{ 
-                  width: 24, 
-                  height: 24, 
-                  border: '2px solid #e0e0e0', 
-                  borderTop: '2px solid #666', 
-                  borderRadius: '50%',
-                  animation: 'spin 1s linear infinite',
-                  '@keyframes spin': {
-                    '0%': { transform: 'rotate(0deg)' },
-                    '100%': { transform: 'rotate(360deg)' },
-                  },
-                }} />
-              </Box>
-            ) : error ? (
-              <Typography color="error" sx={{ textAlign: 'center', py: 4 }}>
-                {error}
-              </Typography>
-            ) : (
-              <Box>
-                {filteredGuests.map((guest) => (
-                  <Box
-                    key={guest._id}
-                    sx={{
-                      display: 'flex',
-                      flexDirection: { xs: 'column', md: 'row' },
-                      alignItems: { xs: 'flex-start', md: 'center' },
-                      p: { xs: 2, md: 2 },
-                      borderBottom: '1px solid #E2E8F0',
-                      '&:last-child': { borderBottom: 'none' },
-                      gap: { xs: 1, md: 0 }
-                    }}
-                  >
-                    {isMobile ? (
-                      <>
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
-                          <Typography variant="body1" sx={{ fontWeight: 500 }}>
-                            {guest.name}
-                          </Typography>
-                          <Switch
-                            checked={guest.attending}
-                            onChange={() => {
-                              setGuests(guests.map((ele) => {
-                                return ele._id === guest._id ? { ...ele, attending: !ele.attending } : ele;
-                              }));
-                            }}
-                            sx={{
-                              '& .MuiSwitch-switchBase.Mui-checked': {
-                                color: '#1976d2',
-                                '& + .MuiSwitch-track': {
-                                  backgroundColor: '#1976d2',
-                                },
-                              },
-                            }}
-                          />
-                        </Box>
-                        <Chip 
-                          label={guest.side} 
-                          size="small" 
-                          sx={{ 
-                            backgroundColor: 'var(--custom-grey)',
-                            color: '#6B7280',
-                            fontSize: '0.75rem'
-                          }} 
-                        />
-                      </>
-                    ) : (
-                      <>
-                        <Box sx={{ flex: 1.5 }}>
-                          <Typography variant="body1">{guest.name}</Typography>
-                        </Box>
-                        <Box sx={{ flex: 1 }}>
-                          <Typography variant="body2" color="text.secondary">
-                            {guest.side}
-                          </Typography>
-                        </Box>
-                        <Box sx={{ flex: 0.5 }}>
-                          <Switch
-                            checked={guest.attending}
-                            onChange={() => {
-                              setGuests(guests.map((ele) => {
-                                return ele._id === guest._id ? { ...ele, attending: !ele.attending } : ele;
-                              }));
-                            }}
-                            sx={{
-                              '& .MuiSwitch-switchBase.Mui-checked': {
-                                color: '#1976d2',
-                                '& + .MuiSwitch-track': {
-                                  backgroundColor: '#1976d2',
-                                },
-                              },
-                            }}
-                          />
-                        </Box>
-                      </>
-                    )}
-                  </Box>
-                ))}
-              </Box>
-            )}
-          </Box>
-        </Paper>
+        {/* Guest List Component */}
+        <GuestList
+          guests={filteredGuests}
+          loading={loading}
+          error={error}
+          onToggleAttending={handleToggleAttending}
+        />
       </Box>
     </Box>
   );

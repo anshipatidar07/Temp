@@ -28,6 +28,34 @@ interface Guest {
   attending: boolean;
 }
 
+// Reusable Card Container Component
+interface CardContainerProps {
+  children: React.ReactNode;
+  padding?: { xs: number; md: number };
+  marginBottom?: { xs: number; md: number };
+  sx?: any;
+}
+
+const CardContainer: React.FC<CardContainerProps> = ({ 
+  children, 
+  padding = { xs: 2, md: 3 }, 
+  marginBottom = { xs: 3, md: 4 },
+  sx = {}
+}) => {
+  return (
+    <Paper 
+      elevation={1}
+      sx={{ 
+        p: padding, 
+        mb: marginBottom,
+        ...sx
+      }}
+    >
+      {children}
+    </Paper>
+  );
+};
+
 // Search Bar Component
 interface SearchBarProps {
   searchQuery: string;
@@ -47,11 +75,8 @@ const SearchBar: React.FC<SearchBarProps> = ({
   onFilterAllChange
 }) => {
   return (
-    <Paper 
-      elevation={1}
-      sx={{ 
-        p: { xs: 2, md: 3 }, 
-        mb: { xs: 3, md: 4 },
+    <CardContainer
+      sx={{
         display: 'flex',
         flexDirection: { xs: 'column', md: 'row' },
         gap: { xs: 2, md: 2 },
@@ -127,7 +152,7 @@ const SearchBar: React.FC<SearchBarProps> = ({
           </Select>
         </FormControl>
       </Box>
-    </Paper>
+    </CardContainer>
   );
 };
 
@@ -149,7 +174,7 @@ const GuestList: React.FC<GuestListProps> = ({
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
 
   return (
-    <Paper elevation={1}>
+    <CardContainer padding={{ xs: 0, md: 0 }} marginBottom={{ xs: 0, md: 0 }}>
       {/* Desktop Header */}
       {!isMobile && (
         <Box 
@@ -291,7 +316,7 @@ const GuestList: React.FC<GuestListProps> = ({
           </Box>
         )}
       </Box>
-    </Paper>
+    </CardContainer>
   );
 };
 

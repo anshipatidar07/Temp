@@ -172,7 +172,6 @@ const NewEventForm: React.FC = () => {
                          focus:ring-pink-500 focus:bg-white h-24 resize-none"
                             />
                         </div>
-
                         {/* Button */}
                         <button
                             type="submit"

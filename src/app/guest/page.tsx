@@ -1,76 +1,52 @@
 "use client";
 
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 
-// Placeholder data types
+// Backend data types
+interface BackendGuest {
+  _id: string;
+  family_head_name: string;
+  first_name: string;
+  last_name: string;
+  gender: string;
+  side: string;
+  phoneNo: string;
+  whatsappNo: string;
+  is_family_head: boolean;
+  number_of_kids: number;
+  rsvpStatus: "Confirmed" | "Declined" | "Pending";
+  guest_category: string;
+  accomodation_status: "Required" | "Pending" | "Not Required";
+  transport_status: "Arranged" | "Pending" | "Not Required";
+  events: string[];
+}
+
+interface GuestResponse {
+  eventId: string;
+  totalGuests: number;
+  roomsAllocated: number;
+  transportArranged: number;
+  guests: BackendGuest[];
+}
+
+// Frontend display types
 interface Guest {
   _id: string; 
   name: string;
   side: string;
   attending: boolean;
+  rsvpStatus: "Confirmed" | "Declined" | "Pending";
 }
 
 const GuestPage = () => {
   const router = useRouter();
-  // Dummy guest data to match the image
-  const [guests,setGuests] = useState<Guest[]>([
-    { _id: '1', name: 'Sophia Carter', side: "Bride's side", attending: true },
-    { _id: '2', name: 'Ethan Bennett', side: "Groom's side", attending: false },
-    { _id: '3', name: 'Olivia Harper', side: "Bride's side", attending: true },
-    { _id: '4', name: 'Noah Thompson', side: "Groom's side", attending: true },
-    { _id: '5', name: 'Isabella Hayes', side: "Bride's side", attending: false },
-    { _id: '6', name: 'Liam Foster', side: "Groom's side", attending: false },
-    { _id: '7', name: 'Ava Mitchell', side: "Bride's side", attending: true },
-    { _id: '8', name: 'Mason Brooks', side: "Groom's side", attending: true },
-    { _id: '9', name: 'Charlotte Reed', side: "Bride's side", attending: false },
-    { _id: '10', name: 'James Parker', side: "Groom's side", attending: true },
-    { _id: '11', name: 'Amelia Collins', side: "Bride's side", attending: true },
-    { _id: '12', name: 'Lucas Rivera', side: "Groom's side", attending: false },
-    { _id: '13', name: 'Mia Turner', side: "Bride's side", attending: true },
-    { _id: '14', name: 'Elijah Cooper', side: "Groom's side", attending: false },
-    { _id: '15', name: 'Harper Phillips', side: "Bride's side", attending: true },
-    { _id: '16', name: 'Benjamin Ward', side: "Groom's side", attending: true },
-    { _id: '17', name: 'Evelyn Hughes', side: "Bride's side", attending: false },
-    { _id: '18', name: 'Alexander Torres', side: "Groom's side", attending: true },
-    { _id: '19', name: 'Abigail Peterson', side: "Bride's side", attending: true },
-    { _id: '20', name: 'William Gray', side: "Groom's side", attending: false },
-    { _id: '21', name: 'Emily Ramirez', side: "Bride's side", attending: false },
-    { _id: '22', name: 'Michael James', side: "Groom's side", attending: true },
-    { _id: '23', name: 'Elizabeth Cook', side: "Bride's side", attending: true },
-    { _id: '24', name: 'Daniel Murphy', side: "Groom's side", attending: false },
-    { _id: '25', name: 'Sofia Rogers', side: "Bride's side", attending: true },
-    { _id: '26', name: 'Henry Morgan', side: "Groom's side", attending: true },
-    { _id: '27', name: 'Avery Bailey', side: "Bride's side", attending: false },
-    { _id: '28', name: 'Jackson Kelly', side: "Groom's side", attending: true },
-    { _id: '29', name: 'Ella Sanders', side: "Bride's side", attending: true },
-    { _id: '30', name: 'Sebastian Price', side: "Groom's side", attending: false },
-    { _id: '31', name: 'Scarlett Bennett', side: "Bride's side", attending: true },
-    { _id: '32', name: 'Logan Ross', side: "Groom's side", attending: false },
-    { _id: '33', name: 'Victoria Diaz', side: "Bride's side", attending: true },
-    { _id: '34', name: 'Joseph Jenkins', side: "Groom's side", attending: true },
-    { _id: '35', name: 'Grace Perry', side: "Bride's side", attending: false },
-    { _id: '36', name: 'David Russell', side: "Groom's side", attending: true },
-    { _id: '37', name: 'Aria Howard', side: "Bride's side", attending: true },
-    { _id: '38', name: 'Carter Diaz', side: "Groom's side", attending: false },
-    { _id: '39', name: 'Luna Bryant', side: "Bride's side", attending: true },
-    { _id: '40', name: 'Mateo Griffin', side: "Groom's side", attending: true },
-    { _id: '41', name: 'Chloe Simmons', side: "Bride's side", attending: false },
-    { _id: '42', name: 'Levi Hayes', side: "Groom's side", attending: true },
-    { _id: '43', name: 'Penelope Ward', side: "Bride's side", attending: true },
-    { _id: '44', name: 'Wyatt Patterson', side: "Groom's side", attending: false },
-    { _id: '45', name: 'Layla Hughes', side: "Bride's side", attending: false },
-    { _id: '46', name: 'Jack Flores', side: "Groom's side", attending: true },
-    { _id: '47', name: 'Nora Cox', side: "Bride's side", attending: true },
-    { _id: '48', name: 'Luke Ramirez', side: "Groom's side", attending: false },
-    { _id: '49', name: 'Zoey Alexander', side: "Bride's side", attending: true },
-    { _id: '50', name: 'Hudson Bryant', side: "Groom's side", attending: true },
-  ]);
-  const [loading] = useState<boolean>(false);
-  const [error] = useState<string | null>(null);
+  const [guests, setGuests] = useState<Guest[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [filterAttending, setFilterAttending] = useState<string | null>(null);
   const [filterAll, setFilterAll] = useState<string | null>(null);
@@ -80,6 +56,50 @@ const GuestPage = () => {
   const [isAllOpen, setIsAllOpen] = useState(false);
   const attendingBtnRef = useRef<HTMLButtonElement | null>(null);
   const allBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  // Fetch guests from backend
+  const fetchGuests = async (eventId: string) => {
+    try {
+      setLoading(true);
+      setError(null);
+      
+      const response = await fetch(`http://localhost:5000/api/eventguest/by-event?eventId=${eventId}`);
+      
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+      
+      const data: GuestResponse = await response.json();
+      
+      // Transform backend data to frontend format
+      const transformedGuests: Guest[] = data.guests.map(guest => ({
+        _id: guest._id,
+        name: `${guest.first_name} ${guest.last_name}`,
+        side: guest.side,
+        attending: guest.rsvpStatus === "Confirmed",
+        rsvpStatus: guest.rsvpStatus
+      }));
+      
+      setGuests(transformedGuests);
+    } catch (err) {
+      console.error('Error fetching guests:', err);
+      setError(err instanceof Error ? err.message : 'Failed to fetch guests');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Fetch guests on component mount
+  useEffect(() => {
+    // TODO: Replace with actual eventId source
+    // Options to get eventId:
+    // 1. From URL params: const eventId = searchParams.get('eventId');
+    // 2. From localStorage: const eventId = localStorage.getItem('currentEventId');
+    // 3. From context/state management
+    // 4. From props if this component receives it
+    const eventId = "689dcd5186e367fbada3f4ad"; // Replace with actual eventId
+    fetchGuests(eventId);
+  }, []);
   
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(event.target.value);
@@ -220,7 +240,7 @@ const GuestPage = () => {
             <div className="flex justify-between items-center bg-[#F7FAFC] py-4 px-6 border-b border-[#E2E8F0]">
               <span className="font-bold text-[#4A5568]" style={{ flex: 1.5 }}>Name</span>
               <span className="font-bold text-[#4A5568]" style={{ flex: 1 }}>Side</span>
-              <span className="font-bold text-[#4A5568]" style={{ flex: 0.5 }}>Attending</span>
+              <span className="font-bold text-[#4A5568]" style={{ flex: 0.5 }}>RSVP Status</span>
             </div>
           </div>
 
@@ -245,24 +265,40 @@ const GuestPage = () => {
                       <span className="text-gray-500">{guest.side}</span>
                     </div>
                     <div style={{ flex: 0.5 }}>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setGuests(guests.map((ele)=>{
-                            return ele._id==guest._id ? {...ele,attending:!ele.attending} : ele
-                          }))
-                        }}
-                        className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                          guest.attending ? 'bg-[#1976d2]' : 'bg-gray-300'
-                        }`}
-                        aria-pressed={guest.attending}
-                      >
-                        <span
-                          className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
-                            guest.attending ? 'translate-x-5' : 'translate-x-1'
+                      <div className="flex items-center gap-2">
+                        <span className={`text-sm px-2 py-1 rounded-full ${
+                          guest.rsvpStatus === 'Confirmed' 
+                            ? 'bg-green-100 text-green-800' 
+                            : guest.rsvpStatus === 'Declined'
+                            ? 'bg-red-100 text-red-800'
+                            : 'bg-yellow-100 text-yellow-800'
+                        }`}>
+                          {guest.rsvpStatus}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGuests(guests.map((ele)=>{
+                              const newStatus = ele.attending ? "Declined" : "Confirmed";
+                              return ele._id==guest._id ? {
+                                ...ele,
+                                attending: !ele.attending,
+                                rsvpStatus: newStatus
+                              } : ele
+                            }))
+                          }}
+                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                            guest.attending ? 'bg-[#1976d2]' : 'bg-gray-300'
                           }`}
-                        />
-                      </button>
+                          aria-pressed={guest.attending}
+                        >
+                          <span
+                            className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
+                              guest.attending ? 'translate-x-5' : 'translate-x-1'
+                            }`}
+                          />
+                        </button>
+                      </div>
                     </div>
                   </li>
                 ))}

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import { Box, useMediaQuery, useTheme } from '@mui/material';
 
 // Backend data types
 interface BackendGuest {
@@ -44,6 +45,9 @@ interface Guest {
 
 const GuestPage = () => {
   const router = useRouter();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +67,7 @@ const GuestPage = () => {
       setLoading(true);
       setError(null);
       
-      const response = await fetch(`http://localhost:5000/api/eventguest/by-event?eventId=${eventId}`);
+      const response = await fetch(`http://192.168.1.7:5050/api/eventguest/by-event?eventId=${eventId}`);
       
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -128,17 +132,28 @@ const GuestPage = () => {
   const filteredGuests = guests.filter(guest => {
     const matchesSearch = guest.name.toLowerCase().includes(searchQuery.toLowerCase());
     const matchesAttending = filterAttending === null || (filterAttending === 'Attending' ? guest.attending : !guest.attending);
-    const matchesAll = filterAll === null || guest.side.toLowerCase().includes(filterAll.toLowerCase());
+    
+    // Fix the side filtering logic
+    let matchesAll = true;
+    if (filterAll !== null) {
+      if (filterAll === "Bride's side") {
+        matchesAll = guest.side.toLowerCase().includes('bride');
+      } else if (filterAll === "Groom's side") {
+        matchesAll = guest.side.toLowerCase().includes('groom');
+      }
+    }
+    
     return matchesSearch && matchesAttending && matchesAll;
   });
 
   return (
-    <div style={{ marginLeft: 'var(--drawer-width, 240px)' }}>
+    <div style={{ marginLeft: isMobile ? '0' : 'var(--drawer-width, 240px)' }}>
       <div className="p-6 bg-[#F4F6F8] min-h-screen relative">
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-4xl font-bold">Guests</h1>
           <button
-            className="inline-flex items-center gap-2 bg-[#2D3748] hover:bg-[#1A202C] text-white px-4 py-2 rounded-md"
+            className="inline-flex items-center gap-2 text-white px-4 py-2 rounded-md hover:opacity-90 transition-opacity"
+            style={{ backgroundColor: 'var(--custom-pink)' }}
             type="button"
           >
             <AddIcon sx={{ fontSize: 18 }} />
@@ -146,8 +161,9 @@ const GuestPage = () => {
           </button>
         </div>
 
-        <div className="p-4 bg-white rounded-lg flex items-center gap-4 mb-8 shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center gap-2 flex-1 bg-[#F4F6F8] rounded-md px-3 py-2">
+        {/* Separate Search Bar */}
+        <div className="p-4 bg-white rounded-lg mb-4 shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
+          <div className="flex items-center gap-2 rounded-md px-3 py-2" style={{ backgroundColor: 'var(--custom-grey)' }}>
             <SearchIcon sx={{ fontSize: 18, color: '#6B7280' }} />
             <input
               value={searchQuery}
@@ -156,95 +172,123 @@ const GuestPage = () => {
               className="w-full bg-transparent outline-none text-[16px]"
             />
           </div>
+        </div>
 
-          {/* Attending filter */}
-          <div className="relative">
-            <button
-              ref={attendingBtnRef}
-              onClick={handleAttendingFilterClick}
-              type="button"
-              className="inline-flex items-center gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-4 py-2"
-            >
-              <span className="leading-none">{filterAttending || 'All'}</span>
-              <ExpandMoreIcon sx={{ fontSize: 16 }} />
-            </button>
-            {isAttendingOpen && (
-              <div
-                className="absolute right-0 mt-2 w-44 bg-white border border-[#E2E8F0] rounded-md shadow-lg z-10"
-                role="menu"
+        {/* Separate Filtering Section */}
+        <div className="p-4 bg-white rounded-lg mb-8 shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
+          <div className="flex items-center gap-4">
+            {/* Attending filter */}
+            <div className="relative flex-1">
+              <button
+                ref={attendingBtnRef}
+                onClick={handleAttendingFilterClick}
+                type="button"
+                className="inline-flex items-center justify-between w-full gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-4 py-2"
               >
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAttendingFilterClose('Attending')}
+                <span className="leading-none">{filterAttending || 'All'}</span>
+                <ExpandMoreIcon sx={{ fontSize: 16 }} />
+              </button>
+              {isAttendingOpen && (
+                <div
+                  className="absolute left-0 right-0 mt-2 bg-white border border-[#E2E8F0] rounded-md shadow-lg z-10"
+                  role="menu"
                 >
-                  Attending
-                </button>
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAttendingFilterClose('Not Attending')}
-                >
-                  Not Attending
-                </button>
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAttendingFilterClose(null)}
-                >
-                  All
-                </button>
+                  <button
+                    className="w-full text-left px-4 py-2 hover:bg-gray-50"
+                    onClick={() => handleAttendingFilterClose('Attending')}
+                  >
+                    Attending
+                  </button>
+                  <button
+                    className="w-full text-left px-4 py-2 hover:bg-gray-50"
+                    onClick={() => handleAttendingFilterClose('Not Attending')}
+                  >
+                    Not Attending
+                  </button>
+                  <button
+                    className="w-full text-left px-4 py-2 hover:bg-gray-50"
+                    onClick={() => handleAttendingFilterClose(null)}
+                  >
+                    All
+                  </button>
+                </div>
+              )}
+            </div>
 
-              </div>
-            )}
-          </div>
-
-          {/* All filter */}
-          <div className="relative">
-            <button
-              ref={allBtnRef}
-              onClick={handleAllFilterClick}
-              type="button"
-              className="inline-flex items-center gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-4 py-2"
-            >
-              <span className="leading-none">{filterAll || 'All'}</span>
-              <ExpandMoreIcon sx={{ fontSize: 16 }} />
-            </button>
-            {isAllOpen && (
-              <div
-                className="absolute right-0 mt-2 w-44 bg-white border border-[#E2E8F0] rounded-md shadow-lg z-10"
-                role="menu"
+            {/* Side filter */}
+            <div className="relative flex-1">
+              <button
+                ref={allBtnRef}
+                onClick={handleAllFilterClick}
+                type="button"
+                className="inline-flex items-center justify-between w-full gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-4 py-2"
               >
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAllFilterClose("Bride's side")}
+                <span className="leading-none">
+                  {filterAll === "Bride's side" ? 'Bride' : 
+                   filterAll === "Groom's side" ? 'Groom' : 'All'}
+                </span>
+                <ExpandMoreIcon sx={{ fontSize: 16 }} />
+              </button>
+              {isAllOpen && (
+                <div
+                  className="absolute left-0 right-0 mt-2 bg-white border border-[#E2E8F0] rounded-md shadow-lg z-10"
+                  role="menu"
                 >
-                  Bride's side
-                </button>
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAllFilterClose("Groom's side")}
-                >
-                  Groom's side
-                </button>
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAllFilterClose(null)}
-                >
-                  All
-                </button>
-              </div>
-            )}
+                  <button
+                    className="w-full text-left px-4 py-2 hover:bg-gray-50"
+                    onClick={() => handleAllFilterClose("Bride's side")}
+                  >
+                    Bride
+                  </button>
+                  <button
+                    className="w-full text-left px-4 py-2 hover:bg-gray-50"
+                    onClick={() => handleAllFilterClose("Groom's side")}
+                  >
+                    Groom
+                  </button>
+                  <button
+                    className="w-full text-left px-4 py-2 hover:bg-gray-50"
+                    onClick={() => handleAllFilterClose(null)}
+                  >
+                    All
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 
-        <div className="bg-white rounded-lg shadow-[0_4px_6px_rgba(0,0,0,0.05)] min-h-[400px]">
+        <div className="bg-white rounded-lg shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
           <div>
-            <div className="flex justify-between items-center bg-[#F7FAFC] py-4 px-6 border-b border-[#E2E8F0]">
-              <span className="font-bold text-[#4A5568]" style={{ flex: 1.5 }}>Name</span>
-              <span className="font-bold text-[#4A5568]" style={{ flex: 1 }}>Side</span>
+            <div className="flex justify-between items-center py-4 px-6 border-b border-[#E2E8F0]" style={{ backgroundColor: 'var(--custom-grey)' }}>
+              <span className="font-bold text-[#4A5568]" style={{ flex: isMobile ? 1 : 1.5 }}>Name</span>
+              {!isMobile && (
+                <span className="font-bold text-[#4A5568]" style={{ flex: 1 }}>Side</span>
+              )}
               <span className="font-bold text-[#4A5568]" style={{ flex: 0.5 }}>RSVP Status</span>
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto">
+          <Box
+            sx={{
+              height: '400px',
+              overflow: 'auto',
+              '&::-webkit-scrollbar': {
+                width: '8px',
+              },
+              '&::-webkit-scrollbar-track': {
+                backgroundColor: '#f1f1f1',
+                borderRadius: '10px',
+              },
+              '&::-webkit-scrollbar-thumb': {
+                backgroundColor: '#c1c1c1',
+                borderRadius: '10px',
+                '&:hover': {
+                  backgroundColor: '#a1a1a1',
+                },
+              },
+            }}
+          >
             {loading ? (
               <div className="flex justify-center py-8">
                 <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-300 border-t-gray-500" />
@@ -258,12 +302,25 @@ const GuestPage = () => {
                     key={guest._id}
                     className="flex justify-between items-center p-4 border-b border-[#E2E8F0] last:border-b-0"
                   >
-                    <div className="flex items-center" style={{ flex: 1.5 }}>
-                      <span className="text-[16px]">{guest.name}</span>
+                    <div className="flex flex-col" style={{ flex: isMobile ? 1 : 1.5 }}>
+                      <span className="text-[16px] mb-1">{guest.name}</span>
+                      {isMobile && (
+                        <span 
+                          className="text-xs px-2 py-1 rounded-full inline-block w-fit"
+                          style={{ 
+                            backgroundColor: guest.side.toLowerCase().includes('bride') ? '#fce7f3' : '#dbeafe',
+                            color: guest.side.toLowerCase().includes('bride') ? '#be185d' : '#1e40af'
+                          }}
+                        >
+                          {guest.side.toLowerCase().includes('bride') ? 'Bride' : 'Groom'}
+                        </span>
+                      )}
                     </div>
-                    <div style={{ flex: 1 }}>
-                      <span className="text-gray-500">{guest.side}</span>
-                    </div>
+                    {!isMobile && (
+                      <div style={{ flex: 1 }}>
+                        <span className="text-gray-500">{guest.side}</span>
+                      </div>
+                    )}
                     <div style={{ flex: 0.5 }}>
                       <div className="flex items-center gap-2">
                         <span className={`text-sm px-2 py-1 rounded-full ${
@@ -287,9 +344,8 @@ const GuestPage = () => {
                               } : ele
                             }))
                           }}
-                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                            guest.attending ? 'bg-[#1976d2]' : 'bg-gray-300'
-                          }`}
+                          className="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
+                          style={{ backgroundColor: guest.attending ? 'var(--custom-pink)' : '#d1d5db' }}
                           aria-pressed={guest.attending}
                         >
                           <span
@@ -304,7 +360,7 @@ const GuestPage = () => {
                 ))}
               </ul>
             )}
-          </div>
+          </Box>
         </div>
       </div>
     </div>

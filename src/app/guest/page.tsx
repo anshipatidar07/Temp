@@ -33,25 +33,17 @@ interface GuestResponse {
   guests: BackendGuest[];
 }
 
-// Frontend display types (enhanced with rsvpStatus)
+// Frontend display types
 interface Guest {
   _id: string; 
   name: string;
   side: string;
   attending: boolean;
   rsvpStatus: "Confirmed" | "Declined" | "Pending";
-  // Additional backend data for potential future use
-  phoneNo?: string;
-  whatsappNo?: string;
-  guest_category?: string;
-  accomodation_status?: string;
-  transport_status?: string;
 }
 
 const GuestPage = () => {
   const router = useRouter();
-  
-  // State management
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
@@ -71,7 +63,8 @@ const GuestPage = () => {
       setLoading(true);
       setError(null);
       
-      const response = await fetch(`http://localhost:5050/api/eventguest/by-event?eventId=${eventId}`);
+      const response = await fetch(`http://localhost:5000/api/eventguest/by-event?eventId=${eventId}`);
+      
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
@@ -84,28 +77,13 @@ const GuestPage = () => {
         name: `${guest.first_name} ${guest.last_name}`,
         side: guest.side,
         attending: guest.rsvpStatus === "Confirmed",
-        rsvpStatus: guest.rsvpStatus,
-        // Store additional data for potential future use
-        phoneNo: guest.phoneNo,
-        whatsappNo: guest.whatsappNo,
-        guest_category: guest.guest_category,
-        accomodation_status: guest.accomodation_status,
-        transport_status: guest.transport_status
+        rsvpStatus: guest.rsvpStatus
       }));
       
       setGuests(transformedGuests);
     } catch (err) {
       console.error('Error fetching guests:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch guests');
-      // Fallback to dummy data if API fails
-      const dummyGuests: Guest[] = [
-        { _id: '1', name: 'Sophia Carter', side: "Bride's side", attending: true, rsvpStatus: "Confirmed" },
-        { _id: '2', name: 'Ethan Bennett', side: "Groom's side", attending: false, rsvpStatus: "Declined" },
-        { _id: '3', name: 'Olivia Harper', side: "Bride's side", attending: true, rsvpStatus: "Confirmed" },
-        { _id: '4', name: 'Noah Thompson', side: "Groom's side", attending: true, rsvpStatus: "Confirmed" },
-        { _id: '5', name: 'Isabella Hayes', side: "Bride's side", attending: false, rsvpStatus: "Pending" },
-      ];
-      setGuests(dummyGuests);
     } finally {
       setLoading(false);
     }
@@ -156,12 +134,11 @@ const GuestPage = () => {
 
   return (
     <div style={{ marginLeft: 'var(--drawer-width, 240px)' }}>
-      <div className="p-6 min-h-screen relative" style={{ backgroundColor: 'var(--custom-grey)' }}>
+      <div className="p-6 bg-[#F4F6F8] min-h-screen relative">
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-4xl font-bold">Guests</h1>
           <button
-            className="inline-flex items-center gap-2 text-white px-4 py-2 rounded-md hover:opacity-90"
-            style={{ backgroundColor: 'var(--custom-pink)' }}
+            className="inline-flex items-center gap-2 bg-[#2D3748] hover:bg-[#1A202C] text-white px-4 py-2 rounded-md"
             type="button"
           >
             <AddIcon sx={{ fontSize: 18 }} />
@@ -170,7 +147,7 @@ const GuestPage = () => {
         </div>
 
         <div className="p-4 bg-white rounded-lg flex items-center gap-4 mb-8 shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center gap-2 flex-1 rounded-md px-3 py-2" style={{ backgroundColor: 'var(--custom-grey)' }}>
+          <div className="flex items-center gap-2 flex-1 bg-[#F4F6F8] rounded-md px-3 py-2">
             <SearchIcon sx={{ fontSize: 18, color: '#6B7280' }} />
             <input
               value={searchQuery}
@@ -260,37 +237,14 @@ const GuestPage = () => {
 
         <div className="bg-white rounded-lg shadow-[0_4px_6px_rgba(0,0,0,0.05)] min-h-[400px]">
           <div>
-            <div className="flex justify-between items-center py-4 px-6 border-b border-[#E2E8F0]" style={{ backgroundColor: 'var(--custom-grey)' }}>
+            <div className="flex justify-between items-center bg-[#F7FAFC] py-4 px-6 border-b border-[#E2E8F0]">
               <span className="font-bold text-[#4A5568]" style={{ flex: 1.5 }}>Name</span>
               <span className="font-bold text-[#4A5568]" style={{ flex: 1 }}>Side</span>
               <span className="font-bold text-[#4A5568]" style={{ flex: 0.5 }}>RSVP Status</span>
             </div>
           </div>
 
-          <div 
-            className="flex-1 overflow-y-auto guest-list-scroll"
-            style={{
-              height: 'calc(100vh - 280px)',
-            }}
-          >
-            <style dangerouslySetInnerHTML={{
-              __html: `
-                .guest-list-scroll::-webkit-scrollbar {
-                  width: 8px;
-                }
-                .guest-list-scroll::-webkit-scrollbar-track {
-                  background: #f1f1f1;
-                  border-radius: 4px;
-                }
-                .guest-list-scroll::-webkit-scrollbar-thumb {
-                  background: #c1c1c1;
-                  border-radius: 4px;
-                }
-                .guest-list-scroll::-webkit-scrollbar-thumb:hover {
-                  background: #a8a8a8;
-                }
-              `
-            }} />
+          <div className="flex-1 overflow-y-auto">
             {loading ? (
               <div className="flex justify-center py-8">
                 <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-300 border-t-gray-500" />
@@ -324,21 +278,18 @@ const GuestPage = () => {
                         <button
                           type="button"
                           onClick={() => {
-                            setGuests(guests.map((ele) => {
-                              if (ele._id === guest._id) {
-                                const newAttending = !ele.attending;
-                                const newStatus: "Confirmed" | "Declined" | "Pending" = newAttending ? "Confirmed" : "Declined";
-                                return {
-                                  ...ele,
-                                  attending: newAttending,
-                                  rsvpStatus: newStatus
-                                };
-                              }
-                              return ele;
-                            }));
+                            setGuests(guests.map((ele)=>{
+                              const newStatus = ele.attending ? "Declined" : "Confirmed";
+                              return ele._id==guest._id ? {
+                                ...ele,
+                                attending: !ele.attending,
+                                rsvpStatus: newStatus
+                              } : ele
+                            }))
                           }}
-                          className="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
-                          style={{ backgroundColor: guest.attending ? 'var(--custom-pink)' : '#d1d5db' }}
+                          className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
+                            guest.attending ? 'bg-[#1976d2]' : 'bg-gray-300'
+                          }`}
                           aria-pressed={guest.attending}
                         >
                           <span

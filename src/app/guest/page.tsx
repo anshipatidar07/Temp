@@ -146,8 +146,253 @@ const GuestPage = () => {
     return matchesSearch && matchesAttending && matchesAll;
   });
 
+  // Shared props for both views
+  const sharedProps = {
+    guests,
+    filteredGuests,
+    loading,
+    error,
+    searchQuery,
+    filterAttending,
+    filterAll,
+    isAttendingOpen,
+    isAllOpen,
+    attendingBtnRef,
+    allBtnRef,
+    handleSearchChange,
+    handleAttendingFilterClick,
+    handleAllFilterClick,
+    handleAttendingFilterClose,
+    handleAllFilterClose,
+    setGuests
+  };
+
+  // Return appropriate view based on screen size
+  if (isMobile) {
+    return <MobileGuestView {...sharedProps} />;
+  } else {
+    return <DesktopGuestView {...sharedProps} />;
+  }
+};
+
+// Desktop View Component (original layout)
+const DesktopGuestView = ({ 
+  guests, filteredGuests, loading, error, searchQuery, filterAttending, filterAll,
+  isAttendingOpen, isAllOpen, attendingBtnRef, allBtnRef,
+  handleSearchChange, handleAttendingFilterClick, handleAllFilterClick,
+  handleAttendingFilterClose, handleAllFilterClose, setGuests
+}: any) => {
   return (
-    <div style={{ marginLeft: isMobile ? '0' : 'var(--drawer-width, 240px)' }}>
+    <div style={{ marginLeft: 'var(--drawer-width, 240px)' }}>
+      <div className="p-6 bg-[#F4F6F8] min-h-screen relative">
+        <div className="flex justify-between items-center mb-8">
+          <h1 className="text-4xl font-bold">Guests</h1>
+          <button
+            className="inline-flex items-center gap-2 text-white px-4 py-2 rounded-md hover:opacity-90 transition-opacity"
+            style={{ backgroundColor: 'var(--custom-pink)' }}
+            type="button"
+          >
+            <AddIcon sx={{ fontSize: 18 }} />
+            <span className="leading-none">Add Guest</span>
+          </button>
+        </div>
+
+        <div className="p-4 bg-white rounded-lg flex items-center gap-4 mb-8 shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
+          <div className="flex items-center gap-2 flex-1 rounded-md px-3 py-2" style={{ backgroundColor: 'var(--custom-grey)' }}>
+            <SearchIcon sx={{ fontSize: 18, color: '#6B7280' }} />
+            <input
+              value={searchQuery}
+              onChange={handleSearchChange}
+              placeholder="Search guests"
+              className="w-full bg-transparent outline-none text-[16px]"
+            />
+          </div>
+
+          {/* Attending filter */}
+          <div className="relative">
+            <button
+              ref={attendingBtnRef}
+              onClick={handleAttendingFilterClick}
+              type="button"
+              className="inline-flex items-center gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-4 py-2"
+            >
+              <span className="leading-none">
+                {filterAttending === 'Not Attending' ? 'Declined' : (filterAttending || 'All')}
+              </span>
+              <ExpandMoreIcon sx={{ fontSize: 16 }} />
+            </button>
+            {isAttendingOpen && (
+              <div
+                className="absolute right-0 mt-2 w-44 bg-white border border-[#E2E8F0] rounded-md shadow-lg z-10"
+                role="menu"
+              >
+                <button
+                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
+                  onClick={() => handleAttendingFilterClose('Attending')}
+                >
+                  Attending
+                </button>
+                <button
+                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
+                  onClick={() => handleAttendingFilterClose('Not Attending')}
+                >
+                  Declined
+                </button>
+                <button
+                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
+                  onClick={() => handleAttendingFilterClose(null)}
+                >
+                  All
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Side filter */}
+          <div className="relative">
+            <button
+              ref={allBtnRef}
+              onClick={handleAllFilterClick}
+              type="button"
+              className="inline-flex items-center gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-4 py-2"
+            >
+              <span className="leading-none">
+                {filterAll === "Bride's side" ? 'Bride' : 
+                 filterAll === "Groom's side" ? 'Groom' : 'All'}
+              </span>
+              <ExpandMoreIcon sx={{ fontSize: 16 }} />
+            </button>
+            {isAllOpen && (
+              <div
+                className="absolute right-0 mt-2 w-32 bg-white border border-[#E2E8F0] rounded-md shadow-lg z-10"
+                role="menu"
+              >
+                <button
+                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
+                  onClick={() => handleAllFilterClose("Bride's side")}
+                >
+                  Bride
+                </button>
+                <button
+                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
+                  onClick={() => handleAllFilterClose("Groom's side")}
+                >
+                  Groom
+                </button>
+                <button
+                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
+                  onClick={() => handleAllFilterClose(null)}
+                >
+                  All
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="bg-white rounded-lg shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
+          <div>
+            <div className="flex justify-between items-center py-4 px-6 border-b border-[#E2E8F0]" style={{ backgroundColor: 'var(--custom-grey)' }}>
+              <span className="font-bold text-[#4A5568]" style={{ flex: 1.5 }}>Name</span>
+              <span className="font-bold text-[#4A5568]" style={{ flex: 1 }}>Side</span>
+              <span className="font-bold text-[#4A5568]" style={{ flex: 0.5 }}>RSVP Status</span>
+            </div>
+          </div>
+
+          <Box
+            sx={{
+              height: '400px',
+              overflow: 'auto',
+              '&::-webkit-scrollbar': {
+                width: '8px',
+              },
+              '&::-webkit-scrollbar-track': {
+                backgroundColor: '#f1f1f1',
+                borderRadius: '10px',
+              },
+              '&::-webkit-scrollbar-thumb': {
+                backgroundColor: '#c1c1c1',
+                borderRadius: '10px',
+                '&:hover': {
+                  backgroundColor: '#a1a1a1',
+                },
+              },
+            }}
+          >
+            {loading ? (
+              <div className="flex justify-center py-8">
+                <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-300 border-t-gray-500" />
+              </div>
+            ) : error ? (
+              <p className="text-red-600 text-center py-8">{error}</p>
+            ) : (
+              <ul className="m-0 p-0 list-none">
+                {filteredGuests.map((guest: Guest) => (
+                  <li
+                    key={guest._id}
+                    className="flex justify-between items-center p-4 border-b border-[#E2E8F0] last:border-b-0"
+                  >
+                    <div className="flex items-center" style={{ flex: 1.5 }}>
+                      <span className="text-[16px]">{guest.name}</span>
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <span className="text-gray-500">{guest.side}</span>
+                    </div>
+                    <div style={{ flex: 0.5 }}>
+                      <div className="flex items-center gap-2">
+                        <span className={`text-sm px-2 py-1 rounded-full ${
+                          guest.rsvpStatus === 'Confirmed' 
+                            ? 'bg-green-100 text-green-800' 
+                            : guest.rsvpStatus === 'Declined'
+                            ? 'bg-red-100 text-red-800'
+                            : 'bg-yellow-100 text-yellow-800'
+                        }`}>
+                          {guest.rsvpStatus}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setGuests(guests.map((ele: Guest)=>{
+                              const newStatus = ele.attending ? "Declined" : "Confirmed";
+                              return ele._id==guest._id ? {
+                                ...ele,
+                                attending: !ele.attending,
+                                rsvpStatus: newStatus
+                              } : ele
+                            }))
+                          }}
+                          className="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
+                          style={{ backgroundColor: guest.attending ? 'var(--custom-pink)' : '#d1d5db' }}
+                          aria-pressed={guest.attending}
+                        >
+                          <span
+                            className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
+                              guest.attending ? 'translate-x-5' : 'translate-x-1'
+                            }`}
+                          />
+                        </button>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Box>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Mobile View Component (optimized layout)
+const MobileGuestView = ({ 
+  guests, filteredGuests, loading, error, searchQuery, filterAttending, filterAll,
+  isAttendingOpen, isAllOpen, attendingBtnRef, allBtnRef,
+  handleSearchChange, handleAttendingFilterClick, handleAllFilterClick,
+  handleAttendingFilterClose, handleAllFilterClose, setGuests
+}: any) => {
+  return (
+    <div style={{ marginLeft: '0' }}>
       <div className="p-6 bg-[#F4F6F8] min-h-screen relative">
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-4xl font-bold">Guests</h1>
@@ -185,7 +430,9 @@ const GuestPage = () => {
                 type="button"
                 className="inline-flex items-center justify-between w-full gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-4 py-2"
               >
-                <span className="leading-none">{filterAttending || 'All'}</span>
+                <span className="leading-none">
+                  {filterAttending === 'Not Attending' ? 'Declined' : (filterAttending || 'All')}
+                </span>
                 <ExpandMoreIcon sx={{ fontSize: 16 }} />
               </button>
               {isAttendingOpen && (
@@ -203,7 +450,7 @@ const GuestPage = () => {
                     className="w-full text-left px-4 py-2 hover:bg-gray-50"
                     onClick={() => handleAttendingFilterClose('Not Attending')}
                   >
-                    Not Attending
+                    Declined
                   </button>
                   <button
                     className="w-full text-left px-4 py-2 hover:bg-gray-50"
@@ -261,11 +508,8 @@ const GuestPage = () => {
         <div className="bg-white rounded-lg shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
           <div>
             <div className="flex justify-between items-center py-4 px-6 border-b border-[#E2E8F0]" style={{ backgroundColor: 'var(--custom-grey)' }}>
-              <span className="font-bold text-[#4A5568]" style={{ flex: isMobile ? 1 : 1.5 }}>Name</span>
-              {!isMobile && (
-                <span className="font-bold text-[#4A5568]" style={{ flex: 1 }}>Side</span>
-              )}
-              <span className="font-bold text-[#4A5568]" style={{ flex: 0.5 }}>RSVP Status</span>
+              <span className="font-bold text-[#4A5568]" style={{ flex: 1 }}>Name</span>
+              <span className="font-bold text-[#4A5568]" style={{ flex: 0.5 }}>Status</span>
             </div>
           </div>
 
@@ -297,30 +541,23 @@ const GuestPage = () => {
               <p className="text-red-600 text-center py-8">{error}</p>
             ) : (
               <ul className="m-0 p-0 list-none">
-                {filteredGuests.map((guest) => (
+                {filteredGuests.map((guest: Guest) => (
                   <li
                     key={guest._id}
                     className="flex justify-between items-center p-4 border-b border-[#E2E8F0] last:border-b-0"
                   >
-                    <div className="flex flex-col" style={{ flex: isMobile ? 1 : 1.5 }}>
+                    <div className="flex flex-col" style={{ flex: 1 }}>
                       <span className="text-[16px] mb-1">{guest.name}</span>
-                      {isMobile && (
-                        <span 
-                          className="text-xs px-2 py-1 rounded-full inline-block w-fit"
-                          style={{ 
-                            backgroundColor: guest.side.toLowerCase().includes('bride') ? '#fce7f3' : '#dbeafe',
-                            color: guest.side.toLowerCase().includes('bride') ? '#be185d' : '#1e40af'
-                          }}
-                        >
-                          {guest.side.toLowerCase().includes('bride') ? 'Bride' : 'Groom'}
-                        </span>
-                      )}
+                      <span 
+                        className="text-xs px-2 py-1 rounded-full inline-block w-fit"
+                        style={{ 
+                          backgroundColor: guest.side.toLowerCase().includes('bride') ? '#fce7f3' : '#dbeafe',
+                          color: guest.side.toLowerCase().includes('bride') ? '#be185d' : '#1e40af'
+                        }}
+                      >
+                        {guest.side.toLowerCase().includes('bride') ? 'Bride' : 'Groom'}
+                      </span>
                     </div>
-                    {!isMobile && (
-                      <div style={{ flex: 1 }}>
-                        <span className="text-gray-500">{guest.side}</span>
-                      </div>
-                    )}
                     <div style={{ flex: 0.5 }}>
                       <div className="flex items-center gap-2">
                         <span className={`text-sm px-2 py-1 rounded-full ${
@@ -335,7 +572,7 @@ const GuestPage = () => {
                         <button
                           type="button"
                           onClick={() => {
-                            setGuests(guests.map((ele)=>{
+                            setGuests(guests.map((ele: Guest)=>{
                               const newStatus = ele.attending ? "Declined" : "Confirmed";
                               return ele._id==guest._id ? {
                                 ...ele,

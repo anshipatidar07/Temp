@@ -1,0 +1,428 @@
+"use client"
+import React, { useState, useEffect } from 'react';
+import { 
+  Calendar, 
+  Clock, 
+  Users, 
+  Bus, 
+  Car, 
+  Train, 
+  Plane,
+  MapPin,
+  ChevronRight,
+  Search,
+  Filter,
+  MoreVertical
+} from 'lucide-react';
+import { useRouter } from "next/navigation";
+
+
+const EVENT_ID = "689dcd5186e367fbada3f4ad";
+const API_BASE_URL = "http://localhost:5000";
+
+interface Member {
+  id: string;
+  name: string;
+  email: string;
+  surname?: string;
+}
+
+interface TransportData {
+  id: string;
+  eventId: string;
+  date: string;
+  transportId?: string;   // flight/train/bus id
+  transportMode: string;  // matches schema
+  title: string;
+  arrival: string;
+  destination: string;
+  notes?: string;
+  guests: Member[];
+  isDraft?: boolean;
+  createdAt?: string;
+}
+
+const router = useRouter();
+
+const handleCardClick = (id: string) => {
+  router.push(`/transport/${id}`);
+};
+
+const TransportList: React.FC = () => {
+  const [transports, setTransports] = useState<TransportData[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterMode, setFilterMode] = useState('all');
+  const [expandedCard, setExpandedCard] = useState<string | null>(null);
+
+  useEffect(() => {
+    console.log("eventId from props/state:",EVENT_ID);
+
+    const fetchTransports = async () => {
+      try {
+        const response = await fetch(`${API_BASE_URL}/api/transport?eventId=${EVENT_ID}`);
+        if (!response.ok) throw new Error("Failed to fetch transports");
+        const data = await response.json();
+        console.log("data is: ",data);
+        setTransports(data);   // API should return an array of transports
+      } catch (err) {
+        console.error("Error fetching transports:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTransports();
+  }, []);
+
+  const getTransportIcon = (mode: string) => {
+    const iconClass = "w-5 h-5";
+    switch (mode) {
+      case 'bus': return <Bus className={iconClass} />;
+      case 'cab': return <Car className={iconClass} />;
+      case 'train': return <Train className={iconClass} />;
+      case 'flight': return <Plane className={iconClass} />;
+      default: return <Car className={iconClass} />;
+    }
+  };
+
+  const getTransportColor = (mode: string) => {
+    switch (mode) {
+      case 'bus': return 'bg-blue-100 text-blue-700 border-blue-200';
+      case 'cab': return 'bg-purple-100 text-purple-700 border-purple-200';
+      case 'train': return 'bg-green-100 text-green-700 border-green-200';
+      case 'flight': return 'bg-orange-100 text-orange-700 border-orange-200';
+      default: return 'bg-gray-100 text-gray-700 border-gray-200';
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('en-US', { 
+      weekday: 'short', 
+      month: 'short', 
+      day: 'numeric',
+      year: 'numeric'
+    });
+  };
+
+  const formatTime = (timeString: string) => {
+  if (!timeString) return "";
+
+  // If it looks like plain "HH:mm"
+  if (/^\d{2}:\d{2}$/.test(timeString)) {
+    return timeString;
+  }
+
+  // Otherwise, try parsing as Date
+  const date = new Date(timeString);
+  if (isNaN(date.getTime())) return timeString; // fallback if invalid
+
+  return date.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+};
+
+
+  const filteredTransports = transports.filter(transport => {
+  const title = transport.title?.toLowerCase() || "";
+  const id = transport.transportId?.toLowerCase() || "";
+  const matchesSearch = title.includes(searchTerm.toLowerCase()) ||
+                        id.includes(searchTerm.toLowerCase());
+  const matchesFilter = filterMode === 'all' || transport.transportMode === filterMode;
+  return matchesSearch && matchesFilter;
+});
+
+
+//-----------------------LOADING SCREEN ------------------------------------
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="flex items-center space-x-3">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          <span className="text-gray-600 font-medium">Loading transports...</span>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50">
+      {/* Header */}
+      <div className="bg-white border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="py-8">
+            <div className="flex items-center justify-between">
+               
+              <button className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center space-x-2">
+                <span>New Transport</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Search and Filter */}
+            <div className="mt-8 flex flex-col sm:flex-row gap-4">
+              <div className="flex-1 relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <input
+                  type="text"
+                  placeholder="Search transports..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                />
+              </div>
+              <div className="relative">
+                <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <select
+                  value={filterMode}
+                  onChange={(e) => setFilterMode(e.target.value)}
+                  className="appearance-none pl-10 pr-8 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white min-w-[160px]"
+                >
+                  <option value="all">All Modes</option>
+                  <option value="flight">Flight</option>
+                  <option value="train">Train</option>
+                  <option value="bus">Bus</option>
+                  <option value="cab">Cab</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {filteredTransports.length === 0 ? (
+          <div className="text-center py-16">
+            <div className="mx-auto h-24 w-24 text-gray-400 mb-4">
+              <Bus className="w-full h-full" />
+            </div>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">No transports found</h3>
+            <p className="text-gray-600">
+              {searchTerm || filterMode !== 'all' 
+                ? 'Try adjusting your search or filter criteria'
+                : 'Get started by creating your first transport arrangement'
+              }
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {filteredTransports.map((transport) => (
+              <div
+                key={transport.id}
+                className={`bg-white rounded-xl border border-gray-200 hover:border-gray-300 transition-all duration-200 hover:shadow-lg ${
+                  expandedCard === transport.id ? 'shadow-lg' : 'shadow-sm'
+                }`}
+              >
+                {/* Main Card Content */}
+                <div className="p-6">
+                  <div className="flex items-start justify-between">
+                    {/* Left Content */}
+                    <div className="flex-1">
+                      {/* Title and Status */}
+                      <div className="flex items-center gap-3 mb-4">
+                        <h3 className="text-xl font-semibold text-gray-900">{transport.title}</h3>
+                        {transport.isDraft && (
+                          <span className="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
+                            Draft
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Transport Details Row */}
+                      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                        {/* Transport Mode & Name */}
+                        <div className="flex items-center space-x-3">
+                          <div className={`p-3 rounded-lg border ${getTransportColor(transport.transportMode)}`}>
+                            {getTransportIcon(transport.transportMode)}
+                          </div>
+                          <div>
+                            <p className="text-sm text-gray-500 capitalize">{transport.transportMode}</p>
+                            <p className="font-medium text-gray-900">{transport.transportId}</p>
+                          </div>
+                        </div>
+
+                        {/* Date */}
+                        <div className="flex items-center space-x-3">
+                          <div className="p-3 rounded-lg bg-gray-100 text-gray-600">
+                            <Calendar className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <p className="text-sm text-gray-500">Date</p>
+                            <p className="font-medium text-gray-900">{formatDate(transport.date)}</p>
+                          </div>
+                        </div>
+
+                        {/* Time */}
+                        <div className="flex items-center space-x-3">
+                          <div className="p-3 rounded-lg bg-gray-100 text-gray-600">
+                            <Clock className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <p className="text-sm text-gray-500">Departure → Arrival</p>
+                            <p className="font-medium text-gray-900">
+                              {formatTime(transport.destination)} → {formatTime(transport.arrival)}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Members */}
+                        <div className="flex items-center space-x-3">
+                          <div className="p-3 rounded-lg bg-gray-100 text-gray-600">
+                            <Users className="w-5 h-5" />
+                          </div>
+                          <div>
+                            <p className="text-sm text-gray-500">Members</p>
+                            <div className="flex items-center space-x-2">
+                              <p className="font-medium text-gray-900">{transport.guests.length} people</p>
+                              <div className="flex -space-x-1">
+                                {transport.guests.slice(0, 3).map((member, index) => (
+                                  <div
+                                    key={member.id}
+                                    className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-xs font-medium border-2 border-white"
+                                    title={`${member.name} ${member.surname || ''}`}
+                                  >
+                                    {member.name?.charAt(0).toUpperCase() || "?"}
+
+                                  </div>
+                                ))}
+                                {transport.guests.length > 3 && (
+                                  <div className="w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center text-gray-600 text-xs font-medium border-2 border-white">
+                                    +{transport.guests.length - 3}
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Notes Preview */}
+                      {transport.notes && (
+                        <div className="mt-4 p-3 bg-gray-50 rounded-lg">
+                          <p className="text-sm text-gray-600 line-clamp-2">{transport.notes}</p>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Right Actions */}
+                    <div className="flex items-center space-x-2 ml-4">
+                      <button
+                        onClick={() => setExpandedCard(expandedCard === transport.id ? null : transport.id)}
+                        className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors duration-200"
+                      >
+                        <ChevronRight className={`w-5 h-5 transition-transform duration-200 ${
+                          expandedCard === transport.id ? 'rotate-90' : ''
+                        }`} />
+                      </button>
+                      <button className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors duration-200">
+                        <MoreVertical className="w-5 h-5" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Expanded Details */}
+                  {expandedCard === transport.id && (
+                    <div className="mt-6 pt-6 border-t border-gray-200 space-y-4">
+                      {/* Full Member List */}
+                      <div>
+                        <h4 className="text-sm font-medium text-gray-900 mb-3">All Members</h4>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                          {transport.guests.map((member) => (
+                            <div key={member.id} className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-sm font-medium">
+                                {member.name.charAt(0).toUpperCase()}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="text-sm font-medium text-gray-900 truncate">
+                                  {member.name} {member.surname || ''}
+                                </p>
+                                <p className="text-xs text-gray-500 truncate">{member.email}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Full Notes */}
+                      {transport.notes && (
+                        <div>
+                          <h4 className="text-sm font-medium text-gray-900 mb-2">Notes</h4>
+                          <p className="text-sm text-gray-600 bg-gray-50 p-3 rounded-lg">{transport.notes}</p>
+                        </div>
+                      )}
+
+                      {/* Metadata */}
+                      <div className="flex items-center justify-between text-xs text-gray-500 pt-4 border-t border-gray-100">
+                        <span>Created on {formatDate(transport.createdAt)}</span>
+                        <span>Transport ID: {transport.id}</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Summary Stats */}
+        <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="bg-white p-6 rounded-xl border border-gray-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Total Transports</p>
+                <p className="text-2xl font-bold text-gray-900">{transports.length}</p>
+              </div>
+              <div className="p-3 bg-blue-100 rounded-lg">
+                <Bus className="w-6 h-6 text-blue-600" />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white p-6 rounded-xl border border-gray-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Active</p>
+                <p className="text-2xl font-bold text-gray-900">{transports.filter(t => !t.isDraft).length}</p>
+              </div>
+              <div className="p-3 bg-green-100 rounded-lg">
+                <MapPin className="w-6 h-6 text-green-600" />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white p-6 rounded-xl border border-gray-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Drafts</p>
+                <p className="text-2xl font-bold text-gray-900">{transports.filter(t => t.isDraft).length}</p>
+              </div>
+              <div className="p-3 bg-yellow-100 rounded-lg">
+                <Clock className="w-6 h-6 text-yellow-600" />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white p-6 rounded-xl border border-gray-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Total Members</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {transports.reduce((total, t) => total + t.guests.length, 0)}
+                </p>
+              </div>
+              <div className="p-3 bg-purple-100 rounded-lg">
+                <Users className="w-6 h-6 text-purple-600" />
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default TransportList;

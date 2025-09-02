@@ -15,6 +15,7 @@ import {
   MoreVertical
 } from 'lucide-react';
 import { useRouter } from "next/navigation";
+import { useNavbar } from '../../../contexts/NavbarContext';
 
 
 const EVENT_ID = "689dcd5186e367fbada3f4ad";
@@ -56,6 +57,7 @@ interface GroupedTransport {
 
 const TransportList: React.FC = () => {
   const router = useRouter();
+  const { drawerOpen, isMobile } = useNavbar();
 
   const handleCardClick = (id: string) => {
     router.push(`/transport/${id}`);
@@ -117,12 +119,27 @@ const TransportList: React.FC = () => {
       return acc;
     }, {} as Record<string, GroupedTransport>);
     
-    return Object.values(grouped);
+    // Sort transports within each group by creation date (newest first)
+    Object.values(grouped).forEach(group => {
+      group.transports.sort((a, b) => {
+        const dateA = new Date(a.createdAt || a.date).getTime();
+        const dateB = new Date(b.createdAt || b.date).getTime();
+        return dateB - dateA; // Newest first
+      });
+    });
+    
+    // Sort groups by the most recent transport in each group (newest first)
+    const sortedGroups = Object.values(grouped).sort((a, b) => {
+      const mostRecentA = new Date(a.transports[0].createdAt || a.transports[0].date).getTime();
+      const mostRecentB = new Date(b.transports[0].createdAt || b.transports[0].date).getTime();
+      return mostRecentB - mostRecentA; // Newest first
+    });
+    
+    return sortedGroups;
   };
 
   useEffect(() => {
-    console.log("eventId from props/state:",EVENT_ID);
-
+ 
     const fetchTransports = async () => {
       try {
         const response = await fetch(`${API_BASE_URL}/api/transport/event/${EVENT_ID}`);
@@ -132,8 +149,15 @@ const TransportList: React.FC = () => {
         console.log("First transport ID:", data[0]?._id);
         setTransports(data);   // API should return an array of transports
         
+        // Sort transports by creation date (newest first) before grouping
+        const sortedData = data.sort((a: TransportData, b: TransportData) => {
+          const dateA = new Date(a.createdAt || a.date).getTime();
+          const dateB = new Date(b.createdAt || b.date).getTime();
+          return dateB - dateA; // Newest first
+        });
+        
         // Group transports by title
-        const grouped = groupTransportsByTitle(data);
+        const grouped = groupTransportsByTitle(sortedData);
         setGroupedTransports(grouped);
       } catch (err) {
         console.error("Error fetching transports:", err);
@@ -217,21 +241,21 @@ const TransportList: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 content-area">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200">
+      <div className=" bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="py-8">
             <div className="flex items-center justify-between">
                
-              <button className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center space-x-2">
+              <button onClick={() => router.push('/transport/create') }className="bg-pink-500 hover:bg-pink-600 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center space-x-2">
                 <span>New Transport</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
 
             {/* Search and Filter */}
-            <div className="mt-8 flex flex-col sm:flex-row gap-4">
+            <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row gap-3 sm:gap-4">
               <div className="flex-1 relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                 <input
@@ -304,7 +328,7 @@ const TransportList: React.FC = () => {
                       </div>
 
                       {/* Transport Details Row */}
-                      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
                         {/* Transport Modes */}
                         <div className="flex items-center space-x-3">
                           <div className="flex space-x-1">
@@ -506,7 +530,7 @@ const TransportList: React.FC = () => {
         )}
 
         {/* Summary Stats */}
-        <div className="mt-12 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="mt-8 sm:mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
           <div className="bg-white p-6 rounded-xl border border-gray-200">
             <div className="flex items-center justify-between">
               <div>
@@ -563,3 +587,5 @@ const TransportList: React.FC = () => {
 };
 
 export default TransportList;
+
+

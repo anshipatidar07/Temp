@@ -22,7 +22,7 @@ const page = () => {
             <div className="flex items-center space-x-4">
               <button 
                 onClick={handleSignIn}
-                className="bg-custom-pink hover:bg-pink-700 text-white px-6 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md transform hover:-translate-y-0.5"
+                className="bg-p hover:bg-pink-700 text-white px-6 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md transform hover:-translate-y-0.5"
                 style={{ backgroundColor: '#ec4899' }}
               >
                 Sign In

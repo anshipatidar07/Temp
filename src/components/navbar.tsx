@@ -32,6 +32,7 @@ import {
   Description as DescriptionIcon,
 } from '@mui/icons-material';
 import { usePathname, useRouter } from 'next/navigation';
+import { useNavbar } from '../contexts/NavbarContext';
 
 const drawerWidth = 240;
 const miniDrawerWidth = 60;
@@ -40,7 +41,7 @@ const defaultNavItems = [
   { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
   { text: 'Guests', icon: <PeopleIcon />, path: '/guest' },
   { text: 'Rooms', icon: <HotelIcon />, path: '/rooms' },
-  { text: 'Transport', icon: <DirectionsCarIcon />, path: '/transport' },
+  { text: 'Transport', icon: <DirectionsCarIcon />, path: '/transport/list' },
 ];
 
 const guestsNavItems = [
@@ -56,13 +57,18 @@ interface Props {
 
 export default function Navbar(props: Props) {
   const { window } = props;
-  const [drawerOpen, setDrawerOpen] = React.useState(true);
+  const { drawerOpen, setDrawerOpen, isMobile, setIsMobile } = useNavbar();
   const pathname = usePathname();
   const router = useRouter();
 
   const theme = useTheme();
-  const isMobile = useMediaQuery(theme.breakpoints.down('md'));
+  const isMobileQuery = useMediaQuery(theme.breakpoints.down('md'));
   const [mobileOpen, setMobileOpen] = React.useState(false);
+
+  // Update mobile state in context
+  React.useEffect(() => {
+    setIsMobile(isMobileQuery);
+  }, [isMobileQuery, setIsMobile]);
 
   const handleDrawerToggle = () => {
     setMobileOpen(!mobileOpen); // for mobile
@@ -71,13 +77,6 @@ export default function Navbar(props: Props) {
   const handleDesktopDrawerToggle = () => {
     setDrawerOpen(!drawerOpen); // for desktop
   };
-
-  React.useEffect(() => {
-    document.documentElement.style.setProperty(
-      '--drawer-width', 
-      drawerOpen ? `${drawerWidth}px` : `${miniDrawerWidth}px`
-    );
-  }, [drawerOpen]);
 
   const getNavItems = () => {
     return pathname === '/guest' ? guestsNavItems : defaultNavItems;

@@ -15,14 +15,15 @@ import {
   Edit,
   Trash2
 } from 'lucide-react';
+import { useNavbar } from '../../../contexts/NavbarContext';
 
 const API_BASE_URL = "http://localhost:5000";
 
 interface Member {
   _id: string;
-  name: string;
+  first_name: string;
   email: string;
-  surname?: string;
+  last_name?: string;
 }
 
 interface TransportData {
@@ -43,6 +44,7 @@ interface TransportData {
 export default function TransportDetailsPage() {
   const { id } = useParams();
   const router = useRouter();
+  const { drawerOpen, isMobile } = useNavbar();
   const [transport, setTransport] = useState<TransportData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +57,7 @@ export default function TransportDetailsPage() {
         console.log("API URL:", `${API_BASE_URL}/api/transport/single/${id}`);
         
         const response = await fetch(`${API_BASE_URL}/api/transport/single/${id}`);
+        // console.log("list of members are: ",response);
         
         if (!response.ok) {
           if (response.status === 404) {
@@ -181,9 +184,9 @@ export default function TransportDetailsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 content-area">
       {/* Header */}
-      <div className="bg-white border-b border-gray-200">
+      <div className="bg-gray-50 ">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="py-6">
             <div className="flex items-center justify-between">
@@ -241,8 +244,8 @@ export default function TransportDetailsPage() {
           </div>
 
           {/* Details Grid */}
-          <div className="p-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="p-4 sm:p-6 lg:p-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-8">
               {/* Date & Time */}
               <div className="space-y-6">
                 <div className="flex items-center space-x-4">
@@ -304,23 +307,17 @@ export default function TransportDetailsPage() {
               </div>
             )}
 
-            {/* Members List */}
-            <div className="mt-8">
-              <h3 className="text-lg font-semibold text-gray-900 mb-6">Members ({transport.guests.length})</h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {transport.guests.map((member) => (
-                  <div key={member._id} className="flex items-center space-x-4 p-4 bg-gray-50 rounded-lg">
-                    <div className="w-12 h-12 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-lg font-medium">
-                      {member.name?.charAt(0).toUpperCase() || "?"}
+                        {/* Members List */}
+            <div className="mt-6 sm:mt-8">
+              <h3 className="text-lg font-semibold text-gray-900 mb-4 sm:mb-6">Members ({transport.guests.length})</h3>
+              <div className="bg-gray-50 rounded-lg p-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {transport.guests.map((member) => (
+                    <div key={member._id} className="text-sm text-gray-700 py-1">
+                      {member.first_name} {member.last_name || ''}
                     </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium text-gray-900 truncate">
-                        {member.name} {member.surname || ''}
-                      </p>
-                      <p className="text-xs text-gray-500 truncate">{member.email}</p>
-                    </div>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
             </div>
 

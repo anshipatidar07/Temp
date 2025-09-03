@@ -41,6 +41,7 @@ interface TransportData {
   createdAt?: string;
 }
 
+
 export default function TransportDetailsPage() {
   const { id } = useParams();
   const router = useRouter();
@@ -48,6 +49,10 @@ export default function TransportDetailsPage() {
   const [transport, setTransport] = useState<TransportData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+    // 🔹 New state for delete confirmation popup
+  const [showDeletePopup, setShowDeletePopup] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const fetchTransport = async () => {
@@ -130,6 +135,31 @@ export default function TransportDetailsPage() {
     });
   };
 
+   // 🔹 Delete handler
+  const handleDelete = async () => {
+    if (!id) return;
+    try {
+      setDeleting(true);
+      const response = await fetch(`${API_BASE_URL}/api/transport/delete/${id}`, {
+        method: "DELETE",
+      });
+
+      if (response.ok) {
+        alert("Transport deleted successfully.");
+        router.push("/transport/list");
+      } else {
+        alert("Failed to delete transport.");
+      }
+    } catch (err) {
+      console.error("Delete error:", err);
+      alert("Error deleting transport.");
+    } finally {
+      setDeleting(false);
+      setShowDeletePopup(false);
+    }
+  };
+
+  //-------------------------------LOADING PAGE ----------------------------------
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -141,6 +171,7 @@ export default function TransportDetailsPage() {
     );
   }
 
+  // ------------------------ ERROR PAGE----------------
   if (error) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -199,11 +230,11 @@ export default function TransportDetailsPage() {
               </button>
               
               <div className="flex items-center space-x-3">
-                <button className="flex items-center space-x-2 px-4 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors duration-200">
+                <button    onClick={() => router.push(`/transport/${id}/edit`)} className="flex items-center space-x-2 px-4 py-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors duration-200">
                   <Edit className="w-4 h-4" />
                   <span>Edit</span>
                 </button>
-                <button className="flex items-center space-x-2 px-4 py-2 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-lg transition-colors duration-200">
+                <button onClick={() => setShowDeletePopup(true)} className="flex items-center space-x-2 px-4 py-2 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-lg transition-colors duration-200">
                   <Trash2 className="w-4 h-4" />
                   <span>Delete</span>
                 </button>
@@ -323,8 +354,42 @@ export default function TransportDetailsPage() {
 
            
           </div>
+
+          
         </div>
       </div>
+
+       {showDeletePopup && (
+        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
+          <div className="bg-white rounded-xl p-6 w-96 shadow-lg">
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">
+              Confirm Delete
+            </h2>
+            <p className="text-gray-600 mb-6">
+              Are you sure you want to delete <b>{transport?.title}</b>? This
+              action cannot be undone.
+            </p>
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => setShowDeletePopup(false)}
+                className="px-4 py-2 rounded-lg border border-gray-300 text-gray-700 hover:bg-gray-100"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleDelete}
+                disabled={deleting}
+                className="px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {deleting ? "Deleting..." : "Delete"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      
     </div>
+
+    
   );
 }

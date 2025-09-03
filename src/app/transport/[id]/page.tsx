@@ -321,15 +321,7 @@ export default function TransportDetailsPage() {
               </div>
             </div>
 
-            {/* Metadata */}
-            <div className="mt-8 pt-6 border-t border-gray-200">
-              <div className="flex items-center justify-between text-sm text-gray-500">
-                <span>Transport ID: {transport._id}</span>
-                {transport.createdAt && (
-                  <span>Created on {formatDate(transport.createdAt)}</span>
-                )}
-              </div>
-            </div>
+           
           </div>
         </div>
       </div>

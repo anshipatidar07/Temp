@@ -1,39 +1,37 @@
-"use client"
-import React, { useState, useEffect } from 'react';
-import { 
-  Calendar, 
-  Clock, 
-  Users, 
-  Bus, 
-  Car, 
-  Train, 
+"use client";
+import React, { useState, useEffect } from "react";
+import {
+  Calendar,
+  Clock,
+  Users,
+  Bus,
+  Car,
+  Train,
   Plane,
   MapPin,
   ChevronRight,
   Search,
   Filter,
-  MoreVertical
-} from 'lucide-react';
+  MoreVertical,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useNavbar } from '../../../contexts/NavbarContext';
-
+import { useNavbar } from "../../../contexts/NavbarContext";
 
 const EVENT_ID = "689dcd5186e367fbada3f4ad";
 const API_BASE_URL = "http://localhost:5000";
 
 interface Member {
   _id: string;
-  name: string;
-  email: string;
-  surname?: string;
+  first_name: string;
+  last_name?: string;
 }
 
 interface TransportData {
   _id: string;
   eventId: string;
   date: string;
-  transportId?: string;   // flight/train/bus id
-  transportMode: string;  // matches schema
+  transportId?: string; // flight/train/bus id
+  transportMode: string; // matches schema
   title: string;
   arrival: string;
   destination: string;
@@ -62,19 +60,23 @@ const TransportList: React.FC = () => {
   const handleCardClick = (id: string) => {
     router.push(`/transport/${id}`);
   };
-  
+
   const [transports, setTransports] = useState<TransportData[]>([]);
-  const [groupedTransports, setGroupedTransports] = useState<GroupedTransport[]>([]);
+  const [groupedTransports, setGroupedTransports] = useState<
+    GroupedTransport[]
+  >([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
-  const [filterMode, setFilterMode] = useState('all');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [filterMode, setFilterMode] = useState("all");
   const [expandedCard, setExpandedCard] = useState<string | null>(null);
 
   // Function to group transports by title
-  const groupTransportsByTitle = (transports: TransportData[]): GroupedTransport[] => {
+  const groupTransportsByTitle = (
+    transports: TransportData[]
+  ): GroupedTransport[] => {
     const grouped = transports.reduce((acc, transport) => {
       const title = transport.title;
-      
+
       if (!acc[title]) {
         acc[title] = {
           title,
@@ -84,78 +86,85 @@ const TransportList: React.FC = () => {
           transportModes: [],
           dateRange: {
             earliest: transport.date,
-            latest: transport.date
-          }
+            latest: transport.date,
+          },
         };
       }
-      
+
       acc[title].transports.push(transport);
       acc[title].totalMembers += transport.guests.length;
-      
+
       // Add unique members (avoid duplicates)
-      transport.guests.forEach(guest => {
-        if (!acc[title].uniqueMembers.find(member => member._id === guest._id)) {
+      transport.guests.forEach((guest) => {
+        if (
+          !acc[title].uniqueMembers.find((member) => member._id === guest._id)
+        ) {
           acc[title].uniqueMembers.push(guest);
         }
       });
-      
+
       // Add unique transport modes
       if (!acc[title].transportModes.includes(transport.transportMode)) {
         acc[title].transportModes.push(transport.transportMode);
       }
-      
+
       // Update date range
       const transportDate = new Date(transport.date);
       const earliestDate = new Date(acc[title].dateRange.earliest);
       const latestDate = new Date(acc[title].dateRange.latest);
-      
+
       if (transportDate < earliestDate) {
         acc[title].dateRange.earliest = transport.date;
       }
       if (transportDate > latestDate) {
         acc[title].dateRange.latest = transport.date;
       }
-      
+
       return acc;
     }, {} as Record<string, GroupedTransport>);
-    
+
     // Sort transports within each group by creation date (newest first)
-    Object.values(grouped).forEach(group => {
+    Object.values(grouped).forEach((group) => {
       group.transports.sort((a, b) => {
         const dateA = new Date(a.createdAt || a.date).getTime();
         const dateB = new Date(b.createdAt || b.date).getTime();
         return dateB - dateA; // Newest first
       });
     });
-    
+
     // Sort groups by the most recent transport in each group (newest first)
     const sortedGroups = Object.values(grouped).sort((a, b) => {
-      const mostRecentA = new Date(a.transports[0].createdAt || a.transports[0].date).getTime();
-      const mostRecentB = new Date(b.transports[0].createdAt || b.transports[0].date).getTime();
+      const mostRecentA = new Date(
+        a.transports[0].createdAt || a.transports[0].date
+      ).getTime();
+      const mostRecentB = new Date(
+        b.transports[0].createdAt || b.transports[0].date
+      ).getTime();
       return mostRecentB - mostRecentA; // Newest first
     });
-    
+
     return sortedGroups;
   };
 
   useEffect(() => {
- 
     const fetchTransports = async () => {
       try {
-        const response = await fetch(`${API_BASE_URL}/api/transport/event/${EVENT_ID}`);
+        const response = await fetch(
+          `${API_BASE_URL}/api/transport/event/${EVENT_ID}`
+        );
         if (!response.ok) throw new Error("Failed to fetch transports");
         const data = await response.json();
         console.log("Transport data received:", data);
         console.log("First transport ID:", data[0]?._id);
-        setTransports(data);   // API should return an array of transports
-        
+        setTransports(data); // API should return an array of transports
+
         // Sort transports by creation date (newest first) before grouping
         const sortedData = data.sort((a: TransportData, b: TransportData) => {
           const dateA = new Date(a.createdAt || a.date).getTime();
           const dateB = new Date(b.createdAt || b.date).getTime();
           return dateB - dateA; // Newest first
         });
-        
+
         // Group transports by title
         const grouped = groupTransportsByTitle(sortedData);
         setGroupedTransports(grouped);
@@ -172,83 +181,100 @@ const TransportList: React.FC = () => {
   const getTransportIcon = (mode: string) => {
     const iconClass = "w-5 h-5";
     switch (mode) {
-      case 'bus': return <Bus className={iconClass} />;
-      case 'cab': return <Car className={iconClass} />;
-      case 'train': return <Train className={iconClass} />;
-      case 'flight': return <Plane className={iconClass} />;
-      default: return <Car className={iconClass} />;
+      case "bus":
+        return <Bus className={iconClass} />;
+      case "cab":
+        return <Car className={iconClass} />;
+      case "train":
+        return <Train className={iconClass} />;
+      case "flight":
+        return <Plane className={iconClass} />;
+      default:
+        return <Car className={iconClass} />;
     }
   };
 
   const getTransportColor = (mode: string) => {
     switch (mode) {
-      case 'bus': return 'bg-blue-100 text-blue-700 border-blue-200';
-      case 'cab': return 'bg-purple-100 text-purple-700 border-purple-200';
-      case 'train': return 'bg-green-100 text-green-700 border-green-200';
-      case 'flight': return 'bg-orange-100 text-orange-700 border-orange-200';
-      default: return 'bg-gray-100 text-gray-700 border-gray-200';
+      case "bus":
+        return "bg-blue-100 text-blue-700 border-blue-200";
+      case "cab":
+        return "bg-purple-100 text-purple-700 border-purple-200";
+      case "train":
+        return "bg-green-100 text-green-700 border-green-200";
+      case "flight":
+        return "bg-orange-100 text-orange-700 border-orange-200";
+      default:
+        return "bg-gray-100 text-gray-700 border-gray-200";
     }
   };
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', { 
-      weekday: 'short', 
-      month: 'short', 
-      day: 'numeric',
-      year: 'numeric'
+    return date.toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+      year: "numeric",
     });
   };
 
   const formatTime = (timeString: string) => {
-  if (!timeString) return "";
+    if (!timeString) return "";
 
-  // If it looks like plain "HH:mm"
-  if (/^\d{2}:\d{2}$/.test(timeString)) {
-    return timeString;
-  }
+    // If it looks like plain "HH:mm"
+    if (/^\d{2}:\d{2}$/.test(timeString)) {
+      return timeString;
+    }
 
-  // Otherwise, try parsing as Date
-  const date = new Date(timeString);
-  if (isNaN(date.getTime())) return timeString; // fallback if invalid
+    // Otherwise, try parsing as Date
+    const date = new Date(timeString);
+    if (isNaN(date.getTime())) return timeString; // fallback if invalid
 
-  return date.toLocaleTimeString('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  });
-};
+    return date.toLocaleTimeString("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
 
-
-  const filteredGroupedTransports = groupedTransports.filter(group => {
+  const filteredGroupedTransports = groupedTransports.filter((group) => {
     const title = group.title?.toLowerCase() || "";
     const matchesSearch = title.includes(searchTerm.toLowerCase());
-    const matchesFilter = filterMode === 'all' || group.transportModes.includes(filterMode);
+    const matchesFilter =
+      filterMode === "all" || group.transportModes.includes(filterMode);
     return matchesSearch && matchesFilter;
   });
 
-
-//-----------------------LOADING SCREEN ------------------------------------
+  //-----------------------LOADING SCREEN ------------------------------------
   if (loading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="flex items-center space-x-3">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-          <span className="text-gray-600 font-medium">Loading transports...</span>
+          <span className="text-gray-600 font-medium">
+            Loading transports...
+          </span>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 content-area">
+    <div
+      className={`min-h-screen bg-gray-50 transition-all duration-300 ${
+        !isMobile ? `ml-[var(--drawer-width)]` : "ml-0"
+      }`}
+    >
       {/* Header */}
       <div className=" bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="py-8">
             <div className="flex items-center justify-between">
-               
-              <button onClick={() => router.push('/transport/create') }className="bg-pink-500 hover:bg-pink-600 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center space-x-2">
+              <button
+                onClick={() => router.push("/transport/create")}
+                className="bg-pink-500 hover:bg-pink-600 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center space-x-2"
+              >
                 <span>New Transport</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -284,20 +310,90 @@ const TransportList: React.FC = () => {
           </div>
         </div>
       </div>
+     
+        {/* Summary Stats */}
 
-      {/* Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mt-0.5 sm:mt-0.5 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-3 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="bg-white p-6 rounded-xl border border-gray-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">
+                  Transport Groups
+                </p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {groupedTransports.length}
+                </p>
+              </div>
+              <div className="p-3 bg-blue-100 rounded-lg">
+                <Bus className="w-6 h-6 text-blue-600" />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white p-6 rounded-xl border border-gray-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">
+                  Total Transports
+                </p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {transports.length}
+                </p>
+              </div>
+              <div className="p-3 bg-green-100 rounded-lg">
+                <MapPin className="w-6 h-6 text-green-600" />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white p-6 rounded-xl border border-gray-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">Drafts</p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {transports.filter((t) => t.isDraft).length}
+                </p>
+              </div>
+              <div className="p-3 bg-yellow-100 rounded-lg">
+                <Clock className="w-6 h-6 text-yellow-600" />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white p-6 rounded-xl border border-gray-200">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-gray-600">
+                  Unique Members
+                </p>
+                <p className="text-2xl font-bold text-gray-900">
+                  {groupedTransports.reduce(
+                    (total, group) => total + group.uniqueMembers.length,
+                    0
+                  )}
+                </p>
+              </div>
+              <div className="p-3 bg-purple-100 rounded-lg">
+                <Users className="w-6 h-6 text-purple-600" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Content */}
+ <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {filteredGroupedTransports.length === 0 ? (
           <div className="text-center py-16">
             <div className="mx-auto h-24 w-24 text-gray-400 mb-4">
               <Bus className="w-full h-full" />
             </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No transports found</h3>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">
+              No transports found
+            </h3>
             <p className="text-gray-600">
-              {searchTerm || filterMode !== 'all' 
-                ? 'Try adjusting your search or filter criteria'
-                : 'Get started by creating your first transport arrangement'
-              }
+              {searchTerm || filterMode !== "all"
+                ? "Try adjusting your search or filter criteria"
+                : "Get started by creating your first transport arrangement"}
             </p>
           </div>
         ) : (
@@ -306,7 +402,7 @@ const TransportList: React.FC = () => {
               <div
                 key={group.title}
                 className={`bg-white rounded-xl border border-gray-200 hover:border-gray-300 transition-all duration-200 hover:shadow-lg ${
-                  expandedCard === group.title ? 'shadow-lg' : 'shadow-sm'
+                  expandedCard === group.title ? "shadow-lg" : "shadow-sm"
                 }`}
               >
                 {/* Main Card Content */}
@@ -316,11 +412,14 @@ const TransportList: React.FC = () => {
                     <div className="flex-1">
                       {/* Title and Status */}
                       <div className="flex items-center gap-3 mb-4">
-                        <h3 className="text-xl font-semibold text-gray-900">{group.title}</h3>
+                        <h3 className="text-xl font-semibold text-gray-900">
+                          {group.title}
+                        </h3>
                         <span className="bg-blue-100 text-blue-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
-                          {group.transports.length} transport{group.transports.length > 1 ? 's' : ''}
+                          {group.transports.length} transport
+                          {group.transports.length > 1 ? "s" : ""}
                         </span>
-                        {group.transports.some(t => t.isDraft) && (
+                        {group.transports.some((t) => t.isDraft) && (
                           <span className="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-0.5 rounded-full">
                             Has Drafts
                           </span>
@@ -332,20 +431,33 @@ const TransportList: React.FC = () => {
                         {/* Transport Modes */}
                         <div className="flex items-center space-x-3">
                           <div className="flex space-x-1">
-                            {group.transportModes.slice(0, 2).map((mode, index) => (
-                              <div key={index} className={`p-2 rounded-lg border ${getTransportColor(mode)}`}>
-                                {getTransportIcon(mode)}
-                              </div>
-                            ))}
+                            {group.transportModes
+                              .slice(0, 2)
+                              .map((mode, index) => (
+                                <div
+                                  key={index}
+                                  className={`p-2 rounded-lg border ${getTransportColor(
+                                    mode
+                                  )}`}
+                                >
+                                  {getTransportIcon(mode)}
+                                </div>
+                              ))}
                             {group.transportModes.length > 2 && (
                               <div className="p-2 rounded-lg border bg-gray-100 text-gray-600">
-                                <span className="text-xs">+{group.transportModes.length - 2}</span>
+                                <span className="text-xs">
+                                  +{group.transportModes.length - 2}
+                                </span>
                               </div>
                             )}
                           </div>
                           <div>
-                            <p className="text-sm text-gray-500">Transport Modes</p>
-                            <p className="font-medium text-gray-900">{group.transportModes.join(', ')}</p>
+                            <p className="text-sm text-gray-500">
+                              Transport Modes
+                            </p>
+                            <p className="font-medium text-gray-900">
+                              {group.transportModes.join(", ")}
+                            </p>
                           </div>
                         </div>
 
@@ -357,10 +469,12 @@ const TransportList: React.FC = () => {
                           <div>
                             <p className="text-sm text-gray-500">Date Range</p>
                             <p className="font-medium text-gray-900">
-                              {group.dateRange.earliest === group.dateRange.latest 
+                              {group.dateRange.earliest ===
+                              group.dateRange.latest
                                 ? formatDate(group.dateRange.earliest)
-                                : `${formatDate(group.dateRange.earliest)} - ${formatDate(group.dateRange.latest)}`
-                              }
+                                : `${formatDate(
+                                    group.dateRange.earliest
+                                  )} - ${formatDate(group.dateRange.latest)}`}
                             </p>
                           </div>
                         </div>
@@ -371,8 +485,12 @@ const TransportList: React.FC = () => {
                             <Bus className="w-5 h-5" />
                           </div>
                           <div>
-                            <p className="text-sm text-gray-500">Total Transports</p>
-                            <p className="font-medium text-gray-900">{group.transports.length}</p>
+                            <p className="text-sm text-gray-500">
+                              Total Transports
+                            </p>
+                            <p className="font-medium text-gray-900">
+                              {group.transports.length}
+                            </p>
                           </div>
                         </div>
 
@@ -382,19 +500,29 @@ const TransportList: React.FC = () => {
                             <Users className="w-5 h-5" />
                           </div>
                           <div>
-                            <p className="text-sm text-gray-500">Unique Members</p>
+                            <p className="text-sm text-gray-500">
+                              Unique Members
+                            </p>
                             <div className="flex items-center space-x-2">
-                              <p className="font-medium text-gray-900">{group.uniqueMembers.length} people</p>
+                              <p className="font-medium text-gray-900">
+                                {group.uniqueMembers.length} people
+                              </p>
                               <div className="flex -space-x-1">
-                                {group.uniqueMembers.slice(0, 3).map((member, index) => (
-                                  <div
-                                    key={member._id}
-                                    className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-xs font-medium border-2 border-white"
-                                    title={`${member.name} ${member.surname || ''}`}
-                                  >
-                                    {member.name?.charAt(0).toUpperCase() || "?"}
-                                  </div>
-                                ))}
+                                {group.uniqueMembers
+                                  .slice(0, 3)
+                                  .map((member, index) => (
+                                    <div
+                                      key={member._id}
+                                      className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-xs font-medium border-2 border-white"
+                                      title={`${member.first_name} ${
+                                        member.last_name || ""
+                                      }`}
+                                    >
+                                      {member.first_name
+                                        ?.charAt(0)
+                                        .toUpperCase() || "?"}
+                                    </div>
+                                  ))}
                                 {group.uniqueMembers.length > 3 && (
                                   <div className="w-6 h-6 rounded-full bg-gray-300 flex items-center justify-center text-gray-600 text-xs font-medium border-2 border-white">
                                     +{group.uniqueMembers.length - 3}
@@ -405,15 +533,6 @@ const TransportList: React.FC = () => {
                           </div>
                         </div>
                       </div>
-
-                      {/* Notes Preview */}
-                      {group.transports.some(t => t.notes) && (
-                        <div className="mt-4 p-3 bg-gray-50 rounded-lg">
-                          <p className="text-sm text-gray-600 line-clamp-2">
-                            {group.transports.filter(t => t.notes).length} transport{group.transports.filter(t => t.notes).length > 1 ? 's have' : ' has'} notes
-                          </p>
-                        </div>
-                      )}
                     </div>
 
                     {/* Right Actions */}
@@ -421,15 +540,19 @@ const TransportList: React.FC = () => {
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
-                          setExpandedCard(expandedCard === group.title ? null : group.title);
+                          setExpandedCard(
+                            expandedCard === group.title ? null : group.title
+                          );
                         }}
                         className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors duration-200"
                       >
-                        <ChevronRight className={`w-5 h-5 transition-transform duration-200 ${
-                          expandedCard === group.title ? 'rotate-90' : ''
-                        }`} />
+                        <ChevronRight
+                          className={`w-5 h-5 transition-transform duration-200 ${
+                            expandedCard === group.title ? "rotate-90" : ""
+                          }`}
+                        />
                       </button>
-                      <button 
+                      <button
                         onClick={(e) => e.stopPropagation()}
                         className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors duration-200"
                       >
@@ -443,19 +566,34 @@ const TransportList: React.FC = () => {
                     <div className="mt-6 pt-6 border-t border-gray-200 space-y-6">
                       {/* Individual Transports */}
                       <div>
-                        <h4 className="text-sm font-medium text-gray-900 mb-4">Individual Transports ({group.transports.length})</h4>
+                        <h4 className="text-sm font-medium text-gray-900 mb-4">
+                          Individual Transports ({group.transports.length})
+                        </h4>
                         <div className="space-y-4">
                           {group.transports.map((transport) => (
-                            <div key={transport._id} className="p-4 bg-gray-50 rounded-lg border border-gray-200">
+                            <div
+                              key={transport._id}
+                              className="p-4 bg-gray-50 rounded-lg border border-gray-200"
+                            >
                               <div className="flex items-start justify-between">
                                 <div className="flex-1">
                                   <div className="flex items-center gap-3 mb-3">
-                                    <div className={`p-2 rounded-lg border ${getTransportColor(transport.transportMode)}`}>
-                                      {getTransportIcon(transport.transportMode)}
+                                    <div
+                                      className={`p-2 rounded-lg border ${getTransportColor(
+                                        transport.transportMode
+                                      )}`}
+                                    >
+                                      {getTransportIcon(
+                                        transport.transportMode
+                                      )}
                                     </div>
                                     <div>
-                                      <p className="font-medium text-gray-900">{transport.transportId || 'No ID'}</p>
-                                      <p className="text-sm text-gray-500 capitalize">{transport.transportMode}</p>
+                                      <p className="font-medium text-gray-900">
+                                        {transport.transportId || "No ID"}
+                                      </p>
+                                      <p className="text-sm text-gray-500 capitalize">
+                                        {transport.transportMode}
+                                      </p>
                                     </div>
                                     {transport.isDraft && (
                                       <span className="bg-yellow-100 text-yellow-800 text-xs font-medium px-2 py-1 rounded-full">
@@ -463,30 +601,41 @@ const TransportList: React.FC = () => {
                                       </span>
                                     )}
                                   </div>
-                                  
+
                                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
                                     <div>
                                       <p className="text-gray-500">Date</p>
-                                      <p className="font-medium">{formatDate(transport.date)}</p>
+                                      <p className="font-medium">
+                                        {formatDate(transport.date)}
+                                      </p>
                                     </div>
                                     <div>
                                       <p className="text-gray-500">Route</p>
-                                      <p className="font-medium">{transport.arrival} → {transport.destination}</p>
+                                      <p className="font-medium">
+                                        {transport.arrival} →{" "}
+                                        {transport.destination}
+                                      </p>
                                     </div>
                                     <div>
                                       <p className="text-gray-500">Members</p>
-                                      <p className="font-medium">{transport.guests.length} people</p>
+                                      <p className="font-medium">
+                                        {transport.guests.length} people
+                                      </p>
                                     </div>
                                   </div>
-                                  
+
                                   {transport.notes && (
                                     <div className="mt-3">
-                                      <p className="text-gray-500 text-sm">Notes</p>
-                                      <p className="text-sm text-gray-700 mt-1">{transport.notes}</p>
+                                      <p className="text-gray-500 text-sm">
+                                        Notes
+                                      </p>
+                                      <p className="text-sm text-gray-700 mt-1">
+                                        {transport.notes}
+                                      </p>
                                     </div>
                                   )}
                                 </div>
-                                
+
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation();
@@ -504,18 +653,23 @@ const TransportList: React.FC = () => {
 
                       {/* All Unique Members */}
                       <div>
-                        <h4 className="text-sm font-medium text-gray-900 mb-3">All Unique Members ({group.uniqueMembers.length})</h4>
+                        <h4 className="text-sm font-medium text-gray-900 mb-3">
+                          All Unique Members ({group.uniqueMembers.length})
+                        </h4>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                           {group.uniqueMembers.map((member) => (
-                            <div key={member._id} className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg">
+                            <div
+                              key={member._id}
+                              className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg"
+                            >
                               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-sm font-medium">
-                                {member.name?.charAt(0).toUpperCase() || "?"}
+                                {member.first_name?.charAt(0).toUpperCase() ||
+                                  "?"}
                               </div>
                               <div className="min-w-0">
                                 <p className="text-sm font-medium text-gray-900 truncate">
-                                  {member.name} {member.surname || ''}
+                                  {member.first_name} {member.last_name || ""}
                                 </p>
-                                <p className="text-xs text-gray-500 truncate">{member.email}</p>
                               </div>
                             </div>
                           ))}
@@ -528,64 +682,9 @@ const TransportList: React.FC = () => {
             ))}
           </div>
         )}
-
-        {/* Summary Stats */}
-        <div className="mt-8 sm:mt-12 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-          <div className="bg-white p-6 rounded-xl border border-gray-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Transport Groups</p>
-                <p className="text-2xl font-bold text-gray-900">{groupedTransports.length}</p>
-              </div>
-              <div className="p-3 bg-blue-100 rounded-lg">
-                <Bus className="w-6 h-6 text-blue-600" />
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white p-6 rounded-xl border border-gray-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Total Transports</p>
-                <p className="text-2xl font-bold text-gray-900">{transports.length}</p>
-              </div>
-              <div className="p-3 bg-green-100 rounded-lg">
-                <MapPin className="w-6 h-6 text-green-600" />
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white p-6 rounded-xl border border-gray-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Drafts</p>
-                <p className="text-2xl font-bold text-gray-900">{transports.filter(t => t.isDraft).length}</p>
-              </div>
-              <div className="p-3 bg-yellow-100 rounded-lg">
-                <Clock className="w-6 h-6 text-yellow-600" />
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white p-6 rounded-xl border border-gray-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Unique Members</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {groupedTransports.reduce((total, group) => total + group.uniqueMembers.length, 0)}
-                </p>
-              </div>
-              <div className="p-3 bg-purple-100 rounded-lg">
-                <Users className="w-6 h-6 text-purple-600" />
-              </div>
-            </div>
-          </div>
-        </div>
       </div>
     </div>
   );
 };
 
 export default TransportList;
-
-

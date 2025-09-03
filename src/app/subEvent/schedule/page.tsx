@@ -2,8 +2,11 @@
 
 import React from "react";
 import { ArrowLeft, Utensils, Sun, Music } from "lucide-react";
+import { useRouter } from "next/navigation";
 
 const Schedule: React.FC = () => {
+    const router = useRouter();
+    
     const events = [
         {
             id: 1,
@@ -26,8 +29,8 @@ const Schedule: React.FC = () => {
     ];
 
     return (
-        <div className="min-h-screen bg-gray-50 flex justify-center items-start p-8 lg:pl-64">
-            <div className="w-full max-w-4xl bg-white rounded-xl shadow p-8">
+        <div className="min-h-screen bg-gray-50 flex justify-center items-start p-4 sm:p-6 md:p-8" style={{ paddingLeft: 'calc(var(--drawer-width, 0px) + 1rem)' }}>
+            <div className="w-full max-w-4xl bg-white rounded-xl shadow p-6 sm:p-8">
                 {/* Header */}
                 <div className="flex items-center gap-2 mb-6">
                     <ArrowLeft className="w-6 h-6 text-gray-600" />
@@ -52,6 +55,17 @@ const Schedule: React.FC = () => {
                             </div>
                         </div>
                     ))}
+                </div>
+                
+                {/* Add Event Button */}
+                <div className="flex justify-end mt-6">
+                    <button 
+                        onClick={() => router.push('/subEvent/create')}
+                        className="flex items-center gap-2 bg-pink-200 hover:bg-pink-300 transition rounded-full px-5 py-2 text-gray-900 font-medium cursor-pointer"
+                    >
+                        <span className="text-xl">+</span>
+                        <span>Add Event</span>
+                    </button>
                 </div>
             </div>
         </div>

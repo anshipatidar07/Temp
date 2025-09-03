@@ -1,18 +1,35 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { LocalizationProvider, TimePicker, DatePicker } from "@mui/x-date-pickers";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { format } from "date-fns";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import { useRouter } from "next/navigation";
 
 const NewEventForm: React.FC = () => {
+    const router = useRouter();
     const [eventName, setEventName] = useState("");
     const [venue, setVenue] = useState("");
     const [date, setDate] = useState<Date | null>(new Date('2024-08-12'));
     const [time, setTime] = useState<Date | null>(new Date()); // store as Date
     const [dressCode, setDressCode] = useState("");
     const [notes, setNotes] = useState("");
+    const [isMobile, setIsMobile] = useState(false);
+    
+    // Detect if viewport is mobile
+    useEffect(() => {
+        const handleResize = () => {
+            setIsMobile(window.innerWidth < 640);
+        };
+        
+        handleResize(); // Check on initial load
+        window.addEventListener('resize', handleResize);
+        
+        return () => {
+            window.removeEventListener('resize', handleResize);
+        };
+    }, []);
 
     const handleSubmit = (e: React.FormEvent) => {
         e.preventDefault();
@@ -30,18 +47,24 @@ const NewEventForm: React.FC = () => {
 
     return (
         <LocalizationProvider dateAdapter={AdapterDateFns}>
-            <div className="flex items-center justify-center min-h-screen bg-gray-50 pl-64">
-                <div className="w-full max-w-2xl bg-white rounded-xl shadow-md p-6 relative">
+            <div className="flex items-center justify-center min-h-screen bg-gray-50 p-4 sm:p-6 md:p-8" style={{ paddingLeft: 'calc(var(--drawer-width, 0px) + 1rem)' }}>
+                <div className="w-full max-w-2xl bg-white rounded-xl shadow-md p-4 sm:p-6 relative">
                     {/* Header */}
                     <div className="flex justify-between items-center border-b pb-3 mb-4">
                         <h2 className="text-xl font-semibold text-gray-800">New Event</h2>
-                        <button className="text-gray-500 hover:text-gray-700">✕</button>
+                        <button 
+                            type="button" 
+                            onClick={() => router.push('/subEvent/schedule')} 
+                            className="text-gray-500 hover:text-gray-700"
+                        >
+                            ✕
+                        </button>
                     </div>
 
                     {/* Form */}
                     <form className="space-y-4" onSubmit={handleSubmit}>
                         {/* Event Name & Venue */}
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label className="text-sm font-medium text-black">
                                     Event Name
@@ -53,7 +76,7 @@ const NewEventForm: React.FC = () => {
                                     onChange={(e) => setEventName(e.target.value)}
                                     className="w-full px-3 py-2 mt-1 rounded-md bg-gray-100 text-[#4B5563]
                   placeholder-gray-500 focus:outline-none focus:ring-2
-                  focus:ring-pink-500 focus:bg-white"
+                  focus:ring-pink-500 focus:bg-white sm:text-base text-sm h-10 sm:h-auto"
                                 />
                             </div>
                             <div>
@@ -65,13 +88,13 @@ const NewEventForm: React.FC = () => {
                                     onChange={(e) => setVenue(e.target.value)}
                                     className="w-full px-3 py-2 mt-1 rounded-md bg-gray-100 text-[#4B5563]
                   placeholder-gray-500 focus:outline-none focus:ring-2
-                  focus:ring-pink-500 focus:bg-white"
+                  focus:ring-pink-500 focus:bg-white sm:text-base text-sm h-10 sm:h-auto"
                                 />
                             </div>
                         </div>
 
                         {/* Date & Time */}
-                        <div className="grid grid-cols-2 gap-4">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             {/* Date */}
                             <div>
                                 <label className="text-sm font-medium text-black">Date</label>
@@ -83,6 +106,9 @@ const NewEventForm: React.FC = () => {
                                         sx={{
                                             width: '100%',
                                             '& .MuiInputBase-root': {
+                                                width: '100%'
+                                            },
+                                            '& .MuiFormControl-root': {
                                                 width: '100%'
                                             }
                                         }}
@@ -151,6 +177,9 @@ const NewEventForm: React.FC = () => {
                                         sx={{
                                             width: '100%',
                                             '& .MuiInputBase-root': {
+                                                width: '100%'
+                                            },
+                                            '& .MuiFormControl-root': {
                                                 width: '100%'
                                             }
                                         }}
@@ -224,7 +253,7 @@ const NewEventForm: React.FC = () => {
                                 onChange={(e) => setDressCode(e.target.value)}
                                 className="w-full px-3 py-2 mt-1 rounded-md bg-gray-100 text-[#4B5563]
                 placeholder-gray-500 focus:outline-none focus:ring-2
-                focus:ring-pink-500 focus:bg-white"
+                focus:ring-pink-500 focus:bg-white sm:text-base text-sm h-10 sm:h-auto"
                             />
                         </div>
 
@@ -239,7 +268,7 @@ const NewEventForm: React.FC = () => {
                                 onChange={(e) => setNotes(e.target.value)}
                                 className="w-full px-3 py-2 mt-1 rounded-md bg-gray-100 text-[#4B5563]
                 placeholder-gray-500 focus:outline-none focus:ring-2
-                focus:ring-pink-500 focus:bg-white h-24 resize-none"
+                focus:ring-pink-500 focus:bg-white h-24 resize-none sm:text-base text-sm"
                             />
                         </div>
 
@@ -247,7 +276,7 @@ const NewEventForm: React.FC = () => {
                         <button
                             type="submit"
                             className="w-full py-3 rounded-md text-white font-medium
-              bg-pink-500 hover:bg-pink-600 transition-colors duration-200"
+              bg-pink-500 hover:bg-pink-600 transition-colors duration-200 text-sm sm:text-base mt-2"
                         >
                             Create Event
                         </button>

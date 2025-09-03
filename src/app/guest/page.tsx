@@ -1,13 +1,12 @@
 "use client";
 
 import React, { useRef, useState, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { Box, useMediaQuery, useTheme } from '@mui/material';
 
-// Backend data types
 interface BackendGuest {
   _id: string;
   family_head_name: string;
@@ -34,40 +33,38 @@ interface GuestResponse {
   guests: BackendGuest[];
 }
 
-// Frontend display types
 interface Guest {
   _id: string; 
   name: string;
   side: string;
-  attending: boolean;
   rsvpStatus: "Confirmed" | "Declined" | "Pending";
 }
 
 const GuestPage = () => {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   
   const [guests, setGuests] = useState<Guest[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
-  const [searchQuery, setSearchQuery] = useState<string>('');
-  const [filterAttending, setFilterAttending] = useState<string | null>(null);
-  const [filterAll, setFilterAll] = useState<string | null>(null);
 
-  // State for filter dropdowns
-  const [isAttendingOpen, setIsAttendingOpen] = useState(false);
-  const [isAllOpen, setIsAllOpen] = useState(false);
-  const attendingBtnRef = useRef<HTMLButtonElement | null>(null);
-  const allBtnRef = useRef<HTMLButtonElement | null>(null);
+  const [searchQuery, setSearchQuery] = useState<string>(searchParams.get('search') || '');
+  const [statusFilter, setStatusFilter] = useState<string | null>(searchParams.get('status'));
+  const [sideFilter, setSideFilter] = useState<string | null>(searchParams.get('side'));
 
-  // Fetch guests from backend
+  const [openDropdown, setOpenDropdown] = useState<{
+    type: 'status' | 'attending' | 'side' | null;
+    id?: string;
+  }>({ type: null });
+
   const fetchGuests = async (eventId: string) => {
     try {
       setLoading(true);
       setError(null);
       
-      const response = await fetch(`http://192.168.1.7:5050/api/eventguest/by-event?eventId=${eventId}`);
+      const response = await fetch(`http://localhost:5050/api/eventguest/by-event?eventId=${eventId}`);
       
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -75,12 +72,10 @@ const GuestPage = () => {
       
       const data: GuestResponse = await response.json();
       
-      // Transform backend data to frontend format
       const transformedGuests: Guest[] = data.guests.map(guest => ({
         _id: guest._id,
         name: `${guest.first_name} ${guest.last_name}`,
         side: guest.side,
-        attending: guest.rsvpStatus === "Confirmed",
         rsvpStatus: guest.rsvpStatus
       }));
       
@@ -93,81 +88,119 @@ const GuestPage = () => {
     }
   };
 
-  // Fetch guests on component mount
   useEffect(() => {
-    // TODO: Replace with actual eventId source
-    // Options to get eventId:
-    // 1. From URL params: const eventId = searchParams.get('eventId');
-    // 2. From localStorage: const eventId = localStorage.getItem('currentEventId');
-    // 3. From context/state management
-    // 4. From props if this component receives it
-    const eventId = "689dcd5186e367fbada3f4ad"; // Replace with actual eventId
+    const eventId = "689dcd5186e367fbada3f4ad";
     fetchGuests(eventId);
   }, []);
+
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      const target = event.target as Element;
+      if (!target.closest('[data-dropdown]')) {
+        setOpenDropdown({ type: null });
+      }
+    };
+
+    if (openDropdown.type) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [openDropdown]);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (searchQuery) params.set('search', searchQuery);
+    if (statusFilter) params.set('status', statusFilter);
+    if (sideFilter) params.set('side', sideFilter);
+    
+    const newUrl = params.toString() ? `?${params.toString()}` : '';
+    window.history.replaceState(null, '', `/guest${newUrl}`);
+  }, [searchQuery, statusFilter, sideFilter]);
   
   const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setSearchQuery(event.target.value);
   };
 
-  const handleAttendingFilterClick = () => {
-    setIsAttendingOpen((v) => !v);
-    setIsAllOpen(false);
+  const handleStatusFilterClick = () => {
+    setOpenDropdown(openDropdown.type === 'attending' ? { type: null } : { type: 'attending' });
   };
 
-  const handleAllFilterClick = () => {
-    setIsAllOpen((v) => !v);
-    setIsAttendingOpen(false);
+  const handleSideFilterClick = () => {
+    setOpenDropdown(openDropdown.type === 'side' ? { type: null } : { type: 'side' });
   };
 
-  const handleAttendingFilterClose = (filter: string | null) => {
-    setFilterAttending(filter);
-    setIsAttendingOpen(false);
+  const handleStatusFilterClose = (filter: string | null) => {
+    setStatusFilter(filter);
+    setOpenDropdown({ type: null });
   };
 
-  const handleAllFilterClose = (filter: string | null) => {
-    setFilterAll(filter);
-    setIsAllOpen(false);
+  const handleSideFilterClose = (filter: string | null) => {
+    setSideFilter(filter);
+    setOpenDropdown({ type: null });
+  };
+
+  const handleStatusDropdownClick = (guestId: string) => {
+    setOpenDropdown(
+      openDropdown.type === 'status' && openDropdown.id === guestId 
+        ? { type: null } 
+        : { type: 'status', id: guestId }
+    );
+  };
+
+  const handleStatusChange = (guestId: string, newStatus: "Confirmed" | "Declined" | "Pending") => {
+    setGuests(guests.map(guest => 
+      guest._id === guestId 
+        ? { ...guest, rsvpStatus: newStatus }
+        : guest
+    ));
+    setOpenDropdown({ type: null });
   };
 
   const filteredGuests = guests.filter(guest => {
     const matchesSearch = guest.name.toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesAttending = filterAttending === null || (filterAttending === 'Attending' ? guest.attending : !guest.attending);
     
-    // Fix the side filtering logic
-    let matchesAll = true;
-    if (filterAll !== null) {
-      if (filterAll === "Bride's side") {
-        matchesAll = guest.side.toLowerCase().includes('bride');
-      } else if (filterAll === "Groom's side") {
-        matchesAll = guest.side.toLowerCase().includes('groom');
+    let matchesStatus = true;
+    if (statusFilter !== null) {
+      if (statusFilter === 'Confirmed') {
+        matchesStatus = guest.rsvpStatus === 'Confirmed';
+      } else if (statusFilter === 'Declined') {
+        matchesStatus = guest.rsvpStatus === 'Declined';
+      } else if (statusFilter === 'Pending') {
+        matchesStatus = guest.rsvpStatus === 'Pending';
       }
     }
     
-    return matchesSearch && matchesAttending && matchesAll;
+    let matchesSide = true;
+    if (sideFilter !== null) {
+      if (sideFilter === "Bride's side") {
+        matchesSide = guest.side.toLowerCase().includes('bride');
+      } else if (sideFilter === "Groom's side") {
+        matchesSide = guest.side.toLowerCase().includes('groom');
+      }
+    }
+    
+    return matchesSearch && matchesStatus && matchesSide;
   });
 
-  // Shared props for both views
   const sharedProps = {
     guests,
     filteredGuests,
     loading,
     error,
     searchQuery,
-    filterAttending,
-    filterAll,
-    isAttendingOpen,
-    isAllOpen,
-    attendingBtnRef,
-    allBtnRef,
+    statusFilter,
+    sideFilter,
+    openDropdown,
     handleSearchChange,
-    handleAttendingFilterClick,
-    handleAllFilterClick,
-    handleAttendingFilterClose,
-    handleAllFilterClose,
-    setGuests
+    handleStatusFilterClick,
+    handleSideFilterClick,
+    handleStatusFilterClose,
+    handleSideFilterClose,
+    setGuests,
+    handleStatusDropdownClick,
+    handleStatusChange
   };
 
-  // Return appropriate view based on screen size
   if (isMobile) {
     return <MobileGuestView {...sharedProps} />;
   } else {
@@ -175,12 +208,11 @@ const GuestPage = () => {
   }
 };
 
-// Desktop View Component (original layout)
 const DesktopGuestView = ({ 
-  guests, filteredGuests, loading, error, searchQuery, filterAttending, filterAll,
-  isAttendingOpen, isAllOpen, attendingBtnRef, allBtnRef,
-  handleSearchChange, handleAttendingFilterClick, handleAllFilterClick,
-  handleAttendingFilterClose, handleAllFilterClose, setGuests
+  guests, filteredGuests, loading, error, searchQuery, statusFilter, sideFilter,
+  openDropdown, handleSearchChange, handleStatusFilterClick, handleSideFilterClick,
+  handleStatusFilterClose, handleSideFilterClose, setGuests,
+  handleStatusDropdownClick, handleStatusChange
 }: any) => {
   return (
     <div style={{ marginLeft: 'var(--drawer-width, 240px)' }}>
@@ -208,39 +240,44 @@ const DesktopGuestView = ({
             />
           </div>
 
-          {/* Attending filter */}
           <div className="relative">
             <button
-              ref={attendingBtnRef}
-              onClick={handleAttendingFilterClick}
+              onClick={handleStatusFilterClick}
               type="button"
               className="inline-flex items-center gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-4 py-2"
             >
               <span className="leading-none">
-                {filterAttending === 'Not Attending' ? 'Declined' : (filterAttending || 'All')}
+                {statusFilter || 'All'}
               </span>
               <ExpandMoreIcon sx={{ fontSize: 16 }} />
             </button>
-            {isAttendingOpen && (
+            {openDropdown.type === 'attending' && (
               <div
                 className="absolute right-0 mt-2 w-44 bg-white border border-[#E2E8F0] rounded-md shadow-lg z-10"
                 role="menu"
+                data-dropdown
               >
                 <button
                   className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAttendingFilterClose('Attending')}
+                  onClick={() => handleStatusFilterClose('Confirmed')}
                 >
-                  Attending
+                  Confirmed
                 </button>
                 <button
                   className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAttendingFilterClose('Not Attending')}
+                  onClick={() => handleStatusFilterClose('Declined')}
                 >
                   Declined
                 </button>
                 <button
                   className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAttendingFilterClose(null)}
+                  onClick={() => handleStatusFilterClose('Pending')}
+                >
+                  Pending
+                </button>
+                <button
+                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
+                  onClick={() => handleStatusFilterClose(null)}
                 >
                   All
                 </button>
@@ -248,40 +285,39 @@ const DesktopGuestView = ({
             )}
           </div>
 
-          {/* Side filter */}
           <div className="relative">
             <button
-              ref={allBtnRef}
-              onClick={handleAllFilterClick}
+              onClick={handleSideFilterClick}
               type="button"
               className="inline-flex items-center gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-4 py-2"
             >
               <span className="leading-none">
-                {filterAll === "Bride's side" ? 'Bride' : 
-                 filterAll === "Groom's side" ? 'Groom' : 'All'}
+                {sideFilter === "Bride's side" ? 'Bride' : 
+                 sideFilter === "Groom's side" ? 'Groom' : 'All'}
               </span>
               <ExpandMoreIcon sx={{ fontSize: 16 }} />
             </button>
-            {isAllOpen && (
+            {openDropdown.type === 'side' && (
               <div
                 className="absolute right-0 mt-2 w-32 bg-white border border-[#E2E8F0] rounded-md shadow-lg z-10"
                 role="menu"
+                data-dropdown
               >
                 <button
                   className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAllFilterClose("Bride's side")}
+                  onClick={() => handleSideFilterClose("Bride's side")}
                 >
                   Bride
                 </button>
                 <button
                   className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAllFilterClose("Groom's side")}
+                  onClick={() => handleSideFilterClose("Groom's side")}
                 >
                   Groom
                 </button>
                 <button
                   className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleAllFilterClose(null)}
+                  onClick={() => handleSideFilterClose(null)}
                 >
                   All
                 </button>
@@ -295,7 +331,7 @@ const DesktopGuestView = ({
             <div className="flex justify-between items-center py-4 px-6 border-b border-[#E2E8F0]" style={{ backgroundColor: 'var(--custom-grey)' }}>
               <span className="font-bold text-[#4A5568]" style={{ flex: 1.5 }}>Name</span>
               <span className="font-bold text-[#4A5568]" style={{ flex: 1 }}>Side</span>
-              <span className="font-bold text-[#4A5568]" style={{ flex: 0.5 }}>RSVP Status</span>
+              <span className="font-bold text-[#4A5568]" style={{ flex: 0.5 }}>Status</span>
             </div>
           </div>
 
@@ -340,37 +376,65 @@ const DesktopGuestView = ({
                     </div>
                     <div style={{ flex: 0.5 }}>
                       <div className="flex items-center gap-2">
-                        <span className={`text-sm px-2 py-1 rounded-full ${
-                          guest.rsvpStatus === 'Confirmed' 
-                            ? 'bg-green-100 text-green-800' 
-                            : guest.rsvpStatus === 'Declined'
-                            ? 'bg-red-100 text-red-800'
-                            : 'bg-yellow-100 text-yellow-800'
-                        }`}>
-                          {guest.rsvpStatus}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setGuests(guests.map((ele: Guest)=>{
-                              const newStatus = ele.attending ? "Declined" : "Confirmed";
-                              return ele._id==guest._id ? {
-                                ...ele,
-                                attending: !ele.attending,
-                                rsvpStatus: newStatus
-                              } : ele
-                            }))
-                          }}
-                          className="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
-                          style={{ backgroundColor: guest.attending ? 'var(--custom-pink)' : '#d1d5db' }}
-                          aria-pressed={guest.attending}
-                        >
-                          <span
-                            className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
-                              guest.attending ? 'translate-x-5' : 'translate-x-1'
-                            }`}
-                          />
-                        </button>
+                        <div style={{ position: "relative", display: "inline-block" }} data-dropdown>
+                          <button
+                            onClick={() => handleStatusDropdownClick(guest._id)}
+                            className="inline-flex items-center justify-between gap-2 text-sm font-medium cursor-pointer border border-gray-300 rounded-md px-3 py-1.5 hover:bg-gray-50 transition-colors"
+                            style={{ 
+                              width: "110px",
+                              color: guest.rsvpStatus === 'Confirmed' ? '#065f46' : 
+                                     guest.rsvpStatus === 'Declined' ? '#991b1b' : '#92400e',
+                              backgroundColor: guest.rsvpStatus === 'Confirmed' ? '#ecfdf5' : 
+                                              guest.rsvpStatus === 'Declined' ? '#fef2f2' : '#fefbeb',
+                              borderColor: guest.rsvpStatus === 'Confirmed' ? '#10b981' : 
+                                          guest.rsvpStatus === 'Declined' ? '#ef4444' : '#f59e0b'
+                            }}
+                          >
+                            <span>{guest.rsvpStatus}</span>
+                            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                            </svg>
+                          </button>
+                          {openDropdown.type === 'status' && openDropdown.id === guest._id && (
+                            <div style={{
+                              position: "absolute",
+                              top: "100%",
+                              left: "0",
+                              backgroundColor: "white",
+                              border: "1px solid #E2E8F0",
+                              borderRadius: "8px",
+                              zIndex: 1000,
+                              minWidth: "120px",
+                              boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
+                              marginTop: "4px"
+                            }}>
+                              {["Confirmed", "Declined", "Pending"].map((status) => (
+                                <button
+                                  key={status}
+                                  onClick={() => handleStatusChange(guest._id, status as "Confirmed" | "Declined" | "Pending")}
+                                  className="flex items-center w-full px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+                                  style={{
+                                    border: "none",
+                                    backgroundColor: "transparent",
+                                    textAlign: "left",
+                                    cursor: "pointer",
+                                    borderRadius: status === "Confirmed" ? "8px 8px 0 0" : 
+                                                status === "Pending" ? "0 0 8px 8px" : "0"
+                                  }}
+                                >
+                                  <div 
+                                    className="w-3 h-3 rounded-full mr-3"
+                                    style={{ 
+                                      backgroundColor: status === 'Confirmed' ? '#10b981' : 
+                                                      status === 'Declined' ? '#ef4444' : '#f59e0b'
+                                    }}
+                                  />
+                                  {status}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </li>
@@ -384,31 +448,29 @@ const DesktopGuestView = ({
   );
 };
 
-// Mobile View Component (optimized layout)
 const MobileGuestView = ({ 
-  guests, filteredGuests, loading, error, searchQuery, filterAttending, filterAll,
-  isAttendingOpen, isAllOpen, attendingBtnRef, allBtnRef,
-  handleSearchChange, handleAttendingFilterClick, handleAllFilterClick,
-  handleAttendingFilterClose, handleAllFilterClose, setGuests
+  guests, filteredGuests, loading, error, searchQuery, statusFilter, sideFilter,
+  openDropdown, handleSearchChange, handleStatusFilterClick, handleSideFilterClick,
+  handleStatusFilterClose, handleSideFilterClose, setGuests,
+  handleStatusDropdownClick, handleStatusChange
 }: any) => {
   return (
     <div style={{ marginLeft: '0' }}>
-      <div className="p-6 bg-[#F4F6F8] min-h-screen relative">
-        <div className="flex justify-between items-center mb-8">
-          <h1 className="text-4xl font-bold">Guests</h1>
+      <div className="p-4 sm:p-6 bg-[#F4F6F8] min-h-screen relative">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-2xl sm:text-3xl font-bold">Guests</h1>
           <button
-            className="inline-flex items-center gap-2 text-white px-4 py-2 rounded-md hover:opacity-90 transition-opacity"
+            className="inline-flex items-center gap-2 text-white px-3 sm:px-4 py-2 rounded-md hover:opacity-90 transition-opacity text-sm"
             style={{ backgroundColor: 'var(--custom-pink)' }}
             type="button"
           >
-            <AddIcon sx={{ fontSize: 18 }} />
+            <AddIcon sx={{ fontSize: 16 }} />
             <span className="leading-none">Add Guest</span>
           </button>
         </div>
 
-        {/* Separate Search Bar */}
-        <div className="p-4 bg-white rounded-lg mb-4 shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center gap-2 rounded-md px-3 py-2" style={{ backgroundColor: 'var(--custom-grey)' }}>
+        <div className="p-3 sm:p-4 bg-white rounded-lg mb-3 sm:mb-4 shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
+          <div className="flex items-center gap-2 rounded-md px-3 py-2.5" style={{ backgroundColor: 'var(--custom-grey)' }}>
             <SearchIcon sx={{ fontSize: 18, color: '#6B7280' }} />
             <input
               value={searchQuery}
@@ -419,42 +481,46 @@ const MobileGuestView = ({
           </div>
         </div>
 
-        {/* Separate Filtering Section */}
-        <div className="p-4 bg-white rounded-lg mb-8 shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center gap-4">
-            {/* Attending filter */}
+        <div className="p-3 sm:p-4 bg-white rounded-lg mb-6 sm:mb-8 shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
+          <div className="flex items-center gap-3 sm:gap-4">
             <div className="relative flex-1">
               <button
-                ref={attendingBtnRef}
-                onClick={handleAttendingFilterClick}
+                onClick={handleStatusFilterClick}
                 type="button"
-                className="inline-flex items-center justify-between w-full gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-4 py-2"
+                className="inline-flex items-center justify-between w-full gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-3 sm:px-4 py-2.5"
               >
-                <span className="leading-none">
-                  {filterAttending === 'Not Attending' ? 'Declined' : (filterAttending || 'All')}
+                <span className="leading-none text-sm sm:text-base">
+                  {statusFilter || 'All'}
                 </span>
-                <ExpandMoreIcon sx={{ fontSize: 16 }} />
+                <ExpandMoreIcon sx={{ fontSize: 18 }} />
               </button>
-              {isAttendingOpen && (
+              {openDropdown.type === 'attending' && (
                 <div
                   className="absolute left-0 right-0 mt-2 bg-white border border-[#E2E8F0] rounded-md shadow-lg z-10"
                   role="menu"
+                  data-dropdown
                 >
                   <button
                     className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                    onClick={() => handleAttendingFilterClose('Attending')}
+                    onClick={() => handleStatusFilterClose('Confirmed')}
                   >
-                    Attending
+                    Confirmed
                   </button>
                   <button
                     className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                    onClick={() => handleAttendingFilterClose('Not Attending')}
+                    onClick={() => handleStatusFilterClose('Declined')}
                   >
                     Declined
                   </button>
                   <button
                     className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                    onClick={() => handleAttendingFilterClose(null)}
+                    onClick={() => handleStatusFilterClose('Pending')}
+                  >
+                    Pending
+                  </button>
+                  <button
+                    className="w-full text-left px-4 py-2 hover:bg-gray-50"
+                    onClick={() => handleStatusFilterClose(null)}
                   >
                     All
                   </button>
@@ -462,40 +528,39 @@ const MobileGuestView = ({
               )}
             </div>
 
-            {/* Side filter */}
             <div className="relative flex-1">
               <button
-                ref={allBtnRef}
-                onClick={handleAllFilterClick}
+                onClick={handleSideFilterClick}
                 type="button"
-                className="inline-flex items-center justify-between w-full gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-4 py-2"
+                className="inline-flex items-center justify-between w-full gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-3 sm:px-4 py-2.5"
               >
-                <span className="leading-none">
-                  {filterAll === "Bride's side" ? 'Bride' : 
-                   filterAll === "Groom's side" ? 'Groom' : 'All'}
+                <span className="leading-none text-sm sm:text-base">
+                  {sideFilter === "Bride's side" ? 'Bride' : 
+                   sideFilter === "Groom's side" ? 'Groom' : 'All'}
                 </span>
-                <ExpandMoreIcon sx={{ fontSize: 16 }} />
+                <ExpandMoreIcon sx={{ fontSize: 18 }} />
               </button>
-              {isAllOpen && (
+              {openDropdown.type === 'side' && (
                 <div
                   className="absolute left-0 right-0 mt-2 bg-white border border-[#E2E8F0] rounded-md shadow-lg z-10"
                   role="menu"
+                  data-dropdown
                 >
                   <button
                     className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                    onClick={() => handleAllFilterClose("Bride's side")}
+                    onClick={() => handleSideFilterClose("Bride's side")}
                   >
                     Bride
                   </button>
                   <button
                     className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                    onClick={() => handleAllFilterClose("Groom's side")}
+                    onClick={() => handleSideFilterClose("Groom's side")}
                   >
                     Groom
                   </button>
                   <button
                     className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                    onClick={() => handleAllFilterClose(null)}
+                    onClick={() => handleSideFilterClose(null)}
                   >
                     All
                   </button>
@@ -507,18 +572,18 @@ const MobileGuestView = ({
 
         <div className="bg-white rounded-lg shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
           <div>
-            <div className="flex justify-between items-center py-4 px-6 border-b border-[#E2E8F0]" style={{ backgroundColor: 'var(--custom-grey)' }}>
-              <span className="font-bold text-[#4A5568]" style={{ flex: 1 }}>Name</span>
-              <span className="font-bold text-[#4A5568]" style={{ flex: 0.5 }}>Status</span>
+            <div className="flex justify-between items-center py-3 sm:py-4 px-4 sm:px-6 border-b border-[#E2E8F0]" style={{ backgroundColor: 'var(--custom-grey)' }}>
+              <span className="font-bold text-[#4A5568] text-sm sm:text-base" style={{ flex: 1 }}>Name</span>
+              <span className="font-bold text-[#4A5568] text-sm sm:text-base" style={{ flex: 0.5 }}>Status</span>
             </div>
           </div>
 
           <Box
             sx={{
-              height: '400px',
+              height: { xs: '350px', sm: '400px' },
               overflow: 'auto',
               '&::-webkit-scrollbar': {
-                width: '8px',
+                width: '6px',
               },
               '&::-webkit-scrollbar-track': {
                 backgroundColor: '#f1f1f1',
@@ -544,12 +609,12 @@ const MobileGuestView = ({
                 {filteredGuests.map((guest: Guest) => (
                   <li
                     key={guest._id}
-                    className="flex justify-between items-center p-4 border-b border-[#E2E8F0] last:border-b-0"
+                    className="flex justify-between items-center p-3 sm:p-4 border-b border-[#E2E8F0] last:border-b-0"
                   >
-                    <div className="flex flex-col" style={{ flex: 1 }}>
-                      <span className="text-[16px] mb-1">{guest.name}</span>
+                    <div className="flex flex-col pr-2" style={{ flex: 1 }}>
+                      <span className="text-sm sm:text-[16px] mb-1 font-medium">{guest.name}</span>
                       <span 
-                        className="text-xs px-2 py-1 rounded-full inline-block w-fit"
+                        className="text-xs px-2 py-0.5 rounded-full inline-block w-fit"
                         style={{ 
                           backgroundColor: guest.side.toLowerCase().includes('bride') ? '#fce7f3' : '#dbeafe',
                           color: guest.side.toLowerCase().includes('bride') ? '#be185d' : '#1e40af'
@@ -559,38 +624,66 @@ const MobileGuestView = ({
                       </span>
                     </div>
                     <div style={{ flex: 0.5 }}>
-                      <div className="flex items-center gap-2">
-                        <span className={`text-sm px-2 py-1 rounded-full ${
-                          guest.rsvpStatus === 'Confirmed' 
-                            ? 'bg-green-100 text-green-800' 
-                            : guest.rsvpStatus === 'Declined'
-                            ? 'bg-red-100 text-red-800'
-                            : 'bg-yellow-100 text-yellow-800'
-                        }`}>
-                          {guest.rsvpStatus}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setGuests(guests.map((ele: Guest)=>{
-                              const newStatus = ele.attending ? "Declined" : "Confirmed";
-                              return ele._id==guest._id ? {
-                                ...ele,
-                                attending: !ele.attending,
-                                rsvpStatus: newStatus
-                              } : ele
-                            }))
-                          }}
-                          className="relative inline-flex h-6 w-11 items-center rounded-full transition-colors"
-                          style={{ backgroundColor: guest.attending ? 'var(--custom-pink)' : '#d1d5db' }}
-                          aria-pressed={guest.attending}
-                        >
-                          <span
-                            className={`inline-block h-5 w-5 transform rounded-full bg-white transition-transform ${
-                              guest.attending ? 'translate-x-5' : 'translate-x-1'
-                            }`}
-                          />
-                        </button>
+                      <div className="flex items-center gap-2 justify-end">
+                        <div style={{ position: "relative", display: "inline-block" }} data-dropdown>
+                          <button
+                            onClick={() => handleStatusDropdownClick(guest._id)}
+                            className="inline-flex items-center justify-between gap-1.5 text-sm font-medium cursor-pointer border border-gray-300 rounded-md px-3 py-1.5 hover:bg-gray-50 transition-colors"
+                            style={{ 
+                              minWidth: "110px",
+                              color: guest.rsvpStatus === 'Confirmed' ? '#065f46' : 
+                                     guest.rsvpStatus === 'Declined' ? '#991b1b' : '#92400e',
+                              backgroundColor: guest.rsvpStatus === 'Confirmed' ? '#ecfdf5' : 
+                                              guest.rsvpStatus === 'Declined' ? '#fef2f2' : '#fefbeb',
+                              borderColor: guest.rsvpStatus === 'Confirmed' ? '#10b981' : 
+                                          guest.rsvpStatus === 'Declined' ? '#ef4444' : '#f59e0b'
+                            }}
+                          >
+                            <span className="truncate">{guest.rsvpStatus}</span>
+                            <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                            </svg>
+                          </button>
+                          {openDropdown.type === 'status' && openDropdown.id === guest._id && (
+                            <div style={{
+                              position: "absolute",
+                              top: "100%",
+                              right: "0",
+                              backgroundColor: "white",
+                              border: "1px solid #E2E8F0",
+                              borderRadius: "8px",
+                              zIndex: 1000,
+                              minWidth: "120px",
+                              boxShadow: "0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05)",
+                              marginTop: "4px"
+                            }}>
+                              {["Confirmed", "Declined", "Pending"].map((status) => (
+                                <button
+                                  key={status}
+                                  onClick={() => handleStatusChange(guest._id, status as "Confirmed" | "Declined" | "Pending")}
+                                  className="flex items-center w-full px-3 py-2.5 text-sm text-gray-700 hover:bg-gray-100 transition-colors"
+                                  style={{
+                                    border: "none",
+                                    backgroundColor: "transparent",
+                                    textAlign: "left",
+                                    cursor: "pointer",
+                                    borderRadius: status === "Confirmed" ? "8px 8px 0 0" : 
+                                                status === "Pending" ? "0 0 8px 8px" : "0"
+                                  }}
+                                >
+                                  <div 
+                                    className="w-2.5 h-2.5 rounded-full mr-2.5"
+                                    style={{ 
+                                      backgroundColor: status === 'Confirmed' ? '#10b981' : 
+                                                      status === 'Declined' ? '#ef4444' : '#f59e0b'
+                                    }}
+                                  />
+                                  {status}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
                       </div>
                     </div>
                   </li>

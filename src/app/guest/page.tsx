@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useRef, useState, useEffect } from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
@@ -41,7 +41,6 @@ interface Guest {
 }
 
 const GuestPage = () => {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -183,7 +182,6 @@ const GuestPage = () => {
   });
 
   const sharedProps = {
-    guests,
     filteredGuests,
     loading,
     error,
@@ -196,7 +194,6 @@ const GuestPage = () => {
     handleSideFilterClick,
     handleStatusFilterClose,
     handleSideFilterClose,
-    setGuests,
     handleStatusDropdownClick,
     handleStatusChange
   };
@@ -208,12 +205,29 @@ const GuestPage = () => {
   }
 };
 
+type DesktopGuestViewProps = {
+  filteredGuests: Guest[];
+  loading: boolean;
+  error: string | null;
+  searchQuery: string;
+  statusFilter: string | null;
+  sideFilter: string | null;
+  openDropdown: { type: 'status' | 'attending' | 'side' | null; id?: string };
+  handleSearchChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleStatusFilterClick: () => void;
+  handleSideFilterClick: () => void;
+  handleStatusFilterClose: (v: string | null) => void;
+  handleSideFilterClose: (v: string | null) => void;
+  handleStatusDropdownClick: (id: string) => void;
+  handleStatusChange: (id: string, v: "Confirmed" | "Declined" | "Pending") => void;
+};
+
 const DesktopGuestView = ({ 
-  guests, filteredGuests, loading, error, searchQuery, statusFilter, sideFilter,
+  filteredGuests, loading, error, searchQuery, statusFilter, sideFilter,
   openDropdown, handleSearchChange, handleStatusFilterClick, handleSideFilterClick,
-  handleStatusFilterClose, handleSideFilterClose, setGuests,
+  handleStatusFilterClose, handleSideFilterClose,
   handleStatusDropdownClick, handleStatusChange
-}: any) => {
+}: DesktopGuestViewProps) => {
   return (
     <div style={{ marginLeft: 'var(--drawer-width, 240px)' }}>
       <div className="p-6 bg-[#F4F6F8] min-h-screen relative">
@@ -229,104 +243,71 @@ const DesktopGuestView = ({
           </button>
         </div>
 
-        <div className="p-4 bg-white rounded-lg flex items-center gap-4 mb-8 shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
-          <div className="flex items-center gap-2 flex-1 rounded-md px-3 py-2" style={{ backgroundColor: 'var(--custom-grey)' }}>
-            <SearchIcon sx={{ fontSize: 18, color: '#6B7280' }} />
-            <input
-              value={searchQuery}
-              onChange={handleSearchChange}
-              placeholder="Search guests"
-              className="w-full bg-transparent outline-none text-[16px]"
-            />
-          </div>
-
-          <div className="relative">
-            <button
-              onClick={handleStatusFilterClick}
-              type="button"
-              className="inline-flex items-center gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-4 py-2"
-            >
-              <span className="leading-none">
-                {statusFilter || 'All'}
-              </span>
-              <ExpandMoreIcon sx={{ fontSize: 16 }} />
-            </button>
-            {openDropdown.type === 'attending' && (
-              <div
-                className="absolute right-0 mt-2 w-44 bg-white border border-[#E2E8F0] rounded-md shadow-lg z-10"
-                role="menu"
-                data-dropdown
-              >
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleStatusFilterClose('Confirmed')}
-                >
-                  Confirmed
-                </button>
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleStatusFilterClose('Declined')}
-                >
-                  Declined
-                </button>
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleStatusFilterClose('Pending')}
-                >
-                  Pending
-                </button>
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleStatusFilterClose(null)}
-                >
-                  All
-                </button>
+        <div className="p-4 bg-white rounded-lg mb-8 shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-4 lg:gap-6">
+            <div className="flex items-center gap-2 flex-1 rounded-md px-3 h-10" style={{ backgroundColor: 'var(--custom-grey)' }}>
+              <SearchIcon sx={{ fontSize: 18, color: '#6B7280' }} />
+              <input
+                value={searchQuery}
+                onChange={handleSearchChange}
+                placeholder="Search guests"
+                className="w-full bg-transparent outline-none text-[16px]"
+              />
+            </div>
+            <div className="flex items-center gap-6 flex-wrap w-full sm:w-auto">
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <button
+                    onClick={handleStatusFilterClick}
+                    type="button"
+                    className="inline-flex items-center gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-4 h-10 min-w-[140px]"
+                  >
+                    <span className="leading-none">RSVP Status: {statusFilter || 'All'}</span>
+                    <ExpandMoreIcon sx={{ fontSize: 16 }} />
+                  </button>
+                  {openDropdown.type === 'attending' && (
+                    <div
+                      className="absolute right-0 mt-2 w-44 bg-white border border-[#E2E8F0] rounded-md shadow-lg z-10"
+                      role="menu"
+                      data-dropdown
+                    >
+                      <button className="w-full text-left px-4 py-2 hover:bg-gray-50" onClick={() => handleStatusFilterClose('Confirmed')}>Confirmed</button>
+                      <button className="w-full text-left px-4 py-2 hover:bg-gray-50" onClick={() => handleStatusFilterClose('Declined')}>Declined</button>
+                      <button className="w-full text-left px-4 py-2 hover:bg-gray-50" onClick={() => handleStatusFilterClose('Pending')}>Pending</button>
+                      <button className="w-full text-left px-4 py-2 hover:bg-gray-50" onClick={() => handleStatusFilterClose(null)}>All</button>
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
-          </div>
 
-          <div className="relative">
-            <button
-              onClick={handleSideFilterClick}
-              type="button"
-              className="inline-flex items-center gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-4 py-2"
-            >
-              <span className="leading-none">
-                {sideFilter === "Bride's side" ? 'Bride' : 
-                 sideFilter === "Groom's side" ? 'Groom' : 'All'}
-              </span>
-              <ExpandMoreIcon sx={{ fontSize: 16 }} />
-            </button>
-            {openDropdown.type === 'side' && (
-              <div
-                className="absolute right-0 mt-2 w-32 bg-white border border-[#E2E8F0] rounded-md shadow-lg z-10"
-                role="menu"
-                data-dropdown
-              >
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleSideFilterClose("Bride's side")}
-                >
-                  Bride
-                </button>
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleSideFilterClose("Groom's side")}
-                >
-                  Groom
-                </button>
-                <button
-                  className="w-full text-left px-4 py-2 hover:bg-gray-50"
-                  onClick={() => handleSideFilterClose(null)}
-                >
-                  All
-                </button>
+              <div className="flex items-center gap-2">
+                <div className="relative">
+                  <button
+                    onClick={handleSideFilterClick}
+                    type="button"
+                    className="inline-flex items-center gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-4 h-10 min-w-[140px]"
+                  >
+                    <span className="leading-none">Guest Side: {sideFilter === "Bride's side" ? 'Bride' : 
+                       sideFilter === "Groom's side" ? 'Groom' : 'All'}</span>
+                    <ExpandMoreIcon sx={{ fontSize: 16 }} />
+                  </button>
+                  {openDropdown.type === 'side' && (
+                    <div
+                      className="absolute right-0 mt-2 w-32 bg-white border border-[#E2E8F0] rounded-md shadow-lg z-10"
+                      role="menu"
+                      data-dropdown
+                    >
+                      <button className="w-full text-left px-4 py-2 hover:bg-gray-50" onClick={() => handleSideFilterClose("Bride's side")}>Bride</button>
+                      <button className="w-full text-left px-4 py-2 hover:bg-gray-50" onClick={() => handleSideFilterClose("Groom's side")}>Groom</button>
+                      <button className="w-full text-left px-4 py-2 hover:bg-gray-50" onClick={() => handleSideFilterClose(null)}>All</button>
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
+            </div>
           </div>
-        </div>
-
-        <div className="bg-white rounded-lg shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
+  </div>
+  <div className="bg-white rounded-lg shadow-[0_4px_6px_rgba(0,0,0,0.05)]">
           <div>
             <div className="flex justify-between items-center py-4 px-6 border-b border-[#E2E8F0]" style={{ backgroundColor: 'var(--custom-grey)' }}>
               <span className="font-bold text-[#4A5568]" style={{ flex: 1.5 }}>Name</span>
@@ -448,12 +429,29 @@ const DesktopGuestView = ({
   );
 };
 
+type MobileGuestViewProps = {
+  filteredGuests: Guest[];
+  loading: boolean;
+  error: string | null;
+  searchQuery: string;
+  statusFilter: string | null;
+  sideFilter: string | null;
+  openDropdown: { type: 'status' | 'attending' | 'side' | null; id?: string };
+  handleSearchChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  handleStatusFilterClick: () => void;
+  handleSideFilterClick: () => void;
+  handleStatusFilterClose: (v: string | null) => void;
+  handleSideFilterClose: (v: string | null) => void;
+  handleStatusDropdownClick: (id: string) => void;
+  handleStatusChange: (id: string, v: "Confirmed" | "Declined" | "Pending") => void;
+};
+
 const MobileGuestView = ({ 
-  guests, filteredGuests, loading, error, searchQuery, statusFilter, sideFilter,
+  filteredGuests, loading, error, searchQuery, statusFilter, sideFilter,
   openDropdown, handleSearchChange, handleStatusFilterClick, handleSideFilterClick,
-  handleStatusFilterClose, handleSideFilterClose, setGuests,
+  handleStatusFilterClose, handleSideFilterClose,
   handleStatusDropdownClick, handleStatusChange
-}: any) => {
+}: MobileGuestViewProps) => {
   return (
     <div style={{ marginLeft: '0' }}>
       <div className="p-4 sm:p-6 bg-[#F4F6F8] min-h-screen relative">
@@ -489,9 +487,8 @@ const MobileGuestView = ({
                 type="button"
                 className="inline-flex items-center justify-between w-full gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-3 sm:px-4 py-2.5"
               >
-                <span className="leading-none text-sm sm:text-base">
-                  {statusFilter || 'All'}
-                </span>
+                <span className="leading-none text-sm sm:hidden">RSVP: {statusFilter || 'All'}</span>
+                <span className="leading-none text-sm hidden sm:inline">RSVP Status: {statusFilter || 'All'}</span>
                 <ExpandMoreIcon sx={{ fontSize: 18 }} />
               </button>
               {openDropdown.type === 'attending' && (
@@ -529,15 +526,15 @@ const MobileGuestView = ({
             </div>
 
             <div className="relative flex-1">
-              <button
+          <button
                 onClick={handleSideFilterClick}
                 type="button"
                 className="inline-flex items-center justify-between w-full gap-2 text-[#4A5568] border border-[#E2E8F0] rounded-md px-3 sm:px-4 py-2.5"
               >
-                <span className="leading-none text-sm sm:text-base">
-                  {sideFilter === "Bride's side" ? 'Bride' : 
-                   sideFilter === "Groom's side" ? 'Groom' : 'All'}
-                </span>
+           <span className="leading-none text-sm sm:hidden">Side: {sideFilter === "Bride's side" ? 'Bride' : 
+             sideFilter === "Groom's side" ? 'Groom' : 'All'}</span>
+           <span className="leading-none text-sm hidden sm:inline">Guest Side: {sideFilter === "Bride's side" ? 'Bride' : 
+             sideFilter === "Groom's side" ? 'Groom' : 'All'}</span>
                 <ExpandMoreIcon sx={{ fontSize: 18 }} />
               </button>
               {openDropdown.type === 'side' && (

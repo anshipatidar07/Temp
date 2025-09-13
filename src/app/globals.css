@@ -44,7 +44,7 @@ body {
   margin: 0;
   padding: 0;
   font-family: var(--font-family);
-  background-color: var(--background-color);
+  background-color: white;
   color: var(--primary-text-color);
 }
 

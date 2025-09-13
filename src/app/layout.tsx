@@ -37,6 +37,23 @@
 
 // src/app/layout.tsx
 
+// import './globals.css'
+// import { ReactNode } from 'react'
+
+// export const metadata = {
+//   title: 'Your App Title',
+//   description: 'Your app description',
+// }
+
+// export default function RootLayout({ children }: { children: ReactNode }) {
+//   return (
+//     <html lang="en">
+//       <body>{children}</body>
+//     </html>
+//   )
+// }
+
+
 import './globals.css';
 import { ReactNode } from 'react';
 import Navbar from '../components/navbar'; // Correct path to your Navbar component

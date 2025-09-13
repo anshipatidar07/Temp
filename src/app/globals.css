@@ -32,8 +32,11 @@
   --font-family: 'Inter', sans-serif;
   --primary-text-color: #222222;
   --background-color: #DDDDDD; /* light grey */
-  --custom-pink: #ec4899;
-  --custom-grey: #f3f4f6;
+  
+  /*Global Colours*/
+  --custom-pink:#ec4899;
+  --custom-grey:#f3f4f6;
+
 }
 
 html,

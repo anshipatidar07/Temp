@@ -1,7 +1,8 @@
 "use client"
 import React from 'react';
 import { useRouter } from 'next/navigation';
-import { getHeroImageUrl } from '../lib/config'
+// import { getHeroImageUrl } from '../lib/config'
+
 import { Check, Calendar, Users, MessageSquare, Mail, Home, Search, Heart, User } from 'lucide-react';
 
 const page = () => {
@@ -17,7 +18,8 @@ const page = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
-              <span className="text-2xl font-bold text-gray-900">Weddings</span>
+              <span className="text-2xl font-bold text-gray-900">WedWorks</span>
+
             </div>
             <div className="flex items-center space-x-4">
               <button 
@@ -39,7 +41,8 @@ const page = () => {
         aria-hidden
         className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
         style={{
-        backgroundImage: `url('/cover_page_bg.webp')`,
+        backgroundImage: "url('/cover_page_bg.webp')",
+
       }}
       ></div>
 
@@ -242,6 +245,5 @@ const page = () => {
     </div>
   );
 };
-
 export default page;
 

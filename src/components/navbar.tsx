@@ -43,13 +43,6 @@ const defaultNavItems = [
   { text: 'Transport', icon: <DirectionsCarIcon />, path: '/transport' },
 ];
 
-const guestsNavItems = [
-  { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
-  { text: 'Guests', icon: <PeopleIcon />, path: '/guest' },
-  { text: 'Messages', icon: <ChatIcon />, path: '/messages' },
-  { text: 'Details', icon: <DescriptionIcon />, path: '/details' }
-];
-
 interface Props {
   window?: () => Window;
 }
@@ -79,8 +72,12 @@ export default function Navbar(props: Props) {
     );
   }, [drawerOpen]);
 
+  if (pathname === '/') {
+    return null;
+  }
+
   const getNavItems = () => {
-    return pathname === '/guest' ? guestsNavItems : defaultNavItems;
+    return  defaultNavItems;
   };
 
   const getCurrentNavValue = () => {

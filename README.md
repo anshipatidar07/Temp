@@ -20,6 +20,19 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Hero background image configuration
+
+The homepage hero background image is configurable via environment variable.
+
+- Set `HERO_IMAGE_URL` or `NEXT_PUBLIC_HERO_IMAGE_URL` in a `.env.local` file
+  (remote URL or path under `public/`). Example:
+
+```
+HERO_IMAGE_URL=https://images.unsplash.com/photo-1522673607200-164d1b6ce486?q=80&w=1600&auto=format&fit=crop
+```
+
+- If not set, it falls back to `/cover_page_bg.jpg` under `public/`.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

@@ -2,6 +2,7 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 // import { getHeroImageUrl } from '../lib/config'
+
 import { Check, Calendar, Users, MessageSquare, Mail, Home, Search, Heart, User } from 'lucide-react';
 
 const page = () => {
@@ -18,6 +19,7 @@ const page = () => {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <span className="text-2xl font-bold text-gray-900">WedWorks</span>
+
             </div>
             <div className="flex items-center space-x-4">
               <button 
@@ -40,6 +42,7 @@ const page = () => {
         className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
         style={{
         backgroundImage: "url('/cover_page_bg.webp')",
+
       }}
       ></div>
 
@@ -242,5 +245,5 @@ const page = () => {
     </div>
   );
 };
-
 export default page;
+

@@ -298,3 +298,4 @@ export default function Navbar(props: Props) {
 
   return isMobile ? mobileNavbar : desktopNavbar;
 }
+

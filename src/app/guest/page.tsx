@@ -63,7 +63,7 @@ const GuestPage = () => {
       setLoading(true);
       setError(null);
       
-      const response = await fetch(`http://localhost:5050/api/eventguest/by-event?eventId=${eventId}`);
+      const response = await fetch(`http://localhost:5000/api/eventguest/by-event?eventId=${eventId}`);
       
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);

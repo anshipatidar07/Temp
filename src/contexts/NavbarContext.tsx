@@ -32,15 +32,21 @@ export const NavbarProvider: React.FC<NavbarProviderProps> = ({ children }) => {
     const drawerWidth = 240;
     const miniDrawerWidth = 60;
     
-    document.documentElement.style.setProperty(
-      '--drawer-width', 
-      drawerOpen ? `${drawerWidth}px` : `${miniDrawerWidth}px`
-    );
+    // document.documentElement.style.setProperty(
+    //   '--drawer-width', 
+    //   drawerOpen ? `${drawerWidth}px` : `${miniDrawerWidth}px`
+    // );
     
-    document.documentElement.style.setProperty(
-      '--drawer-open', 
-      drawerOpen ? '1' : '0'
-    );
+    // document.documentElement.style.setProperty(
+    //   '--drawer-open', 
+    //   drawerOpen ? '1' : '0'
+    // );
+     const width = drawerOpen ? drawerWidth : miniDrawerWidth;
+
+  document.documentElement.style.setProperty('--drawer-width', `${width}px`);
+
+  // We can also set a margin property for the content here
+  document.documentElement.style.setProperty('--content-margin-left', `${width}px`);
   }, [drawerOpen]);
 
   return (

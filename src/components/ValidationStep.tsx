@@ -33,7 +33,7 @@ interface ValidationError {
 
 interface ValidationStepProps {
   validationErrors: ValidationError[];
-  data: GuestData[] | null;
+  data: Partial<GuestData>[] | null;
   loading: boolean;
   onConfirm: () => void;
   onBack: () => void;

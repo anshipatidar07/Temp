@@ -233,7 +233,7 @@ const Dashboard: React.FC = () => {
       try {
         const hardcodedEventId = "689dcd5186e367fbada3f4ad";
         const response = await fetch(
-          `http://localhost:5000/api/eventguest/by-event?eventId=${hardcodedEventId}`,
+          `${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/by-event?eventId=${hardcodedEventId}`,
           {
             method: 'GET',
             headers: { 'Content-Type': 'application/json' },

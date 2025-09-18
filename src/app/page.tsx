@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 
 import { Check, Calendar, Users, MessageSquare, Mail, Home, Search, Heart, User } from 'lucide-react';
 
-const page = () => {
+const Page = () => {
   const router = useRouter();
 
   const handleSignIn = () => {
@@ -56,7 +56,7 @@ const page = () => {
         </h1>
         <p className="text-xl text-white mb-8 max-w-3xl mx-auto">
           Your all-in-one platform for seamless wedding planning. From guest lists to venue management,
-          we've got your special day covered.
+          we have got your special day covered.
         </p>
         <button
           className="bg-custom-pink hover:bg-pink-700 text-white px-8 py-4 rounded-lg text-lg font-semibold transition-colors duration-200"
@@ -245,5 +245,5 @@ const page = () => {
     </div>
   );
 };
-export default page;
+export default Page;
 

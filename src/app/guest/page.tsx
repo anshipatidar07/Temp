@@ -63,7 +63,7 @@ const GuestPage = () => {
       setLoading(true);
       setError(null);
       
-      const response = await fetch(`http://localhost:5000/api/eventguest/by-event?eventId=${eventId}`);
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/by-event?eventId=${eventId}`);
       
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
@@ -88,7 +88,7 @@ const GuestPage = () => {
   };
 
   useEffect(() => {
-    const eventId = "689dcd5186e367fbada3f4ad";
+    const eventId = "439b828d-cf3d-4b13-a19f-015fe3fbbb68";
     fetchGuests(eventId);
   }, []);
 

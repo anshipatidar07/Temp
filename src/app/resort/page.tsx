@@ -871,7 +871,7 @@ const ResortSelector: React.FC = () => {
   useEffect(() => {
     const fetchResorts = async () => {
       try {
-        const res = await fetch("http://localhost:5000/api/resort");
+        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/resort`);
         const data = await res.json();
         setResorts(data);
       } catch (error) {

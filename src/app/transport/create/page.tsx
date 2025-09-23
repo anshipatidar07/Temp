@@ -18,6 +18,8 @@ import {
   Snackbar,
   Alert,
 } from "@mui/material";
+import { withAuth } from '../../../components/withAuth';
+
 
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { TimePicker } from "@mui/x-date-pickers/TimePicker";
@@ -615,4 +617,4 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
   );
 };
 
-export default CreateTransport;
+export default withAuth(CreateTransport);

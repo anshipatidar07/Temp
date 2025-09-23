@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
+import { withAuth } from '../../components/withAuth';
+
 
 // Backend data types
 interface BackendGuest {
@@ -311,4 +313,4 @@ const GuestPage = () => {
   );
 };
 
-export default GuestPage;
+export default withAuth(GuestPage);

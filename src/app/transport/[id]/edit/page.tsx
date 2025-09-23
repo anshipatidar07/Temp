@@ -31,6 +31,8 @@ import {
 } from "@mui/icons-material";
 import { format } from "date-fns";
 import { useParams, useRouter } from "next/navigation";
+import { withAuth } from '../../../../components/withAuth';
+
 
 interface Member {
   id: string;
@@ -413,4 +415,4 @@ const EditTransport: React.FC = () => {
   );
 };
 
-export default EditTransport;
+export default withAuth(EditTransport);

@@ -1,14 +1,15 @@
 "use client"
 import React from 'react';
 import { useRouter } from 'next/navigation';
+
 // import { getHeroImageUrl } from '../lib/config'
 import { Check, Calendar, Users, MessageSquare, Mail, Home, Search, Heart, User } from 'lucide-react';
 
-const page = () => {
+const Page = () => {
   const router = useRouter();
 
   const handleSignIn = () => {
-    router.push('/dashboard');
+    router.push('/home');
   };
   return (
     <div className="min-h-screen">
@@ -243,5 +244,5 @@ const page = () => {
   );
 };
 
-export default page;
+export default Page;
 

@@ -1,5 +1,7 @@
 "use client"
 import React, { useState } from 'react';
+import { withAuth } from '../../components/withAuth';
+
 
 interface ReportState {
   reportType: string;
@@ -271,4 +273,4 @@ const ReportsPage: React.FC = () => {
   );
 };
 
-export default ReportsPage;
+export default withAuth(ReportsPage);

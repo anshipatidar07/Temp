@@ -16,6 +16,8 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useNavbar } from "../../../contexts/NavbarContext";
+import { withAuth } from '../../../components/withAuth';
+
 
 const EVENT_ID = "689dcd5186e367fbada3f4ad";
 const API_BASE_URL = "http://localhost:5000";
@@ -687,4 +689,4 @@ const TransportList: React.FC = () => {
   );
 };
 
-export default TransportList;
+export default withAuth(TransportList);

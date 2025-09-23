@@ -653,6 +653,8 @@ import {
 } from '@mui/icons-material';
 import { format, differenceInDays, addDays } from 'date-fns';
 import { useRouter } from 'next/navigation'; // NEW
+import { withAuth } from '../../../components/withAuth';
+
 
 interface WeddingFormData {
   weddingName: string;
@@ -1238,4 +1240,4 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
   );
 };
 
-export default CreateWedding;
+export default withAuth(CreateWedding);

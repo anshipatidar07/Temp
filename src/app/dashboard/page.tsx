@@ -1,6 +1,8 @@
 "use client"
 import React, { useState, useEffect } from 'react';
 import { Settings, Plus, Users, Hotel, Car, Eye, Bell } from 'lucide-react';
+import { withAuth } from '../../components/withAuth';
+
 
 interface DashboardData {
   totalGuests: number;
@@ -199,4 +201,4 @@ const Dashboard: React.FC = () => {
   );
 };
 
-export default Dashboard;
+export default withAuth(Dashboard);

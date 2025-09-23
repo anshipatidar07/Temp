@@ -798,6 +798,8 @@
 
   "use client";
 import React, { useEffect, useState } from "react";
+import { withAuth } from '../../components/withAuth';
+
 
 interface Resort {
   _id: string;
@@ -1176,4 +1178,4 @@ const ResortSelector: React.FC = () => {
   );
 };
 
-export default ResortSelector;
+export default withAuth(ResortSelector);

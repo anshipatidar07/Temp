@@ -1,5 +1,5 @@
+/// basically a function to check ifthe user is authenticated or not mostly for the protected frontend routes 
 'use client';
-
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { ComponentType, useEffect } from 'react';

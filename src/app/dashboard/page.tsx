@@ -2,6 +2,9 @@
 import React, { useState, useEffect } from 'react';
 import { Settings, Plus, Users, Hotel, Car, Eye, Bell } from 'lucide-react';
 import { withAuth } from '../../components/withAuth';
+import { useSession } from 'next-auth/react'; // Import useSession
+import { useSelector } from 'react-redux'; // Import useSelector
+import { RootState } from '../../lib/store'; // Import RootState
 
 
 interface DashboardData {
@@ -21,19 +24,29 @@ const Dashboard: React.FC = () => {
     unconfirmedGuests: 0
   });
   const [loading, setLoading] = useState(true);
+ const { data: session } = useSession(); // Get session data
+  const { selectedEvent } = useSelector((state: RootState) => state.event); // Get selectedEvent from Redux
 
   useEffect(() => {
   const fetchDashboardData = async () => {
     try {
-      // Hardcoded event ID for now
-      const hardcodedEventId = "689dcd5186e367fbada3f4ad"; 
+      const EventID = selectedEvent?.id;
+     
+       // Check if session or accessToken is missing
+      if (!session?.accessToken) {
+        console.warn('No access token found in session, cannot fetch dashboard data.');
+        setLoading(false);
+        // Optionally, you might want to redirect to login here or show a specific error
+        return;
+      }
 
       const response = await fetch(
-        `http://localhost:5000/api/eventguest/by-event?eventId=${hardcodedEventId}`,
+        `http://localhost:5000/api/eventguest/event/${EventID}`,
         {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
+             'Authorization': `Bearer ${session.accessToken}`, 
           },
         }
       );

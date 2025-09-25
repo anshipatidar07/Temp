@@ -6,6 +6,10 @@ import SearchIcon from '@mui/icons-material/Search';
 import AddIcon from '@mui/icons-material/Add';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { withAuth } from '../../components/withAuth';
+import { useSession } from 'next-auth/react'; // Import useSession
+import { useSelector } from 'react-redux'; // Import useSelector
+ 
+
 
 
 // Backend data types
@@ -52,6 +56,9 @@ const GuestPage = () => {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [filterAttending, setFilterAttending] = useState<string | null>(null);
   const [filterAll, setFilterAll] = useState<string | null>(null);
+  const { data: session } = useSession(); // Get session data
+    const { selectedEvent } = useSelector((state: RootState) => state.event); // Get selectedEvent from Redux
+      
 
   // State for filter dropdowns
   const [isAttendingOpen, setIsAttendingOpen] = useState(false);
@@ -62,11 +69,20 @@ const GuestPage = () => {
   // Fetch guests from backend
   const fetchGuests = async (eventId: string) => {
     try {
+       const EventID = selectedEvent?.id;
       setLoading(true);
       setError(null);
       
-      const response = await fetch(`http://localhost:5000/api/eventguest/by-event?eventId=${eventId}`);
-      
+ const response = await fetch(
+        `http://localhost:5000/api/eventguest/event/${EventID}`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+             'Authorization': `Bearer ${session.accessToken}`, 
+          },
+        }
+      );      
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
@@ -139,13 +155,29 @@ const GuestPage = () => {
       <div className="p-6 bg-[#F4F6F8] min-h-screen relative">
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-4xl font-bold">Guests</h1>
+
+          <div className='flex flex-col space-y-2'>
           <button
             className="inline-flex items-center gap-2 bg-[#2D3748] hover:bg-[#1A202C] text-white px-4 py-2 rounded-md"
             type="button"
-          >
+            >
             <AddIcon sx={{ fontSize: 18 }} />
             <span className="leading-none">Add Guest</span>
+
           </button>
+
+            <button
+            className="inline-flex items-center gap-2 bg-[#2D3748] hover:bg-[#1A202C] text-white px-4 py-2 rounded-md"
+            type="button"
+            onClick={() => router.push('/guest/bulk-upload')}
+
+            >
+            <AddIcon sx={{ fontSize: 18 }} />
+            <span className="leading-none">Bulk Upload Guest</span>
+          </button>
+
+            </div>
+          
         </div>
 
         <div className="p-4 bg-white rounded-lg flex items-center gap-4 mb-8 shadow-[0_4px_6px_rgba(0,0,0,0.05)]">

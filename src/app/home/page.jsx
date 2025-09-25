@@ -10,7 +10,7 @@ export default function LoginPage() {
   // 🔹 Redirect if session exists
   useEffect(() => {
     if (status === "authenticated" && session?.accessToken) {
-      router.push("/dashboard");
+      router.push("/event-selection");
     }
   }, [status, session, router]);
 

@@ -37,7 +37,7 @@ const CreateSingleGuest: React.FC = () => {
     numberOfKids: 0,
     rsvpStatus: 'Pending',
     guestCategory: '',
-    accommodationStatus: 'Not Required',
+    accommodationStatus: 'NotRequired',
   });
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,7 +82,7 @@ const CreateSingleGuest: React.FC = () => {
         events: [{ id: selectedEvent.id }], 
       };
 
-      const response = await fetch(`http://localhost:5000/api/eventguest/create/${selectedEvent.id}`, {
+      const response = await fetch(`http://localhost:5000/api/eventguest/create/${selectedEvent?.id}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -110,7 +110,7 @@ const CreateSingleGuest: React.FC = () => {
         numberOfKids: 0,
         rsvpStatus: 'Pending',
         guestCategory: '',
-        accommodationStatus: 'Not Required',
+        accommodationStatus: 'NotRequired',
       });
     } catch (err: any) {
       setError(err.message || 'An unexpected error occurred.');
@@ -203,7 +203,7 @@ const CreateSingleGuest: React.FC = () => {
           <div>
             <label htmlFor="accommodationStatus" className="block text-sm font-medium text-gray-700">Accommodation Status</label>
             <select name="accommodationStatus" id="accommodationStatus" value={formData.accommodationStatus} onChange={handleChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-              <option value="Not Required">Not Required</option>
+              <option value="NotRequired">NotRequired</option>
               <option value="Required">Required</option>
               <option value="Pending">Pending</option>
             </select>

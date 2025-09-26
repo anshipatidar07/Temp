@@ -59,7 +59,7 @@ const defaultNavItems = [
   { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
   { text: 'Guests', icon: <PeopleIcon />, path: '/guest' },
   { text: 'Rooms', icon: <HotelIcon />, path: '/rooms' },
-  { text: 'Transport', icon: <DirectionsCarIcon />, path: '/transport' },
+  { text: 'Transport', icon: <DirectionsCarIcon />, path: '/transport/list' },
 ];
 
 interface Props {

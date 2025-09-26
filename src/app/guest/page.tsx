@@ -8,6 +8,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import { withAuth } from '../../components/withAuth';
 import { useSession } from 'next-auth/react'; // Import useSession
 import { useSelector } from 'react-redux'; // Import useSelector
+import { RootState } from '../../lib/store'; // Import RootState
  
 
 
@@ -79,7 +80,7 @@ const GuestPage = () => {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',
-             'Authorization': `Bearer ${session.accessToken}`, 
+             'Authorization': `Bearer ${session?.accessToken}`, 
           },
         }
       );      

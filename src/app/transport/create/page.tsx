@@ -18,9 +18,7 @@ import {
   Snackbar,
   Alert,
 } from "@mui/material";
-import { withAuth } from '../../../components/withAuth';
-
-
+import { withAuth } from "../../../components/withAuth";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
 import { TimePicker } from "@mui/x-date-pickers/TimePicker";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
@@ -33,6 +31,9 @@ import {
   Person as PersonIcon,
 } from "@mui/icons-material";
 import { format } from "date-fns";
+import { useSession } from "next-auth/react"; // Import useSession
+import { useSelector } from "react-redux";
+import { RootState } from '../../../lib/store'; // Import RootState
 
 interface Member {
   id: string;
@@ -66,9 +67,7 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
   onSave,
 }) => {
   // Constants - these should be moved to environment variables
-  const ADMIN_ID = "689dcba82ad4daa97e7b5a9d";
-  const EVENT_ID = "689dcd5186e367fbada3f4ad";
-  const API_BASE_URL = "http://localhost:5000";
+   const API_BASE_URL = "http://localhost:5000";
 
   const [formData, setFormData] = useState<TransportFormData>({
     title: "",
@@ -98,16 +97,26 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
     message: "",
     severity: "success",
   });
+  const selectedEvent = useSelector(
+    (state: RootState) => state.event.selectedEvent
+  );
+  const { data: session } = useSession(); // Get session data
 
   // Fetch guests (members) for this event
   useEffect(() => {
     const fetchGuests = async () => {
       try {
         setLoadingMembers(true);
-        console.log("Fetching guests for event:", EVENT_ID);
-
+ 
         const res = await fetch(
-          `${API_BASE_URL}/api/eventguest/by-event?eventId=${EVENT_ID}`
+          `${API_BASE_URL}/api/eventguest/event/${selectedEvent?.id}`,
+          {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session?.accessToken || ""}`, // safer null check
+            },
+          }
         );
         console.log("response: ", res);
 
@@ -233,26 +242,41 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
       setSubmitting(true);
 
       // Flatten into payloads for backend API
-      const payloads = data.transports.map((t) => ({
-        eventId: EVENT_ID, // Use the constant instead of hardcoded value
-        date: t.date ? t.date.toISOString() : null,
-        transportId: t.transportName,
-        transportMode: t.modeOfTransport,
-        title: data.title,
-        arrival: t.arrivalTime,
-        destination: t.departureTime,
-        notes: t.notes,
-        guests: data.members.map((m) => m.id), // Mongoose will automatically convert string IDs to ObjectIds
-        isDraft,
-      }));
+      const payloads = data.transports.map((t) => {
+          // Combine date (t.date) and departure time (t.departureTime) for pickupAt
+         const datePart = t.date ? format(t.date, 'yyyy-MM-dd') : '';
+          const timePart = t.departureTime || '00:00'; // Default to midnight if not provided
+          const combinedPickupAt = datePart && timePart
+             ? new Date(`${datePart}T${timePart}:00`).toISOString() // Ensure ISO format for backend
+             : null;
+  
+           return {
+             // eventId is passed via URL params, so it's removed from the body payload
+             pickupAt: combinedPickupAt, // This will be the departure date and time
+             transportId: t.transportName,
+            transportMode: t.modeOfTransport,
+             title: data.title,
+             // Removed 'arrival' and 'destination' from payload as they were time strings
+             // and didn't directly map to the 'pickupPoint'/'dropPoint' location fields in backend.
+             pickupPoint: "", // Default empty as no UI for this yet
+             dropPoint: "",   // Default empty as no UI for this yet
+            serviceType: "Pickup", // Default from schema.prisma
+            notes: t.notes,
+            guests: data.members.map((m) => m.id), // Mongoose will automatically convert string IDs to ObjectIds
+            // isDraft is a frontend-only flag, removed from backend payload
+           };
+        });
 
       console.log("Submitting transport payloads:", payloads);
 
       // Call API for each transport requirement
       for (const p of payloads) {
-        const res = await fetch(`${API_BASE_URL}/api/transport/create`, {
+        const res = await fetch(`${API_BASE_URL}/api/transport/create/${selectedEvent?.id}`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+        headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session?.accessToken || ""}`, // safer null check
+            },
           body: JSON.stringify(p),
         });
 
@@ -301,7 +325,6 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
           <Typography variant="h5" fontWeight="600" color="text.primary">
             New Transport
           </Typography>
-         
         </Box>
 
         <CardContent sx={{ pt: 0 }}>

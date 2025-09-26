@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect } from "react";
+import { RootState } from "../../../lib/store";
 import {
   Calendar,
   Clock,
@@ -16,10 +17,10 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useNavbar } from "../../../contexts/NavbarContext";
-import { withAuth } from '../../../components/withAuth';
+import { withAuth } from "../../../components/withAuth";
+import { useSession } from "next-auth/react"; // Import useSession
+import { useSelector } from "react-redux";
 
-
-const EVENT_ID = "689dcd5186e367fbada3f4ad";
 const API_BASE_URL = "http://localhost:5000";
 
 interface Member {
@@ -58,6 +59,10 @@ interface GroupedTransport {
 const TransportList: React.FC = () => {
   const router = useRouter();
   const { drawerOpen, isMobile } = useNavbar();
+  const selectedEvent = useSelector(
+    (state: RootState) => state.event.selectedEvent
+  );
+  const { data: session } = useSession(); // Get session data
 
   const handleCardClick = (id: string) => {
     router.push(`/transport/${id}`);
@@ -152,7 +157,14 @@ const TransportList: React.FC = () => {
     const fetchTransports = async () => {
       try {
         const response = await fetch(
-          `${API_BASE_URL}/api/transport/event/${EVENT_ID}`
+          `${API_BASE_URL}/api/transport/event/${selectedEvent?.id}`,
+          {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session?.accessToken || ""}`, // safer null check
+            },
+          }
         );
         if (!response.ok) throw new Error("Failed to fetch transports");
         const data = await response.json();
@@ -312,78 +324,78 @@ const TransportList: React.FC = () => {
           </div>
         </div>
       </div>
-     
-        {/* Summary Stats */}
 
-        <div className="mt-0.5 sm:mt-0.5 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-3 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="bg-white p-6 rounded-xl border border-gray-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">
-                  Transport Groups
-                </p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {groupedTransports.length}
-                </p>
-              </div>
-              <div className="p-3 bg-blue-100 rounded-lg">
-                <Bus className="w-6 h-6 text-blue-600" />
-              </div>
+      {/* Summary Stats */}
+
+      <div className="mt-0.5 sm:mt-0.5 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-3 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-white p-6 rounded-xl border border-gray-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">
+                Transport Groups
+              </p>
+              <p className="text-2xl font-bold text-gray-900">
+                {groupedTransports.length}
+              </p>
             </div>
-          </div>
-
-          <div className="bg-white p-6 rounded-xl border border-gray-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">
-                  Total Transports
-                </p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {transports.length}
-                </p>
-              </div>
-              <div className="p-3 bg-green-100 rounded-lg">
-                <MapPin className="w-6 h-6 text-green-600" />
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white p-6 rounded-xl border border-gray-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">Drafts</p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {transports.filter((t) => t.isDraft).length}
-                </p>
-              </div>
-              <div className="p-3 bg-yellow-100 rounded-lg">
-                <Clock className="w-6 h-6 text-yellow-600" />
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-white p-6 rounded-xl border border-gray-200">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-600">
-                  Unique Members
-                </p>
-                <p className="text-2xl font-bold text-gray-900">
-                  {groupedTransports.reduce(
-                    (total, group) => total + group.uniqueMembers.length,
-                    0
-                  )}
-                </p>
-              </div>
-              <div className="p-3 bg-purple-100 rounded-lg">
-                <Users className="w-6 h-6 text-purple-600" />
-              </div>
+            <div className="p-3 bg-blue-100 rounded-lg">
+              <Bus className="w-6 h-6 text-blue-600" />
             </div>
           </div>
         </div>
 
-        {/* Content */}
- <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="bg-white p-6 rounded-xl border border-gray-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">
+                Total Transports
+              </p>
+              <p className="text-2xl font-bold text-gray-900">
+                {transports.length}
+              </p>
+            </div>
+            <div className="p-3 bg-green-100 rounded-lg">
+              <MapPin className="w-6 h-6 text-green-600" />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-xl border border-gray-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">Drafts</p>
+              <p className="text-2xl font-bold text-gray-900">
+                {transports.filter((t) => t.isDraft).length}
+              </p>
+            </div>
+            <div className="p-3 bg-yellow-100 rounded-lg">
+              <Clock className="w-6 h-6 text-yellow-600" />
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white p-6 rounded-xl border border-gray-200">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-sm font-medium text-gray-600">
+                Unique Members
+              </p>
+              <p className="text-2xl font-bold text-gray-900">
+                {groupedTransports.reduce(
+                  (total, group) => total + group.uniqueMembers.length,
+                  0
+                )}
+              </p>
+            </div>
+            <div className="p-3 bg-purple-100 rounded-lg">
+              <Users className="w-6 h-6 text-purple-600" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {filteredGroupedTransports.length === 0 ? (
           <div className="text-center py-16">
             <div className="mx-auto h-24 w-24 text-gray-400 mb-4">

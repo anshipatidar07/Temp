@@ -1,15 +1,15 @@
 "use client"
 import React from 'react';
 import { useRouter } from 'next/navigation';
-// import { getHeroImageUrl } from '../lib/config'
 
+// import { getHeroImageUrl } from '../lib/config'
 import { Check, Calendar, Users, MessageSquare, Mail, Home, Search, Heart, User } from 'lucide-react';
 
 const Page = () => {
   const router = useRouter();
 
   const handleSignIn = () => {
-    router.push('/dashboard');
+    router.push('/home');
   };
   return (
     <div className="min-h-screen">
@@ -19,12 +19,11 @@ const Page = () => {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center">
               <span className="text-2xl font-bold text-gray-900">WedWorks</span>
-
             </div>
             <div className="flex items-center space-x-4">
               <button 
                 onClick={handleSignIn}
-                className="bg-custom-pink hover:bg-pink-700 text-white px-6 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md transform hover:-translate-y-0.5"
+                className="bg-p hover:bg-pink-700 text-white px-6 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md transform hover:-translate-y-0.5"
                 style={{ backgroundColor: '#ec4899' }}
               >
                 Sign In
@@ -41,8 +40,7 @@ const Page = () => {
         aria-hidden
         className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
         style={{
-        backgroundImage: "url('/cover_page_bg.webp')",
-
+        backgroundImage: `url('/cover_page_bg.webp')`,
       }}
       ></div>
 
@@ -56,7 +54,7 @@ const Page = () => {
         </h1>
         <p className="text-xl text-white mb-8 max-w-3xl mx-auto">
           Your all-in-one platform for seamless wedding planning. From guest lists to venue management,
-          we have got your special day covered.
+          we've got your special day covered.
         </p>
         <button
           className="bg-custom-pink hover:bg-pink-700 text-white px-8 py-4 rounded-lg text-lg font-semibold transition-colors duration-200"
@@ -245,5 +243,6 @@ const Page = () => {
     </div>
   );
 };
+
 export default Page;
 

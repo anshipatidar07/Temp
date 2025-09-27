@@ -1,5 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
+import { withAuth } from '../../components/withAuth';
+
 
 // The interface now uses 'id' to match your backend model from Prisma.
 interface Resort {
@@ -306,4 +308,4 @@ const ResortSelector: React.FC = () => {
   );
 };
 
-export default ResortSelector;
+export default withAuth(ResortSelector);

@@ -209,6 +209,11 @@ import {
   DirectionsCar,
   CalendarToday
 } from '@mui/icons-material';
+import { withAuth } from '../../components/withAuth';
+import { useSession } from 'next-auth/react'; // Import useSession
+import { useSelector } from 'react-redux'; // Import useSelector
+import { RootState } from '../../lib/store'; // Import RootState
+
 
 interface DashboardData {
   totalGuests: number;
@@ -227,30 +232,48 @@ const Dashboard: React.FC = () => {
     unconfirmedGuests: 0
   });
   const [loading, setLoading] = useState(true);
+ const { data: session } = useSession(); // Get session data
+  const { selectedEvent } = useSelector((state: RootState) => state.event); // Get selectedEvent from Redux
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        const hardcodedEventId = "689dcd5186e367fbada3f4ad";
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/by-event?eventId=${hardcodedEventId}`,
-          {
-            method: 'GET',
-            headers: { 'Content-Type': 'application/json' },
-          }
-        );
+  const fetchDashboardData = async () => {
+    try {
+      const EventID = selectedEvent?.id;
+     
+       // Check if session or accessToken is missing
+      if (!session?.accessToken) {
+        console.warn('No access token found in session, cannot fetch dashboard data.');
+        setLoading(false);
+        // Optionally, you might want to redirect to login here or show a specific error
+        return;
+      }
 
-        if (!response.ok) throw new Error(`Failed: ${response.statusText}`);
+      const response = await fetch(
+        `http://localhost:5000/api/eventguest/event/${EventID}`,
+        {
+          method: 'GET',
+          headers: {
+            'Content-Type': 'application/json',
+             'Authorization': `Bearer ${session.accessToken}`, 
+          },
+        }
+      );
 
-        const apiData = await response.json();
+      if (!response.ok) {
+        throw new Error(`Failed to fetch: ${response.statusText}`);
+      }
 
-        const realData: DashboardData = {
-          totalGuests: apiData.totalGuests || 0,
-          roomsAllocated: apiData.roomsAllocated || 0,
-          transportArranged: apiData.transportArranged || 0,
-          pendingRSVPs: 15,
-          unconfirmedGuests: 10
-        };
+      const data = await response.json();
+
+
+      // Replace dummy data with real API data
+      const realData: DashboardData = {
+        totalGuests: data.totalGuests || 0,
+        roomsAllocated: data.roomsAllocated || 0, // Placeholder until you have API for this
+        transportArranged: data.transportArranged, // Placeholder
+        pendingRSVPs: 15, // Placeholder
+        unconfirmedGuests: 10 // Placeholder
+      };
 
         setData(realData);
         setLoading(false);
@@ -469,4 +492,4 @@ const Dashboard: React.FC = () => {
   );
 };
 
-export default Dashboard;
+export default withAuth(Dashboard);

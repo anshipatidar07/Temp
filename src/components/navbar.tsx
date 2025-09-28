@@ -58,7 +58,7 @@ const miniDrawerWidth = 60;
 const defaultNavItems = [
   { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
   { text: 'Guests', icon: <PeopleIcon />, path: '/guest' },
-  { text: 'Rooms', icon: <HotelIcon />, path: '/rooms' },
+  { text: 'Rooms', icon: <HotelIcon />, path: '/roomAllocation' },
   { text: 'Transport', icon: <DirectionsCarIcon />, path: '/transport/list' },
 ];
 

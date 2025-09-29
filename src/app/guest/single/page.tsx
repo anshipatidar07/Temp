@@ -1,10 +1,10 @@
-"use client"
+"use client";
 import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
-import { RootState } from '@/lib/store';
+import { RootState } from '../../../lib/store'; // Corrected path
 import { ChevronLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useSession } from 'next-auth/react'; // Import useSession
+import { useSession } from 'next-auth/react';
 
 
 interface GuestData {
@@ -15,7 +15,7 @@ interface GuestData {
   side: string;
   phoneNumber: string;
   whatsappNumber: string;
-  isFamilyHead: boolean; // Changed to boolean as per backend expectation
+  isFamilyHead: boolean;
   numberOfKids: number;
   rsvpStatus: string;
   guestCategory: string;
@@ -42,7 +42,7 @@ const CreateSingleGuest: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-    const { data: session } = useSession(); // Get session data
+  const { data: session } = useSession();
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
@@ -57,6 +57,12 @@ const CreateSingleGuest: React.FC = () => {
     if (!selectedEvent || !selectedEvent.id) {
       setError('No event selected. Please select an event first.');
       return;
+    }
+    
+    // FIX 2: Added a check for the session and accessToken to prevent 'null' error.
+    if (!session || !session.accessToken) {
+        setError('You are not authenticated. Please log in again.');
+        return;
     }
 
     setLoading(true);
@@ -77,16 +83,14 @@ const CreateSingleGuest: React.FC = () => {
         number_of_kids: Number(formData.numberOfKids),
         rsvpStatus: formData.rsvpStatus,
         accomodation_status: formData.accommodationStatus,
-        // The backend expects an array of event IDs, even for a single event.
-        // Assuming 'id' is the field expected by Prisma's connect
-        events: [{ id: selectedEvent.id }], 
+        events: [{ id: selectedEvent.id }],
       };
 
       const response = await fetch(`http://localhost:5000/api/eventguest/create/${selectedEvent?.id}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-           'Authorization': `Bearer ${session.accessToken}`, 
+          'Authorization': `Bearer ${session.accessToken}`,
         },
         body: JSON.stringify(payload),
       });
@@ -112,8 +116,13 @@ const CreateSingleGuest: React.FC = () => {
         guestCategory: '',
         accommodationStatus: 'NotRequired',
       });
-    } catch (err: any) {
-      setError(err.message || 'An unexpected error occurred.');
+    // FIX 1: Replaced 'any' with 'unknown' for type-safe error handling.
+    } catch (err: unknown) {
+        if (err instanceof Error) {
+            setError(err.message);
+        } else {
+            setError('An unexpected error occurred.');
+        }
     } finally {
       setLoading(false);
     }
@@ -219,4 +228,4 @@ const CreateSingleGuest: React.FC = () => {
   );
 };
 
-export default CreateSingleGuest; 
+export default CreateSingleGuest;

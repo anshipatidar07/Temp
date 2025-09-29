@@ -25,7 +25,9 @@ import {
   Menu as MenuIcon,
   CloudUpload as CloudUploadIcon,
   Settings as SettingsIcon,
-  Logout as LogoutIcon, // Import LogoutIcon
+  Logout as LogoutIcon,
+  Event as EventIcon
+  // Import LogoutIcon
 } from '@mui/icons-material';
 import { usePathname, useRouter } from 'next/navigation';
 import { useNavbar } from '../contexts/NavbarContext'; // Correct import
@@ -60,6 +62,8 @@ const defaultNavItems = [
   { text: 'Guests', icon: <PeopleIcon />, path: '/guest' },
   { text: 'Rooms', icon: <HotelIcon />, path: '/roomAllocation' },
   { text: 'Transport', icon: <DirectionsCarIcon />, path: '/transport/list' },
+  { text: 'Event Selection', icon: <EventIcon />, path: '/event-selection' },
+  ,
 ];
 
 interface Props {

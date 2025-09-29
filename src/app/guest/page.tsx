@@ -162,6 +162,7 @@ const GuestPage = () => {
           <button
             className="inline-flex items-center gap-2 bg-[#2D3748] hover:bg-[#1A202C] text-white px-4 py-2 rounded-md"
             type="button"
+            onClick={() => router.push('/guest/single')}
             >
             <AddIcon sx={{ fontSize: 18 }} />
             <span className="leading-none">Add Guest</span>

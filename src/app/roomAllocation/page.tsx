@@ -1,8 +1,10 @@
-
-
 // "use client";
 // import React, { useState, useEffect, useRef } from "react";
 // import { ChevronLeft, Search, ChevronDown, X, Plus, Users, Bed, UserPlus, CheckCircle } from "lucide-react";
+// import { withAuth } from '../../components/withAuth';
+// import { useSession } from 'next-auth/react';
+// import { useSelector } from 'react-redux';
+// import { RootState } from '../../lib/store';
 
 // // --- TYPE DEFINITIONS ---
 // type Guest = {
@@ -15,7 +17,7 @@
 //   accommodationStatus?: string;
 //   isVerified?: boolean;
 //   idDocument?: File | null;
-// };  
+// }; 
 
 // type Room = {
 //   id: string;
@@ -27,7 +29,8 @@
 //   type: string;
 //   specialRequirements: string;
 //   currentOccupants: Guest[];
-//   keysProvidedTo?: string | unlistedGuestInfo;
+//   keysProvidedTo?: string; // This will now just be the name
+//   unlistedKeyHolder?: unlistedGuestInfo; // The full object for the unlisted guest
 //   isVerified?: boolean;
 // };
 
@@ -36,18 +39,23 @@
 //   contact: string;
 //   id: string;
 //   idVerified?: boolean;
-//   idDocument?: File | null;
+//   idDocument?: File | null; // For client-side state management
+//   idDocumentUrl?: string; // For the URL from the backend
 // };
 
 // // --- COMPONENT ---
 // const RoomAllocationPage = () => {
 //   const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
-//   const EVENT_ID = "439b828d-cf3d-4b13-a19f-015fe3fbbb68";
+
+//   // --- AUTH & GLOBAL STATE ---
+//   const { data: session } = useSession();
+//   const { selectedEvent } = useSelector((state: RootState) => state.event);
+ 
 //   // --- STATE MANAGEMENT ---
+//   const [isLoading, setIsLoading] = useState(true);
 //   const [rooms, setRooms] = useState<Room[]>([]);
-
+//   const [allEventGuests, setAllEventGuests] = useState<Guest[]>([]);
 //   const [unallocatedGuests, setUnallocatedGuests] = useState<Guest[]>([]);
-
 //   const [filteredGuests, setFilteredGuests] = useState<Guest[]>([]);
 //   const [selectedRoom, setSelectedRoom] = useState<Room | null>(null);
 //   const [guestsToAdd, setGuestsToAdd] = useState<Guest[]>([]);
@@ -77,6 +85,8 @@
 //   const [verifyingGuest, setVerifyingGuest] = useState<Guest | null>(null);
 
 //   // --- EFFECTS ---
+
+//   // Mobile check effect (unchanged)
 //   useEffect(() => {
 //     const checkMobile = () => setIsMobile(window.innerWidth < 768);
 //     checkMobile();
@@ -84,35 +94,44 @@
 //     return () => window.removeEventListener('resize', checkMobile);
 //   }, []);
 
+//   // Main data fetching effect with authentication
 //   useEffect(() => {
-//     const fetchResortsAndRooms = async () => {
-//       try {
-//         const res = await fetch(`${API_BASE}/api/resort/by-event/${EVENT_ID}`);
-//         const data = await res.json();
-//         const resortsResp = Array.isArray(data) ? data : [];
-//         setResorts(resortsResp.map((r: any) => ({ id: r.id, resort_name: r.resort_name })));
-//         if (resortsResp.length > 0) {
-//           const first = resortsResp[0];
-//           setSelectedResortId(first.id);
-//           if (first.rooms) {
-//             setRooms(mapBackendRooms(first.rooms));
-//           } else {
-//             await loadRoomsForResort(first.id);
-//           }
-//         }
-//       } catch (e) {
-//         console.error("Failed to fetch resorts:", e);
+//     const fetchInitialData = async () => {
+//       if (!selectedEvent?.id || !session?.accessToken) {
+//         setIsLoading(false);
+//         return;
 //       }
-//     };
-//     fetchResortsAndRooms();
-//   }, []);
+//       setIsLoading(true);
 
-//   useEffect(() => {
-//     const fetchGuests = async () => {
+//       const authHeaders = {
+//         'Content-Type': 'application/json',
+//         'Authorization': `Bearer ${session.accessToken}`,
+//       };
+
 //       try {
-//         const res = await fetch(`${API_BASE}/api/eventguest/by-event?eventId=${EVENT_ID}`);
-//         const data = await res.json();
-//         const guests: any[] = data.guests || [];
+//         const [resortsRes, guestsRes] = await Promise.all([
+//           fetch(`${API_BASE}/api/resort/by-event/${selectedEvent.id}`, { headers: authHeaders }),
+//           fetch(`${API_BASE}/api/eventguest/by-event?eventId=${selectedEvent.id}`, { headers: authHeaders })
+//         ]);
+
+//         if (!resortsRes.ok) throw new Error('Failed to fetch resorts');
+//         if (!guestsRes.ok) throw new Error('Failed to fetch guests');
+
+//         const resortsData = await resortsRes.json();
+//         const guestsData = await guestsRes.json();
+       
+//         const resortsResp = Array.isArray(resortsData) ? resortsData : [];
+//         setResorts(resortsResp.map((r: any) => ({ id: r.id, resort_name: r.resort_name })));
+
+//         if (resortsResp.length > 0) {
+//             const firstResort = resortsResp[0];
+//             setSelectedResortId(firstResort.id);
+//             // The rooms data is often nested in the by-event endpoint, use it if available.
+//             const initialRooms = firstResort.rooms ? mapBackendRooms(firstResort.rooms) : await loadRoomsForResort(firstResort.id, authHeaders) || [];
+//             setRooms(initialRooms);
+//         }
+
+//         const guests: any[] = guestsData.guests || [];
 //         const mappedGuests: Guest[] = guests.map((g: any) => ({
 //           id: g.id,
 //           name: `${g.first_name} ${g.last_name}`.trim(),
@@ -123,18 +142,33 @@
 //           accommodationStatus: g.accomodation_status || g.accommodation_status,
 //           isVerified: Boolean(g.isVerified),
 //         }));
+//         setAllEventGuests(mappedGuests);
 
-//         const occupantIds = new Set<string>();
-//         rooms.forEach(r => r.currentOccupants.forEach(o => occupantIds.add(o.id)));
-//         const unallocated = mappedGuests.filter(g => !occupantIds.has(g.id) && g.accommodationStatus !== 'Arranged');
-//         setUnallocatedGuests(unallocated);
 //       } catch (e) {
-//         console.error("Failed to fetch guests:", e);
+//         console.error("Failed to fetch initial data:", e);
+//         setResorts([]);
+//         setRooms([]);
+//         setAllEventGuests([]);
+//       } finally {
+//         setIsLoading(false);
 //       }
 //     };
-//     fetchGuests();
-//   }, [selectedResortId, rooms.length]);
 
+//     fetchInitialData();
+//   }, [selectedEvent, session]);
+
+//   // Effect to recalculate unallocated guests when rooms or the total guest list changes
+//   useEffect(() => {
+//     const occupantIds = new Set<string>();
+//     rooms.forEach(r => r.currentOccupants.forEach(o => occupantIds.add(o.id)));
+   
+//     // Use accommodationStatus from the master list as the primary source of truth
+//     const unallocated = allEventGuests.filter(g => g.accommodationStatus !== 'Arranged' && !occupantIds.has(g.id));
+//     setUnallocatedGuests(unallocated);
+//   }, [rooms, allEventGuests]);
+
+
+//   // Effect for client-side filtering (unchanged logic)
 //   useEffect(() => {
 //     let filtered = unallocatedGuests.filter(g =>
 //       g.name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -148,7 +182,76 @@
 //     setFilteredGuests(filtered);
 //   }, [searchQuery, rsvpFilter, sideFilter, unallocatedGuests]);
 
-//   // --- HANDLERS ---
+//   // --- API HELPER FUNCTIONS (Now with Auth) ---
+//   const getAuthHeaders = (isFormData = false) => {
+//     if (!session?.accessToken) return null;
+//     const headers: HeadersInit = {
+//         'Authorization': `Bearer ${session.accessToken}`
+//     };
+//     if (!isFormData) {
+//         headers['Content-Type'] = 'application/json';
+//     }
+//     return headers;
+//   };
+
+//   async function loadRoomsForResort(resortId: string, headers?: HeadersInit) {
+//     const authHeaders = headers || getAuthHeaders();
+//     if (!authHeaders) return;
+//     try {
+//         const res = await fetch(`${API_BASE}/api/room/by-resort/${resortId}`, { headers: authHeaders });
+//         if(!res.ok) throw new Error("Failed to fetch rooms");
+//         const data = await res.json();
+//         const mappedRooms = mapBackendRooms(Array.isArray(data) ? data : []);
+//         setRooms(mappedRooms);
+//         return mappedRooms; // Return for initial load
+//     } catch (e) {
+//         console.error("Failed to load rooms for resort:", e);
+//         setRooms([]); // Clear rooms on error
+//         return [];
+//     }
+//   }
+
+//   async function allocateGuestToRoom(roomId: string, guestId: string) {
+//     const headers = getAuthHeaders();
+//     if (!headers) throw new Error("Not authenticated");
+//     await fetch(`${API_BASE}/api/room/allocate`, {
+//       method: "POST",
+//       headers,
+//       body: JSON.stringify({ roomId, guestId })
+//     });
+//   }
+
+//   async function removeGuestFromRoom(roomId: string, guestId: string) {
+//     const headers = getAuthHeaders();
+//     if (!headers) throw new Error("Not authenticated");
+//     await fetch(`${API_BASE}/api/room/remove`, {
+//       method: "POST",
+//       headers,
+//       body: JSON.stringify({ roomId, guestId })
+//     });
+//   }
+
+//   async function addGuestsToRoom(roomId: string, guestIds: string[]) {
+//     const headers = getAuthHeaders();
+//     if (!headers) throw new Error("Not authenticated");
+//     await fetch(`${API_BASE}/api/room/add-guests`, {
+//       method: "POST",
+//       headers,
+//       body: JSON.stringify({ roomId, guestIds })
+//     });
+//   }
+ 
+//   async function setKeysProvider(roomId: string, keysProvidedTo?: string, unlistedGuest?: any) {
+//     const headers = getAuthHeaders();
+//     if (!headers) throw new Error("Not authenticated");
+//     await fetch(`${API_BASE}/api/room/keys-provider`, {
+//       method: "POST",
+//       headers,
+//       body: JSON.stringify({ roomId, keysProvidedTo, unlistedGuest })
+//     });
+//   }
+
+//   // --- HANDLERS (Unchanged logic, but API calls are now authenticated) ---
 //   const handleRoomClick = (room: Room) => setSelectedRoom(room);
 
 //   const closeRoomModal = () => {
@@ -178,12 +281,11 @@
 //     }
 //   };
 
-//   // Drag and Drop Handlers
 //   const handleDragStart = (e: React.DragEvent<HTMLDivElement>, guest: Guest) => {
 //     setDraggedGuest(guest);
 //     e.dataTransfer.setData("guestId", guest.id);
 //     e.dataTransfer.effectAllowed = "move";
-    
+   
 //     const dragImage = document.createElement('div');
 //     dragImage.innerHTML = `
 //       <div style="background: white; border: 2px solid #3b82f6; border-radius: 12px; padding: 12px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 12px; min-width: 200px;">
@@ -207,14 +309,14 @@
 //   };
 
 //   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => e.preventDefault();
-  
+ 
 //   const handleDragEnter = (e: React.DragEvent<HTMLDivElement>, roomId: string) => {
 //     e.preventDefault();
 //     setDragOverRoom(roomId);
 //   };
-  
+ 
 //   const handleDragLeave = () => setDragOverRoom(null);
-  
+ 
 //   const handleDrop = async (e: React.DragEvent<HTMLDivElement>, roomId: string) => {
 //     e.preventDefault();
 //     setDragOverRoom(null);
@@ -232,8 +334,7 @@
 //       alert("Failed to allocate guest. Reverting.");
 //     }
 //   };
-  
-//   // Occupant and Guest Management
+ 
 //   const removeOccupant = async (index: number) => {
 //     if (!selectedRoom) return;
 //     const occupant = selectedRoom.currentOccupants[index];
@@ -273,7 +374,6 @@
 //     setGuestsToAdd(guestsToAdd.filter(guest => guest.name !== guestToRemove.name));
 //   };
 
-//   // Key Management and Verification
 //   const handleKeyProviderChange = async (e: React.ChangeEvent<HTMLSelectElement>) => {
 //     const personName = e.target.value;
 //     if (!selectedRoom) return;
@@ -281,7 +381,6 @@
 //       setUnlistedGuestInfo({ name: "", contact: "", id: "", idVerified: false, idDocument: null });
 //       setShowUnlistedGuestModal(true);
 //     } else {
-//       // Optimistic update keys provider
 //       const rollback = optimisticSetKeysProvider(selectedRoom.id, personName);
 //       try {
 //         await setKeysProvider(selectedRoom.id, personName);
@@ -295,91 +394,134 @@
 
 //   const handleSaveUnlistedGuest = async () => {
 //     if (!unlistedGuestInfo.name.trim() || !selectedRoom) return;
-//     // Optimistic update unlisted key holder name for immediate reflection
+
+//     // 1. Create a FormData object to hold all the data.
+//     const formData = new FormData();
+
+//     // 2. Append all the text fields and the required room ID.
+//     formData.append('roomId', selectedRoom.id);
+//     formData.append('name', unlistedGuestInfo.name);
+//     formData.append('contact', unlistedGuestInfo.contact);
+//     formData.append('externalId', unlistedGuestInfo.id);
+//     formData.append('idVerified', String(unlistedGuestInfo.idVerified));
+
+//     // 3. Check if a document file exists in the state and append it.
+//     if (unlistedGuestInfo.idDocument) {
+//       formData.append('idDocument', unlistedGuestInfo.idDocument);
+//     }
+   
+//     // Optimistic UI update can remain the same
 //     const rollback = optimisticSetKeysProvider(selectedRoom.id, unlistedGuestInfo.name);
+
 //     try {
-//       await setKeysProvider(selectedRoom.id, undefined, {
-//       name: unlistedGuestInfo.name,
-//       contact: unlistedGuestInfo.contact,
-//       externalId: unlistedGuestInfo.id,
-//       idVerified: Boolean(unlistedGuestInfo.idVerified),
-//       idDocumentUrl: undefined,
+//       // 4. Get authentication headers for FormData.
+//       const headers = getAuthHeaders(true); 
+//       if (!headers) throw new Error("Not authenticated");
+
+//       // 5. Send the request with the FormData object as the body.
+//       const response = await fetch(`${API_BASE}/api/room/keys-provider`, {
+//         method: "POST",
+//         headers,
+//         body: formData, 
 //       });
+
+//       if (!response.ok) {
+//         const errText = await response.text();
+//         throw new Error(`Failed to save unlisted guest: ${errText}`);
+//       }
+      
+//       // After a successful save, reload the rooms for the current resort to get fresh data
+//       await loadRoomsForResort(selectedResortId);
+
 //     } catch (e) {
 //       console.error(e);
-//       rollback();
+//       rollback(); // Revert UI on failure
 //       alert("Failed to save unlisted guest. Reverting.");
 //       return;
 //     }
+   
+//     // Reset state on success
 //     setShowUnlistedGuestModal(false);
 //     setUnlistedGuestInfo({ name: "", contact: "", id: "", idVerified: false, idDocument: null });
 //   };
-  
+ 
 //   const handleCancelUnlistedGuest = () => {
 //     setShowUnlistedGuestModal(false);
 //     setUnlistedGuestInfo({ name: '', contact: '', id: '', idVerified: false, idDocument: null });
 //   };
-  
+ 
 //   const handleVerifyId = (occupant: Guest) => {
 //     setVerifyingGuest(occupant);
-//     // Prefer camera if available; fall back to file picker
 //     if (fileInputRef.current) {
 //       try { (fileInputRef.current as any).capture = 'environment'; } catch {}
 //       fileInputRef.current.click();
 //     }
 //   };
+ 
 //   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
 //     const file = e.target.files?.[0];
-
-//     // Check if a guest is being verified and a file was selected
-//     if (!file || !verifyingGuest) {
-//         setVerifyingGuest(null);
-//         return;
+//     if (!file) {
+//       if (e.target) e.target.value = ''; // Clear input if user cancels
+//       return;
 //     }
 
-//     // --- This is the new logic ---
-//     // 1. Create a FormData object to build a multipart request
-//     const formData = new FormData();
-
-//     // 2. Append the file. The key 'idDocument' must match your multer setup:
-//     //    upload.single('idDocument')
-//     formData.append('idDocument', file);
-
-//     // Your optimistic UI update logic can stay the same
-//     const prevSelected = selectedRoom;
-//     const prevRooms = rooms;
-//     if (selectedRoom) {
-//       const updatedOccupants = selectedRoom.currentOccupants.map(occ => (
-//         occ.id === verifyingGuest.id ? { ...occ, isVerified: true } : occ
-//       ));
-//       const updatedRoom = { ...selectedRoom, currentOccupants: updatedOccupants };
-//       setSelectedRoom(updatedRoom);
-//       setRooms(prev => prev.map(r => r.id === updatedRoom.id ? updatedRoom : r));
+//     // Scenario 1: Unlisted Guest Modal is open.
+//     if (showUnlistedGuestModal) {
+//       setUnlistedGuestInfo(prev => ({
+//         ...prev,
+//         idDocument: file,
+//         idVerified: true, // Automatically mark as verified upon successful upload
+//       }));
+//       if (e.target) e.target.value = ''; // Reset file input
+//       return; // Stop execution here for unlisted guests
 //     }
-//     console.log('Guest ID being verified:', verifyingGuest?.id);
 
-//     try {
-//         // 3. Send the FormData object.
-//         await fetch(`${API_BASE}/api/eventguest/verify/${verifyingGuest.id}`, {
-//             method: 'POST',
-//             // CRITICAL: DO NOT set the 'Content-Type' header.
-//             // The browser sets it to 'multipart/form-data' automatically.
-//             body: formData,
-//         });
+//     // Scenario 2: Verifying an existing, listed guest.
+//     if (verifyingGuest) {
+//         const formData = new FormData();
+//         formData.append('idDocument', file);
 
-//     } catch (err) {
-//         console.error(err);
-//         // Rollback on failure
-//         setSelectedRoom(prevSelected);
-//         setRooms(prevRooms);
-//         alert('Failed to verify ID. Reverting.');
-//     } finally {
-//         setVerifyingGuest(null);
-//         if (e.target) e.target.value = '';
+//         const prevSelected = selectedRoom;
+//         const prevRooms = rooms;
+//         if (selectedRoom) {
+//             const updatedOccupants = selectedRoom.currentOccupants.map(occ =>
+//                 occ.id === verifyingGuest.id ? { ...occ, isVerified: true } : occ
+//             );
+//             const updatedRoom = { ...selectedRoom, currentOccupants: updatedOccupants };
+//             setSelectedRoom(updatedRoom);
+//             setRooms(prev => prev.map(r => r.id === updatedRoom.id ? updatedRoom : r));
+//         }
+
+//         const headers = getAuthHeaders(true);
+//         if (!headers) {
+//             alert('Authentication error.');
+//             setSelectedRoom(prevSelected);
+//             setRooms(prevRooms);
+//             return;
+//         }
+
+//         try {
+//             const response = await fetch(`${API_BASE}/api/eventguest/verify/${verifyingGuest.id}`, {
+//                 method: 'POST',
+//                 headers,
+//                 body: formData,
+//             });
+//             if (!response.ok) {
+//               throw new Error("Server failed to verify ID.");
+//             }
+//         } catch (err) {
+//             console.error(err);
+//             setSelectedRoom(prevSelected);
+//             setRooms(prevRooms);
+//             alert('Failed to verify ID. Reverting.');
+//         } finally {
+//             setVerifyingGuest(null);
+//             if (e.target) e.target.value = ''; // Reset file input
+//         }
 //     }
-// };
+//   };
 
-//   // Computed Values
+//   // --- UTILS & HELPERS (Logic updated for new state management) ---
 //   const availableGuestsForSelection = unallocatedGuests.filter(
 //     ug => !guestsToAdd.some(sg => sg.id === ug.id)
 //   );
@@ -398,6 +540,7 @@
 //       type: r.type,
 //       specialRequirements: r.specialRequirements,
 //       keysProvidedTo: r.keysProvidedTo ?? undefined,
+//       unlistedKeyHolder: r.unlistedKeyHolder ?? undefined, // ✅ MAP THE OBJECT
 //       isVerified: Boolean(r.isVerified),
 //       currentOccupants: (r.currentOccupants || []).map((g: any) => ({
 //         id: g.id,
@@ -411,11 +554,10 @@
 //     }));
 //   }
 
-//   // Optimistic state helpers
 //   function optimisticAddGuests(roomId: string, guests: Guest[]) {
 //     const prevRooms = rooms;
 //     const prevSelected = selectedRoom;
-//     const prevUnallocated = unallocatedGuests;
+//     const prevAllEventGuests = allEventGuests;
 
 //     const updatedRooms = rooms.map(r => {
 //       if (r.id !== roomId) return r;
@@ -428,23 +570,30 @@
 //       };
 //     });
 //     setRooms(updatedRooms);
+
 //     if (selectedRoom && selectedRoom.id === roomId) {
 //       const sr = updatedRooms.find(r => r.id === roomId) || selectedRoom;
 //       setSelectedRoom(sr);
 //     }
-//     setUnallocatedGuests(unallocatedGuests.filter(g => !guests.some(x => x.id === g.id)));
+   
+//     const guestIdsToAdd = new Set(guests.map(g => g.id));
+//     setAllEventGuests(prev => prev.map(guest => 
+//       guestIdsToAdd.has(guest.id) 
+//         ? { ...guest, accommodationStatus: 'Arranged' } 
+//         : guest
+//     ));
 
 //     return () => {
 //       setRooms(prevRooms);
 //       setSelectedRoom(prevSelected);
-//       setUnallocatedGuests(prevUnallocated);
+//       setAllEventGuests(prevAllEventGuests);
 //     };
 //   }
 
 //   function optimisticRemoveGuest(roomId: string, guest: Guest) {
 //     const prevRooms = rooms;
 //     const prevSelected = selectedRoom;
-//     const prevUnallocated = unallocatedGuests;
+//     const prevAllEventGuests = allEventGuests;
 
 //     const updatedRooms = rooms.map(r => {
 //       if (r.id !== roomId) return r;
@@ -461,12 +610,17 @@
 //       const sr = updatedRooms.find(r => r.id === roomId) || selectedRoom;
 //       setSelectedRoom(sr);
 //     }
-//     setUnallocatedGuests([guest, ...unallocatedGuests]);
+   
+//     setAllEventGuests(prev => prev.map(g => 
+//       g.id === guest.id 
+//         ? { ...guest, accommodationStatus: 'Not Arranged' } 
+//         : g
+//     ));
 
 //     return () => {
 //       setRooms(prevRooms);
 //       setSelectedRoom(prevSelected);
-//       setUnallocatedGuests(prevUnallocated);
+//       setAllEventGuests(prevAllEventGuests);
 //     };
 //   }
 
@@ -497,48 +651,13 @@
 //     }
 //   }
 
-//   async function loadRoomsForResort(resortId: string) {
-//     const res = await fetch(`${API_BASE}/api/room/by-resort/${resortId}`);
-//     const data = await res.json();
-//     setRooms(mapBackendRooms(Array.isArray(data) ? data : []));
-//   }
-
-//   async function allocateGuestToRoom(roomId: string, guestId: string) {
-//     await fetch(`${API_BASE}/api/room/allocate`, {
-//       method: "POST",
-//       headers: { "Content-Type": "application/json" },
-//       body: JSON.stringify({ roomId, guestId })
-//     });
-//   }
-
-//   async function removeGuestFromRoom(roomId: string, guestId: string) {
-//     await fetch(`${API_BASE}/api/room/remove`, {
-//       method: "POST",
-//       headers: { "Content-Type": "application/json" },
-//       body: JSON.stringify({ roomId, guestId })
-//     });
-//   }
-
-//   async function addGuestsToRoom(roomId: string, guestIds: string[]) {
-//     await fetch(`${API_BASE}/api/room/add-guests`, {
-//       method: "POST",
-//       headers: { "Content-Type": "application/json" },
-//       body: JSON.stringify({ roomId, guestIds })
-//     });
-//   }
-
-//   async function setKeysProvider(roomId: string, keysProvidedTo?: string, unlistedGuest?: any) {
-//     await fetch(`${API_BASE}/api/room/keys-provider`, {
-//       method: "POST",
-//       headers: { "Content-Type": "application/json" },
-//       body: JSON.stringify({ roomId, keysProvidedTo, unlistedGuest })
-//     });
-//   }
-
-//   async function refreshRoomsAndGuests() {
-//     if (selectedResortId) {
-//       await loadRoomsForResort(selectedResortId);
-//     }
+//   // --- RENDER LOGIC ---
+//   if (isLoading) {
+//       return (
+//           <div className="flex justify-center items-center min-h-screen" style={{ marginLeft: !isMobile ? "var(--drawer-width, 240px)" : "0" }}>
+//               <p className="text-lg text-gray-600">Loading Allocations...</p>
+//           </div>
+//       );
 //   }
 
 //   return (
@@ -559,9 +678,10 @@
 //               <select
 //                 value={selectedResortId}
 //                 onChange={async (e) => {
-//                   setSelectedResortId(e.target.value);
+//                   const newResortId = e.target.value;
+//                   setSelectedResortId(newResortId);
 //                   setPage(1);
-//                   await loadRoomsForResort(e.target.value);
+//                   await loadRoomsForResort(newResortId);
 //                 }}
 //                 className="px-4 py-2 border border-gray-300 rounded-xl bg-white text-sm font-medium text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all duration-200 hover:shadow-md"
 //               >
@@ -738,19 +858,15 @@
 //         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
 //           <div className="bg-white rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl">
 //             <input type="file" ref={fileInputRef} onChange={handleFileSelect} className="hidden" accept="image/*" />
-            
-//             {/* Modal Header */}
+           
 //             <div className="flex-shrink-0 flex items-center justify-between p-6 border-b border-gray-200">
-//               <h2 className="text-xl font-semibold text-gray-900">Room {selectedRoom.id}</h2>
+//               <h2 className="text-xl font-semibold text-gray-900">Room {selectedRoom.roomNo}</h2>
 //               <button onClick={closeRoomModal} className="p-2 hover:bg-gray-100 rounded-full"><X className="w-5 h-5 text-gray-500" /></button>
 //             </div>
 
-//             {/* Modal Content - Scrolls */}
 //             <div className="flex-1 overflow-y-auto p-6">
-//               {/* ✅ RESPONSIVE LAYOUT: flex-col on mobile, flex-row on desktop */}
 //               <div className="flex flex-col md:flex-row md:gap-6">
-                
-//                 {/* ✅ LEFT COLUMN (Image & Info): Full width on mobile, half on desktop */}
+               
 //                 <div className="w-full md:w-1/2">
 //                   <div className="aspect-[4/3] bg-gray-100 rounded-lg overflow-hidden mb-4">
 //                       <img src={selectedRoom.image} alt={`Room ${selectedRoom.id}`} className="w-full h-full object-cover" />
@@ -762,107 +878,161 @@
 //                           <div className="flex justify-between items-center"><span className="text-sm text-gray-600">Capacity:</span><span className="text-sm font-semibold text-gray-900">{selectedRoom.capacity}</span></div>
 //                           <div className="flex justify-between items-center"><span className="text-sm text-gray-600">Occupancy:</span><span className="text-sm font-semibold text-gray-900">{selectedRoom.currentOccupants.length}/{selectedRoom.capacity}</span></div>
 //                           <div className="flex justify-between items-center"><span className="text-sm text-gray-600">Special Requirements:</span><span className="text-sm font-semibold text-gray-900">{selectedRoom.specialRequirements}</span></div>
-//                           <div className="flex justify-between items-center"><span className="text-sm text-gray-600">Keys To:</span><span className="text-sm font-semibold text-gray-900 truncate" title={typeof selectedRoom.keysProvidedTo === 'object' ? selectedRoom.keysProvidedTo.name : selectedRoom.keysProvidedTo}>{selectedRoom.keysProvidedTo ? (typeof selectedRoom.keysProvidedTo === 'string' ? selectedRoom.keysProvidedTo : `${selectedRoom.keysProvidedTo.name} (Unlisted)`) : 'None'}</span></div>
+//                           <div className="flex justify-between items-center">
+//                             <span className="text-sm text-gray-600">Keys To:</span>
+//                             <span className="text-sm font-semibold text-gray-900 truncate" title={selectedRoom.keysProvidedTo}>
+//                                 {selectedRoom.keysProvidedTo || 'None'}
+//                                 {selectedRoom.unlistedKeyHolder && <span className="text-gray-500 font-normal ml-1">(Unlisted)</span>}
+//                             </span>
+//                           </div>
+//                       </div>
+//                   </div>
+
+//                   {/* ✅ NEW: Unlisted Key Holder Information Block */}
+//                   {selectedRoom.unlistedKeyHolder && (
+//                     <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
+//                         <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+//                             <UserPlus className="w-5 h-5 text-blue-600" />
+//                             Unlisted Key Holder Info
+//                         </h3>
+//                         <div className="space-y-3">
+//                             <div className="flex justify-between items-center">
+//                                 <span className="text-sm text-gray-600">Name:</span>
+//                                 <span className="text-sm font-semibold text-gray-900">{selectedRoom.unlistedKeyHolder.name}</span>
+//                             </div>
+//                             <div className="flex justify-between items-center">
+//                                 <span className="text-sm text-gray-600">Contact:</span>
+//                                 <span className="text-sm font-semibold text-gray-900">{selectedRoom.unlistedKeyHolder.contact || 'N/A'}</span>
+//                             </div>
+//                             <div className="flex justify-between items-center">
+//                                 <span className="text-sm text-gray-600">Verification:</span>
+//                                 {selectedRoom.unlistedKeyHolder.idVerified ? (
+//                                     <span className="flex items-center gap-1 text-xs font-bold text-green-700 bg-green-100 px-2 py-1 rounded-full">
+//                                         <CheckCircle className="w-4 h-4" /> Verified
+//                                     </span>
+//                                 ) : (
+//                                     <span className="text-xs font-bold text-amber-700 bg-amber-100 px-2 py-1 rounded-full">
+//                                         Not Verified
+//                                     </span>
+//                                 )}
+//                             </div>
+//                             {selectedRoom.unlistedKeyHolder.idDocumentUrl && (
+//                                 <div className="flex justify-between items-center">
+//                                     <span className="text-sm text-gray-600">ID Document:</span>
+//                                     <a 
+//                                       href={`${API_BASE}${selectedRoom.unlistedKeyHolder.idDocumentUrl}`} 
+//                                       target="_blank" 
+//                                       rel="noopener noreferrer"
+//                                       className="text-sm font-semibold text-blue-600 hover:underline"
+//                                     >
+//                                       View Document
+//                                     </a>
+//                                 </div>
+//                             )}
+//                         </div>
+//                     </div>
+//                   )}
+
+//                 </div>
+
+//                 <div className="w-full mt-6 md:mt-0 md:w-1/2">
+//                   <div className="bg-gray-50 rounded-lg p-4 mb-4">
+//                       <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2"><Users className="w-5 h-5 text-gray-600" />Current Occupants ({selectedRoom.currentOccupants.length})</h3>
+//                       {selectedRoom.currentOccupants.length > 0 ? (
+//                           <div className="space-y-3">
+//                               {selectedRoom.currentOccupants.map((occupant, index) => (
+//                                   <div key={occupant.id} className="flex items-center justify-between p-3 bg-white rounded-lg border">
+//                                       <div className="flex items-center space-x-3">
+//                                           <img src={occupant.avatar} alt={occupant.name} className="w-10 h-10 rounded-full" />
+//                                           <div>
+//                                               <p className="text-sm font-semibold text-gray-900">{occupant.name}</p>
+//                                               <p className="text-xs text-gray-500">{occupant.role}</p>
+//                                           </div>
+//                                       </div>
+//                                       <div className="flex items-center gap-2">
+//                                           {occupant.isVerified ? (
+//                                               <div className="text-right">
+//                                                   <span className="flex items-center justify-end gap-1 text-sm text-green-600 font-semibold"><CheckCircle className="h-5 w-5" />Verified</span>
+//                                                   {occupant.idDocument && <p className="text-xs text-gray-500 mt-0.5 truncate" title={occupant.idDocument.name}>{occupant.idDocument.name}</p>}
+//                                               </div>
+//                                           ) : (
+//                                               <button onClick={() => handleVerifyId(occupant)} className="px-3 py-1 text-xs font-medium text-blue-600 bg-blue-50 rounded-md hover:bg-blue-100">Verify ID</button>
+//                                           )}
+//                                           <button onClick={() => removeOccupant(index)} className="px-3 py-1 text-xs font-medium text-red-600 bg-red-50 rounded-md hover:bg-red-100">Remove</button>
+//                                       </div>
+//                                   </div>
+//                               ))}
+//                           </div>
+//                       ) : (<div className="text-center py-6 text-gray-500"><Users className="w-10 h-10 text-gray-300 mx-auto mb-2" /><p className="text-sm">No occupants assigned.</p></div>)}
+//                   </div>
+                 
+//                   <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-5 border border-blue-200">
+//                       <h3 className="font-semibold text-gray-900 text-lg mb-4 flex items-center gap-2"><Plus className="w-5 h-5 text-blue-600" />Add Guest(s)</h3>
+//                       {availableGuestsForSelection.length > 0 || guestsToAdd.length > 0 ? (
+//                           <div className={`${isMobile ? 'space-y-3' : 'flex gap-3 items-start'}`}>
+//                               <div className={`relative flex-1 ${isMobile && isGuestDropdownOpen ? "pb-60" : ""}`}>
+//                                   <div onClick={() => setIsGuestDropdownOpen(!isGuestDropdownOpen)} className="flex flex-wrap items-center gap-2 p-2 min-h-[42px] w-full border border-gray-300 rounded-lg bg-white cursor-text focus-within:ring-2 focus-within:ring-indigo-500">
+//                                       {guestsToAdd.map(guest => (
+//                                           <div key={guest.name} className="flex items-center gap-1.5 bg-blue-100 text-blue-800 text-sm font-semibold px-2 py-1 rounded-full">
+//                                               <img src={guest.avatar} className="w-4 h-4 rounded-full" alt={guest.name}/>
+//                                               <span>{guest.name}</span>
+//                                               <button onClick={e => { e.stopPropagation(); handleDeselectGuest(guest); }} className="text-blue-600 hover:text-blue-800"><X className="w-3 h-3" /></button>
+//                                           </div>
+//                                       ))}
+//                                       {guestsToAdd.length === 0 && <span className="text-gray-400 text-sm ml-1">Select guests...</span>}
+//                                   </div>
+//                                   {isGuestDropdownOpen && (
+//                                       <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 flex flex-col">
+//                                           <div className="p-2 border-b border-gray-200">
+//                                               <input type="text" placeholder="Search for a guest..." value={guestSearch} onChange={e => { e.stopPropagation(); setGuestSearch(e.target.value); }} onClick={e => e.stopPropagation()} className="w-full px-3 py-1.5 text-sm border-gray-200 rounded-md focus:ring-1 focus:ring-indigo-500" />
+//                                           </div>
+//                                           <div className="overflow-y-auto">
+//                                               {filteredAvailableGuests.length > 0 ? filteredAvailableGuests.map(guest => (
+//                                                   <div key={guest.name} onClick={() => handleSelectGuest(guest)} className="flex items-center gap-3 p-3 cursor-pointer hover:bg-gray-100">
+//                                                       <img src={guest.avatar} alt={guest.name} className="w-8 h-8 rounded-full" />
+//                                                       <div>
+//                                                           <p className="font-semibold text-sm text-gray-800">{guest.name}</p>
+//                                                           <p className="text-xs text-gray-500">{guest.side} • {guest.rsvp}</p>
+//                                                       </div>
+//                                                   </div>
+//                                               )) : <div className="p-4 text-center text-sm text-gray-500">No matching guests found.</div>}
+//                                           </div>
+//                                       </div>
+//                                   )}
+//                               </div>
+//                               <button onClick={addSelectedGuestsToRoom} disabled={guestsToAdd.length === 0} className={`${isMobile ? 'w-full py-3' : 'px-4 py-2'} bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition-all font-semibold text-sm flex items-center justify-center gap-2`}>
+//                                   <Plus className="w-4 h-4" />Add {guestsToAdd.length > 0 ? `${guestsToAdd.length} Guest(s)` : 'Guest'}
+//                               </button>
+//                           </div>
+//                       ) : (<div className="text-center py-4 text-sm font-semibold text-green-700">All guests are allocated! 🎉</div>)}
+//                   </div>
+
+//                   {/* Key Management */}
+//                   <div className="bg-gray-50 rounded-lg p-4 mt-4">
+//                       <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">🔑 Key Management</h3>
+//                       <div className="flex flex-col gap-2">
+//                           <label htmlFor="key-provider" className="text-sm font-medium text-gray-700">Keys Provided To</label>
+//                           <select 
+//                             id="key-provider" 
+//                             value={selectedRoom.keysProvidedTo || ""} 
+//                             onChange={handleKeyProviderChange} 
+//                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 bg-white text-sm"
+//                           >
+//                               <option value="">Select a person...</option>
+//                               {selectedRoom.currentOccupants.length > 0 && selectedRoom.currentOccupants.map((occupant) => (
+//                                 <option key={occupant.id} value={occupant.name}>{occupant.name} (Occupant)</option>
+//                               ))}
+//                               <option value="Unlisted Guest">Unlisted Guest...</option>
+//                           </select>
 //                       </div>
 //                   </div>
 //                 </div>
 
-//                 {/* ✅ RIGHT COLUMN (Mgmt): Full width on mobile (with margin top), half on desktop */}
-//                 <div className="w-full mt-6 md:mt-0 md:w-1/2">
-//                     {/* Current Occupants */}
-//                     <div className="bg-gray-50 rounded-lg p-4 mb-4">
-//                         <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2"><Users className="w-5 h-5 text-gray-600" />Current Occupants ({selectedRoom.currentOccupants.length})</h3>
-//                         {selectedRoom.currentOccupants.length > 0 ? (
-//                             <div className="space-y-3">
-//                                 {selectedRoom.currentOccupants.map((occupant, index) => (
-//                                     <div key={occupant.id} className="flex items-center justify-between p-3 bg-white rounded-lg border">
-//                                         <div className="flex items-center space-x-3">
-//                                             <img src={occupant.avatar} alt={occupant.name} className="w-10 h-10 rounded-full" />
-//                                             <div>
-//                                                 <p className="text-sm font-semibold text-gray-900">{occupant.name}</p>
-//                                                 <p className="text-xs text-gray-500">{occupant.role}</p>
-//                                             </div>
-//                                         </div>
-//                                         <div className="flex items-center gap-2">
-//                                             {occupant.isVerified ? (
-//                                                 <div className="text-right">
-//                                                     <span className="flex items-center justify-end gap-1 text-sm text-green-600 font-semibold"><CheckCircle className="h-5 w-5" />Verified</span>
-//                                                     {occupant.idDocument && <p className="text-xs text-gray-500 mt-0.5 truncate" title={occupant.idDocument.name}>{occupant.idDocument.name}</p>}
-//                                                 </div>
-//                                             ) : (
-//                                                 <button onClick={() => handleVerifyId(occupant)} className="px-3 py-1 text-xs font-medium text-blue-600 bg-blue-50 rounded-md hover:bg-blue-100">Verify ID</button>
-//                                             )}
-//                                             <button onClick={() => removeOccupant(index)} className="px-3 py-1 text-xs font-medium text-red-600 bg-red-50 rounded-md hover:bg-red-100">Remove</button>
-//                                         </div>
-//                                     </div>
-//                                 ))}
-//                             </div>
-//                         ) : (<div className="text-center py-6 text-gray-500"><Users className="w-10 h-10 text-gray-300 mx-auto mb-2" /><p className="text-sm">No occupants assigned.</p></div>)}
-//                     </div>
-                    
-//                     {/* Add Guest Section */}
-//                     <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-5 border border-blue-200">
-//                         <h3 className="font-semibold text-gray-900 text-lg mb-4 flex items-center gap-2"><Plus className="w-5 h-5 text-blue-600" />Add Guest(s)</h3>
-//                         {availableGuestsForSelection.length > 0 || guestsToAdd.length > 0 ? (
-//                             <div className={`${isMobile ? 'space-y-3' : 'flex gap-3 items-start'}`}>
-//                                 <div className={`relative flex-1 ${isMobile && isGuestDropdownOpen ? "pb-60" : ""}`}>
-//                                     <div onClick={() => setIsGuestDropdownOpen(!isGuestDropdownOpen)} className="flex flex-wrap items-center gap-2 p-2 min-h-[42px] w-full border border-gray-300 rounded-lg bg-white cursor-text focus-within:ring-2 focus-within:ring-indigo-500">
-//                                         {guestsToAdd.map(guest => (
-//                                             <div key={guest.name} className="flex items-center gap-1.5 bg-blue-100 text-blue-800 text-sm font-semibold px-2 py-1 rounded-full">
-//                                                 <img src={guest.avatar} className="w-4 h-4 rounded-full" alt={guest.name}/>
-//                                                 <span>{guest.name}</span>
-//                                                 <button onClick={e => { e.stopPropagation(); handleDeselectGuest(guest); }} className="text-blue-600 hover:text-blue-800"><X className="w-3 h-3" /></button>
-//                                             </div>
-//                                         ))}
-//                                         {guestsToAdd.length === 0 && <span className="text-gray-400 text-sm ml-1">Select guests...</span>}
-//                                     </div>
-//                                     {isGuestDropdownOpen && (
-//                                         <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 flex flex-col">
-//                                             <div className="p-2 border-b border-gray-200">
-//                                                 <input type="text" placeholder="Search for a guest..." value={guestSearch} onChange={e => { e.stopPropagation(); setGuestSearch(e.target.value); }} onClick={e => e.stopPropagation()} className="w-full px-3 py-1.5 text-sm border-gray-200 rounded-md focus:ring-1 focus:ring-indigo-500" />
-//                                             </div>
-//                                             <div className="overflow-y-auto">
-//                                                 {filteredAvailableGuests.length > 0 ? filteredAvailableGuests.map(guest => (
-//                                                     <div key={guest.name} onClick={() => handleSelectGuest(guest)} className="flex items-center gap-3 p-3 cursor-pointer hover:bg-gray-100">
-//                                                         <img src={guest.avatar} alt={guest.name} className="w-8 h-8 rounded-full" />
-//                                                         <div>
-//                                                             <p className="font-semibold text-sm text-gray-800">{guest.name}</p>
-//                                                             <p className="text-xs text-gray-500">{guest.side} • {guest.rsvp}</p>
-//                                                         </div>
-//                                                     </div>
-//                                                 )) : <div className="p-4 text-center text-sm text-gray-500">No matching guests found.</div>}
-//                                             </div>
-//                                         </div>
-//                                     )}
-//                                 </div>
-//                                 <button onClick={addSelectedGuestsToRoom} disabled={guestsToAdd.length === 0} className={`${isMobile ? 'w-full py-3' : 'px-4 py-2'} bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-gray-400 transition-all font-semibold text-sm flex items-center justify-center gap-2`}>
-//                                     <Plus className="w-4 h-4" />Add {guestsToAdd.length > 0 ? `${guestsToAdd.length} Guest(s)` : 'Guest'}
-//                                 </button>
-//                             </div>
-//                         ) : (<div className="text-center py-4 text-sm font-semibold text-green-700">All guests are allocated! 🎉</div>)}
-//                     </div>
-
-//                     {/* Key Management */}
-//                      <div className="bg-gray-50 rounded-lg p-4 mt-4">
-//                         <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">🔑 Key Management</h3>
-//                         <div className="flex flex-col gap-2">
-//                             <label htmlFor="key-provider" className="text-sm font-medium text-gray-700">Keys Provided To</label>
-//                             <select id="key-provider" value={selectedRoom.keysProvidedTo ? (typeof selectedRoom.keysProvidedTo === 'string' ? selectedRoom.keysProvidedTo : selectedRoom.keysProvidedTo.name) : ""} onChange={handleKeyProviderChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 bg-white text-sm" disabled={selectedRoom.currentOccupants.length === 0}>
-//                                 <option value="">Select a person...</option>
-//                                 {selectedRoom.currentOccupants.map((occupant) => (<option key={occupant.id} value={occupant.name}>{occupant.name} (Occupant)</option>))}
-//                                 <option value="Unlisted Guest">Unlisted Guest...</option>
-//                             </select>
-//                         </div>
-//                     </div>
-//                 </div>
-
 //               </div>
 //             </div>
-            
-//             {/* Modal Footer */}
+           
 //             <div className="flex-shrink-0 flex justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50 rounded-b-xl">
 //               <button onClick={closeRoomModal} className="px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Close</button>
-//               {/* <button className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 rounded-lg hover:bg-blue-700">Save Changes</button> */}
 //             </div>
 //           </div>
 //         </div>
@@ -871,7 +1041,6 @@
 //       {/* Unlisted Guest Modal */}
 //       {showUnlistedGuestModal && (
 //         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[60] p-4">
-//           <input type="file" ref={fileInputRef} onChange={handleFileSelect} className="hidden" accept="image/*" />
 //           <div className="bg-white rounded-xl max-w-md w-full shadow-2xl">
 //             <div className="p-6">
 //               <h3 className="text-lg font-semibold text-gray-900">Unlisted Guest Information</h3>
@@ -910,7 +1079,7 @@
 //   );
 // };
 
-// export default RoomAllocationPage;
+// export default withAuth(RoomAllocationPage);
 
 "use client";
 import React, { useState, useEffect, useRef } from "react";
@@ -920,7 +1089,7 @@ import { useSession } from 'next-auth/react';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../lib/store';
 
-// --- TYPE DEFINITIONS (Unchanged) ---
+// --- TYPE DEFINITIONS ---
 type Guest = {
   id: string;
   name: string;
@@ -943,7 +1112,8 @@ type Room = {
   type: string;
   specialRequirements: string;
   currentOccupants: Guest[];
-  keysProvidedTo?: string | unlistedGuestInfo;
+  keysProvidedTo?: string;
+  unlistedKeyHolder?: unlistedGuestInfo;
   isVerified?: boolean;
 };
 
@@ -953,6 +1123,7 @@ type unlistedGuestInfo = {
   id: string;
   idVerified?: boolean;
   idDocument?: File | null;
+  idDocumentUrl?: string;
 };
 
 // --- COMPONENT ---
@@ -962,7 +1133,7 @@ const RoomAllocationPage = () => {
   // --- AUTH & GLOBAL STATE ---
   const { data: session } = useSession();
   const { selectedEvent } = useSelector((state: RootState) => state.event);
-  
+ 
   // --- STATE MANAGEMENT ---
   const [isLoading, setIsLoading] = useState(true);
   const [rooms, setRooms] = useState<Room[]>([]);
@@ -998,7 +1169,6 @@ const RoomAllocationPage = () => {
 
   // --- EFFECTS ---
 
-  // Mobile check effect (unchanged)
   useEffect(() => {
     const checkMobile = () => setIsMobile(window.innerWidth < 768);
     checkMobile();
@@ -1006,7 +1176,6 @@ const RoomAllocationPage = () => {
     return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
-  // Main data fetching effect with authentication
   useEffect(() => {
     const fetchInitialData = async () => {
       if (!selectedEvent?.id || !session?.accessToken) {
@@ -1031,15 +1200,14 @@ const RoomAllocationPage = () => {
 
         const resortsData = await resortsRes.json();
         const guestsData = await guestsRes.json();
-        
+       
         const resortsResp = Array.isArray(resortsData) ? resortsData : [];
         setResorts(resortsResp.map((r: any) => ({ id: r.id, resort_name: r.resort_name })));
 
         if (resortsResp.length > 0) {
             const firstResort = resortsResp[0];
             setSelectedResortId(firstResort.id);
-            // The rooms data is often nested in the by-event endpoint
-            const initialRooms = firstResort.rooms ? mapBackendRooms(firstResort.rooms) : [];
+            const initialRooms = firstResort.rooms ? mapBackendRooms(firstResort.rooms) : await loadRoomsForResort(firstResort.id, authHeaders) || [];
             setRooms(initialRooms);
         }
 
@@ -1069,15 +1237,15 @@ const RoomAllocationPage = () => {
     fetchInitialData();
   }, [selectedEvent, session]);
 
-  // Effect to recalculate unallocated guests when rooms or the total guest list changes
   useEffect(() => {
     const occupantIds = new Set<string>();
     rooms.forEach(r => r.currentOccupants.forEach(o => occupantIds.add(o.id)));
-    const unallocated = allEventGuests.filter(g => !occupantIds.has(g.id) && g.accommodationStatus !== 'Arranged');
+   
+    const unallocated = allEventGuests.filter(g => g.accommodationStatus !== 'Arranged' && !occupantIds.has(g.id));
     setUnallocatedGuests(unallocated);
   }, [rooms, allEventGuests]);
 
-  // Effect for client-side filtering (unchanged logic)
+
   useEffect(() => {
     let filtered = unallocatedGuests.filter(g =>
       g.name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -1091,7 +1259,7 @@ const RoomAllocationPage = () => {
     setFilteredGuests(filtered);
   }, [searchQuery, rsvpFilter, sideFilter, unallocatedGuests]);
 
-  // --- API HELPER FUNCTIONS (Now with Auth) ---
+  // --- API HELPER FUNCTIONS ---
   const getAuthHeaders = (isFormData = false) => {
     if (!session?.accessToken) return null;
     const headers: HeadersInit = {
@@ -1103,59 +1271,74 @@ const RoomAllocationPage = () => {
     return headers;
   };
 
-  async function loadRoomsForResort(resortId: string) {
-    const headers = getAuthHeaders();
-    if (!headers) return;
+  async function loadRoomsForResort(resortId: string, headers?: HeadersInit) {
+    const authHeaders = headers || getAuthHeaders();
+    // Add a guard to ensure you have the eventId
+    if (!authHeaders || !selectedEvent?.id) return; 
+    console.log("Helllooo here",selectedEvent.id);
     try {
-        const res = await fetch(`${API_BASE}/api/room/by-resort/${resortId}`, { headers });
-        const data = await res.json();
-        setRooms(mapBackendRooms(Array.isArray(data) ? data : []));
+      const res = await fetch(
+        // Add the eventId to the URL as a query parameter
+        `${API_BASE}/api/room/by-resort/${resortId}?eventId=${selectedEvent.id}`, 
+        { headers: authHeaders }
+      );
+      if(!res.ok) throw new Error("Failed to fetch rooms");
+      const data = await res.json();
+      const mappedRooms = mapBackendRooms(Array.isArray(data) ? data : []);
+      setRooms(mappedRooms);
+      return mappedRooms;
     } catch (e) {
-        console.error("Failed to load rooms for resort:", e);
+      console.error("Failed to load rooms for resort:", e);
+      setRooms([]);
+      return [];
     }
   }
 
   async function allocateGuestToRoom(roomId: string, guestId: string) {
     const headers = getAuthHeaders();
     if (!headers) throw new Error("Not authenticated");
-    await fetch(`${API_BASE}/api/room/allocate`, {
+    const response = await fetch(`${API_BASE}/api/room/allocate`, {
       method: "POST",
       headers,
       body: JSON.stringify({ roomId, guestId })
     });
+    if (!response.ok) throw new Error("Failed to allocate guest");
   }
 
   async function removeGuestFromRoom(roomId: string, guestId: string) {
     const headers = getAuthHeaders();
     if (!headers) throw new Error("Not authenticated");
-    await fetch(`${API_BASE}/api/room/remove`, {
+    const response = await fetch(`${API_BASE}/api/room/remove`, {
       method: "POST",
       headers,
       body: JSON.stringify({ roomId, guestId })
     });
+     if (!response.ok) throw new Error("Failed to remove guest");
   }
 
   async function addGuestsToRoom(roomId: string, guestIds: string[]) {
     const headers = getAuthHeaders();
     if (!headers) throw new Error("Not authenticated");
-    await fetch(`${API_BASE}/api/room/add-guests`, {
+    const response = await fetch(`${API_BASE}/api/room/add-guests`, {
       method: "POST",
       headers,
       body: JSON.stringify({ roomId, guestIds })
     });
+    if (!response.ok) throw new Error("Failed to add guests");
   }
-  
+ 
   async function setKeysProvider(roomId: string, keysProvidedTo?: string, unlistedGuest?: any) {
     const headers = getAuthHeaders();
     if (!headers) throw new Error("Not authenticated");
-    await fetch(`${API_BASE}/api/room/keys-provider`, {
+    const response = await fetch(`${API_BASE}/api/room/keys-provider`, {
       method: "POST",
       headers,
       body: JSON.stringify({ roomId, keysProvidedTo, unlistedGuest })
     });
+    if (!response.ok) throw new Error("Failed to set keys provider");
   }
 
-  // --- HANDLERS (Unchanged logic, but API calls are now authenticated) ---
+  // --- HANDLERS ---
   const handleRoomClick = (room: Room) => setSelectedRoom(room);
 
   const closeRoomModal = () => {
@@ -1189,7 +1372,7 @@ const RoomAllocationPage = () => {
     setDraggedGuest(guest);
     e.dataTransfer.setData("guestId", guest.id);
     e.dataTransfer.effectAllowed = "move";
-    
+   
     const dragImage = document.createElement('div');
     dragImage.innerHTML = `
       <div style="background: white; border: 2px solid #3b82f6; border-radius: 12px; padding: 12px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); display: flex; align-items: center; gap: 12px; min-width: 200px;">
@@ -1213,14 +1396,14 @@ const RoomAllocationPage = () => {
   };
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => e.preventDefault();
-  
+ 
   const handleDragEnter = (e: React.DragEvent<HTMLDivElement>, roomId: string) => {
     e.preventDefault();
     setDragOverRoom(roomId);
   };
-  
+ 
   const handleDragLeave = () => setDragOverRoom(null);
-  
+ 
   const handleDrop = async (e: React.DragEvent<HTMLDivElement>, roomId: string) => {
     e.preventDefault();
     setDragOverRoom(null);
@@ -1238,7 +1421,7 @@ const RoomAllocationPage = () => {
       alert("Failed to allocate guest. Reverting.");
     }
   };
-  
+ 
   const removeOccupant = async (index: number) => {
     if (!selectedRoom) return;
     const occupant = selectedRoom.currentOccupants[index];
@@ -1298,30 +1481,58 @@ const RoomAllocationPage = () => {
 
   const handleSaveUnlistedGuest = async () => {
     if (!unlistedGuestInfo.name.trim() || !selectedRoom) return;
+    const formData = new FormData();
+    formData.append('roomId', selectedRoom.id);
+    formData.append('name', unlistedGuestInfo.name);
+    formData.append('contact', unlistedGuestInfo.contact);
+    formData.append('externalId', unlistedGuestInfo.id);
+    formData.append('idVerified', String(unlistedGuestInfo.idVerified));
+    if (unlistedGuestInfo.idDocument) {
+      formData.append('idDocument', unlistedGuestInfo.idDocument);
+    }
+   
     const rollback = optimisticSetKeysProvider(selectedRoom.id, unlistedGuestInfo.name);
+
     try {
-      await setKeysProvider(selectedRoom.id, undefined, {
-        name: unlistedGuestInfo.name,
-        contact: unlistedGuestInfo.contact,
-        externalId: unlistedGuestInfo.id,
-        idVerified: Boolean(unlistedGuestInfo.idVerified),
-        idDocumentUrl: undefined,
+      const headers = getAuthHeaders(true); 
+      if (!headers) throw new Error("Not authenticated");
+
+      const response = await fetch(`${API_BASE}/api/room/keys-provider`, {
+        method: "POST",
+        headers,
+        body: formData, 
       });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Failed to save unlisted guest: ${errText}`);
+      }
+      
+      // ✅ SOLUTION 2: Re-fetch rooms and update the currently selected room
+      const updatedRooms = await loadRoomsForResort(selectedResortId);
+      if (updatedRooms) {
+          const newlyUpdatedRoom = updatedRooms.find(r => r.id === selectedRoom.id);
+          if (newlyUpdatedRoom) {
+              setSelectedRoom(newlyUpdatedRoom);
+          }
+      }
+
     } catch (e) {
       console.error(e);
       rollback();
       alert("Failed to save unlisted guest. Reverting.");
       return;
     }
+   
     setShowUnlistedGuestModal(false);
     setUnlistedGuestInfo({ name: "", contact: "", id: "", idVerified: false, idDocument: null });
   };
-  
+ 
   const handleCancelUnlistedGuest = () => {
     setShowUnlistedGuestModal(false);
     setUnlistedGuestInfo({ name: '', contact: '', id: '', idVerified: false, idDocument: null });
   };
-  
+ 
   const handleVerifyId = (occupant: Guest) => {
     setVerifyingGuest(occupant);
     if (fileInputRef.current) {
@@ -1329,53 +1540,69 @@ const RoomAllocationPage = () => {
       fileInputRef.current.click();
     }
   };
-
+ 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    
     const file = e.target.files?.[0];
-    if (!file || !verifyingGuest) {
-        setVerifyingGuest(null);
-        return;
-    }
-    console.log("I m here",file);
-    const formData = new FormData();
-    formData.append('idDocument', file);
-
-    const prevSelected = selectedRoom;
-    const prevRooms = rooms;
-    if (selectedRoom) {
-      const updatedOccupants = selectedRoom.currentOccupants.map(occ => (
-        occ.id === verifyingGuest.id ? { ...occ, isVerified: true } : occ
-      ));
-      const updatedRoom = { ...selectedRoom, currentOccupants: updatedOccupants };
-      setSelectedRoom(updatedRoom);
-      setRooms(prev => prev.map(r => r.id === updatedRoom.id ? updatedRoom : r));
+    if (!file) {
+      if (e.target) e.target.value = '';
+      return;
     }
 
-    const headers = getAuthHeaders(true); // Get headers for FormData
-    if (!headers) {
-        alert('Authentication error.');
-        return;
+    if (showUnlistedGuestModal) {
+      setUnlistedGuestInfo(prev => ({
+        ...prev,
+        idDocument: file,
+        idVerified: true,
+      }));
+      if (e.target) e.target.value = '';
+      return;
     }
 
-    try {
-        await fetch(`${API_BASE}/api/eventguest/verify/${verifyingGuest.id}`, {
-            method: 'POST',
-            headers,
-            body: formData,
-        });
-    } catch (err) {
-        console.error(err);
-        setSelectedRoom(prevSelected);
-        setRooms(prevRooms);
-        alert('Failed to verify ID. Reverting.');
-    } finally {
-        setVerifyingGuest(null);
-        if (e.target) e.target.value = '';
+    if (verifyingGuest) {
+        const formData = new FormData();
+        formData.append('idDocument', file);
+
+        const prevSelected = selectedRoom;
+        const prevRooms = rooms;
+        if (selectedRoom) {
+            const updatedOccupants = selectedRoom.currentOccupants.map(occ =>
+                occ.id === verifyingGuest.id ? { ...occ, isVerified: true } : occ
+            );
+            const updatedRoom = { ...selectedRoom, currentOccupants: updatedOccupants };
+            setSelectedRoom(updatedRoom);
+            setRooms(prev => prev.map(r => r.id === updatedRoom.id ? updatedRoom : r));
+        }
+
+        const headers = getAuthHeaders(true);
+        if (!headers) {
+            alert('Authentication error.');
+            setSelectedRoom(prevSelected);
+            setRooms(prevRooms);
+            return;
+        }
+
+        try {
+            const response = await fetch(`${API_BASE}/api/eventguest/verify/${verifyingGuest.id}`, {
+                method: 'POST',
+                headers,
+                body: formData,
+            });
+            if (!response.ok) {
+              throw new Error("Server failed to verify ID.");
+            }
+        } catch (err) {
+            console.error(err);
+            setSelectedRoom(prevSelected);
+            setRooms(prevRooms);
+            alert('Failed to verify ID. Reverting.');
+        } finally {
+            setVerifyingGuest(null);
+            if (e.target) e.target.value = '';
+        }
     }
   };
 
-  // --- UTILS & HELPERS (Unchanged logic) ---
+  // --- UTILS & HELPERS ---
   const availableGuestsForSelection = unallocatedGuests.filter(
     ug => !guestsToAdd.some(sg => sg.id === ug.id)
   );
@@ -1384,33 +1611,44 @@ const RoomAllocationPage = () => {
   );
 
   function mapBackendRooms(backendRooms: any[]): Room[] {
-    return backendRooms.map((r: any) => ({
-      id: r.id,
-      roomNo: r.roomNo,
-      image: r.image,
-      capacity: r.capacity,
-      occupancy: r.occupancy,
-      available: r.available,
-      type: r.type,
-      specialRequirements: r.specialRequirements,
-      keysProvidedTo: r.keysProvidedTo ?? undefined,
-      isVerified: Boolean(r.isVerified),
-      currentOccupants: (r.currentOccupants || []).map((g: any) => ({
-        id: g.id,
-        name: `${g.first_name} ${g.last_name}`.trim(),
-        role: g.guest_category || "Guest",
-        avatar: "https://api.dicebear.com/7.x/initials/svg?seed=" + encodeURIComponent(`${g.first_name} ${g.last_name}`.trim()),
-        rsvp: g.rsvpStatus || "Pending",
-        side: g.side || "",
-        isVerified: Boolean(g.isVerified),
-      })),
-    }));
+    return backendRooms.map((r: any) => {
+      // First, get the correct, event-specific occupancy
+      const eventSpecificOccupancy = r.currentOccupants?.length || 0;
+  
+      return {
+        id: r.id,
+        roomNo: r.roomNo,
+        image: r.image,
+        capacity: r.capacity,
+        
+        // ✅ FIX 1: Use the calculated occupancy
+        occupancy: eventSpecificOccupancy,
+        
+        // ✅ FIX 2: Calculate availability based on the event-specific occupancy
+        available: eventSpecificOccupancy < r.capacity,
+  
+        type: r.type,
+        specialRequirements: r.specialRequirements,
+        keysProvidedTo: r.keysProvidedTo ?? undefined,
+        unlistedKeyHolder: r.unlistedKeyHolder ?? undefined,
+        isVerified: Boolean(r.isVerified),
+        currentOccupants: (r.currentOccupants || []).map((g: any) => ({
+          id: g.id,
+          name: `${g.first_name} ${g.last_name}`.trim(),
+          role: g.guest_category || "Guest",
+          avatar: "https://api.dicebear.com/7.x/initials/svg?seed=" + encodeURIComponent(`${g.first_name} ${g.last_name}`.trim()),
+          rsvp: g.rsvpStatus || "Pending",
+          side: g.side || "",
+          isVerified: Boolean(g.isVerified),
+        })),
+      };
+    });
   }
 
   function optimisticAddGuests(roomId: string, guests: Guest[]) {
     const prevRooms = rooms;
     const prevSelected = selectedRoom;
-    const prevUnallocated = unallocatedGuests;
+    const prevAllEventGuests = allEventGuests;
 
     const updatedRooms = rooms.map(r => {
       if (r.id !== roomId) return r;
@@ -1423,23 +1661,30 @@ const RoomAllocationPage = () => {
       };
     });
     setRooms(updatedRooms);
+
     if (selectedRoom && selectedRoom.id === roomId) {
       const sr = updatedRooms.find(r => r.id === roomId) || selectedRoom;
       setSelectedRoom(sr);
     }
-    setUnallocatedGuests(unallocatedGuests.filter(g => !guests.some(x => x.id === g.id)));
+   
+    const guestIdsToAdd = new Set(guests.map(g => g.id));
+    setAllEventGuests(prev => prev.map(guest => 
+      guestIdsToAdd.has(guest.id) 
+        ? { ...guest, accommodationStatus: 'Arranged' } 
+        : guest
+    ));
 
     return () => {
       setRooms(prevRooms);
       setSelectedRoom(prevSelected);
-      setUnallocatedGuests(prevUnallocated);
+      setAllEventGuests(prevAllEventGuests);
     };
   }
 
   function optimisticRemoveGuest(roomId: string, guest: Guest) {
     const prevRooms = rooms;
     const prevSelected = selectedRoom;
-    const prevUnallocated = unallocatedGuests;
+    const prevAllEventGuests = allEventGuests;
 
     const updatedRooms = rooms.map(r => {
       if (r.id !== roomId) return r;
@@ -1456,12 +1701,17 @@ const RoomAllocationPage = () => {
       const sr = updatedRooms.find(r => r.id === roomId) || selectedRoom;
       setSelectedRoom(sr);
     }
-    setUnallocatedGuests([guest, ...unallocatedGuests]);
+   
+    setAllEventGuests(prev => prev.map(g => 
+      g.id === guest.id 
+        ? { ...guest, accommodationStatus: 'Not Arranged' } 
+        : g
+    ));
 
     return () => {
       setRooms(prevRooms);
       setSelectedRoom(prevSelected);
-      setUnallocatedGuests(prevUnallocated);
+      setAllEventGuests(prevAllEventGuests);
     };
   }
 
@@ -1503,8 +1753,6 @@ const RoomAllocationPage = () => {
 
   return (
     <div className="min-h-screen bg-gray-50" style={{ marginLeft: !isMobile ? "var(--drawer-width, 240px)" : "0" }}>
-      {/* The entire JSX from your original component remains here, unchanged. */}
-      {/* It will now use the authenticated and dynamically fetched data. */}
       <div className={`${isMobile ? 'p-4' : 'p-6'} flex ${isMobile ? 'flex-col' : 'flex-row'} h-screen`}>
         {/* Main Content */}
         <div className={`${isMobile ? 'flex-1' : 'flex-1 pr-6'} flex flex-col`}>
@@ -1644,7 +1892,7 @@ const RoomAllocationPage = () => {
         </div>
       </div>
 
-      {/* --- MODALS (Unchanged) --- */}
+      {/* --- MODALS --- */}
       {isMobile && showMobileGuestModal && selectedGuestForMobile && (
         <div className="fixed inset-0 bg-black/50 flex items-end justify-center z-50">
           <div className="bg-white rounded-t-xl w-full max-h-[80vh] flex flex-col">
@@ -1697,12 +1945,15 @@ const RoomAllocationPage = () => {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl">
             <input type="file" ref={fileInputRef} onChange={handleFileSelect} className="hidden" accept="image/*" />
+           
             <div className="flex-shrink-0 flex items-center justify-between p-6 border-b border-gray-200">
-              <h2 className="text-xl font-semibold text-gray-900">Room {selectedRoom.id}</h2>
+              <h2 className="text-xl font-semibold text-gray-900">Room {selectedRoom.roomNo}</h2>
               <button onClick={closeRoomModal} className="p-2 hover:bg-gray-100 rounded-full"><X className="w-5 h-5 text-gray-500" /></button>
             </div>
+
             <div className="flex-1 overflow-y-auto p-6">
               <div className="flex flex-col md:flex-row md:gap-6">
+               
                 <div className="w-full md:w-1/2">
                   <div className="aspect-[4/3] bg-gray-100 rounded-lg overflow-hidden mb-4">
                       <img src={selectedRoom.image} alt={`Room ${selectedRoom.id}`} className="w-full h-full object-cover" />
@@ -1714,40 +1965,94 @@ const RoomAllocationPage = () => {
                           <div className="flex justify-between items-center"><span className="text-sm text-gray-600">Capacity:</span><span className="text-sm font-semibold text-gray-900">{selectedRoom.capacity}</span></div>
                           <div className="flex justify-between items-center"><span className="text-sm text-gray-600">Occupancy:</span><span className="text-sm font-semibold text-gray-900">{selectedRoom.currentOccupants.length}/{selectedRoom.capacity}</span></div>
                           <div className="flex justify-between items-center"><span className="text-sm text-gray-600">Special Requirements:</span><span className="text-sm font-semibold text-gray-900">{selectedRoom.specialRequirements}</span></div>
-                          <div className="flex justify-between items-center"><span className="text-sm text-gray-600">Keys To:</span><span className="text-sm font-semibold text-gray-900 truncate" title={typeof selectedRoom.keysProvidedTo === 'object' ? selectedRoom.keysProvidedTo.name : selectedRoom.keysProvidedTo}>{selectedRoom.keysProvidedTo ? (typeof selectedRoom.keysProvidedTo === 'string' ? selectedRoom.keysProvidedTo : `${selectedRoom.keysProvidedTo.name} (Unlisted)`) : 'None'}</span></div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-sm text-gray-600">Keys To:</span>
+                            <span className="text-sm font-semibold text-gray-900 truncate" title={selectedRoom.keysProvidedTo}>
+                                {selectedRoom.keysProvidedTo || 'None'}
+                                {selectedRoom.unlistedKeyHolder && selectedRoom.keysProvidedTo === selectedRoom.unlistedKeyHolder.name && <span className="text-gray-500 font-normal ml-1">(Unlisted)</span>}
+                            </span>
+                          </div>
                       </div>
                   </div>
+
+                  {/* ✅ SOLUTION 1: Unlisted Key Holder Info Block with refined logic */}
+                  {selectedRoom.unlistedKeyHolder && selectedRoom.keysProvidedTo === selectedRoom.unlistedKeyHolder.name && (
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mt-4">
+                        <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">
+                            <UserPlus className="w-5 h-5 text-blue-600" />
+                            Unlisted Key Holder Info
+                        </h3>
+                        <div className="space-y-3">
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm text-gray-600">Name:</span>
+                                <span className="text-sm font-semibold text-gray-900">{selectedRoom.unlistedKeyHolder.name}</span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm text-gray-600">Contact:</span>
+                                <span className="text-sm font-semibold text-gray-900">{selectedRoom.unlistedKeyHolder.contact || 'N/A'}</span>
+                            </div>
+                            <div className="flex justify-between items-center">
+                                <span className="text-sm text-gray-600">Verification:</span>
+                                {selectedRoom.unlistedKeyHolder.idVerified ? (
+                                    <span className="flex items-center gap-1 text-xs font-bold text-green-700 bg-green-100 px-2 py-1 rounded-full">
+                                        <CheckCircle className="w-4 h-4" /> Verified
+                                    </span>
+                                ) : (
+                                    <span className="text-xs font-bold text-amber-700 bg-amber-100 px-2 py-1 rounded-full">
+                                        Not Verified
+                                    </span>
+                                )}
+                            </div>
+                            {selectedRoom.unlistedKeyHolder.idDocumentUrl && (
+                                <div className="flex justify-between items-center">
+                                    <span className="text-sm text-gray-600">ID Document:</span>
+                                    <a 
+                                      href={`${API_BASE}${selectedRoom.unlistedKeyHolder.idDocumentUrl}`} 
+                                      target="_blank" 
+                                      rel="noopener noreferrer"
+                                      className="text-sm font-semibold text-blue-600 hover:underline"
+                                    >
+                                      View Document
+                                    </a>
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                  )}
+
                 </div>
+
                 <div className="w-full mt-6 md:mt-0 md:w-1/2">
                   <div className="bg-gray-50 rounded-lg p-4 mb-4">
-                    <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2"><Users className="w-5 h-5 text-gray-600" />Current Occupants ({selectedRoom.currentOccupants.length})</h3>
-                    {selectedRoom.currentOccupants.length > 0 ? (
-                        <div className="space-y-3">
-                            {selectedRoom.currentOccupants.map((occupant, index) => (
-                                <div key={occupant.id} className="flex items-center justify-between p-3 bg-white rounded-lg border">
-                                    <div className="flex items-center space-x-3">
-                                        <img src={occupant.avatar} alt={occupant.name} className="w-10 h-10 rounded-full" />
-                                        <div>
-                                            <p className="text-sm font-semibold text-gray-900">{occupant.name}</p>
-                                            <p className="text-xs text-gray-500">{occupant.role}</p>
-                                        </div>
-                                    </div>
-                                    <div className="flex items-center gap-2">
-                                        {occupant.isVerified ? (
-                                            <div className="text-right">
-                                                <span className="flex items-center justify-end gap-1 text-sm text-green-600 font-semibold"><CheckCircle className="h-5 w-5" />Verified</span>
-                                                {occupant.idDocument && <p className="text-xs text-gray-500 mt-0.5 truncate" title={occupant.idDocument.name}>{occupant.idDocument.name}</p>}
-                                            </div>
-                                        ) : (
-                                            <button onClick={() => handleVerifyId(occupant)} className="px-3 py-1 text-xs font-medium text-blue-600 bg-blue-50 rounded-md hover:bg-blue-100">Verify ID</button>
-                                        )}
-                                        <button onClick={() => removeOccupant(index)} className="px-3 py-1 text-xs font-medium text-red-600 bg-red-50 rounded-md hover:bg-red-100">Remove</button>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    ) : (<div className="text-center py-6 text-gray-500"><Users className="w-10 h-10 text-gray-300 mx-auto mb-2" /><p className="text-sm">No occupants assigned.</p></div>)}
+                      <h3 className="font-semibold text-gray-900 mb-4 flex items-center gap-2"><Users className="w-5 h-5 text-gray-600" />Current Occupants ({selectedRoom.currentOccupants.length})</h3>
+                      {selectedRoom.currentOccupants.length > 0 ? (
+                          <div className="space-y-3">
+                              {selectedRoom.currentOccupants.map((occupant, index) => (
+                                  <div key={occupant.id} className="flex items-center justify-between p-3 bg-white rounded-lg border">
+                                      <div className="flex items-center space-x-3">
+                                          <img src={occupant.avatar} alt={occupant.name} className="w-10 h-10 rounded-full" />
+                                          <div>
+                                              <p className="text-sm font-semibold text-gray-900">{occupant.name}</p>
+                                              <p className="text-xs text-gray-500">{occupant.role}</p>
+                                          </div>
+                                      </div>
+                                      <div className="flex items-center gap-2">
+                                          {occupant.isVerified ? (
+                                              <div className="text-right">
+                                                  <span className="flex items-center justify-end gap-1 text-sm text-green-600 font-semibold"><CheckCircle className="h-5 w-5" />Verified</span>
+                                                  {occupant.idDocument && <p className="text-xs text-gray-500 mt-0.5 truncate" title={occupant.idDocument.name}>{occupant.idDocument.name}</p>}
+                                              </div>
+                                          ) : (
+                                              <button onClick={() => handleVerifyId(occupant)} className="px-3 py-1 text-xs font-medium text-blue-600 bg-blue-50 rounded-md hover:bg-blue-100">Verify ID</button>
+                                          )}
+                                          <button onClick={() => removeOccupant(index)} className="px-3 py-1 text-xs font-medium text-red-600 bg-red-50 rounded-md hover:bg-red-100">Remove</button>
+                                      </div>
+                                  </div>
+                              ))}
+                          </div>
+                      ) : (<div className="text-center py-6 text-gray-500"><Users className="w-10 h-10 text-gray-300 mx-auto mb-2" /><p className="text-sm">No occupants assigned.</p></div>)}
                   </div>
+                 
                   <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-5 border border-blue-200">
                       <h3 className="font-semibold text-gray-900 text-lg mb-4 flex items-center gap-2"><Plus className="w-5 h-5 text-blue-600" />Add Guest(s)</h3>
                       {availableGuestsForSelection.length > 0 || guestsToAdd.length > 0 ? (
@@ -1788,20 +2093,30 @@ const RoomAllocationPage = () => {
                           </div>
                       ) : (<div className="text-center py-4 text-sm font-semibold text-green-700">All guests are allocated! 🎉</div>)}
                   </div>
+
                   <div className="bg-gray-50 rounded-lg p-4 mt-4">
                       <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">🔑 Key Management</h3>
                       <div className="flex flex-col gap-2">
                           <label htmlFor="key-provider" className="text-sm font-medium text-gray-700">Keys Provided To</label>
-                          <select id="key-provider" value={selectedRoom.keysProvidedTo ? (typeof selectedRoom.keysProvidedTo === 'string' ? selectedRoom.keysProvidedTo : selectedRoom.keysProvidedTo.name) : ""} onChange={handleKeyProviderChange} className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 bg-white text-sm" disabled={selectedRoom.currentOccupants.length === 0}>
+                          <select 
+                            id="key-provider" 
+                            value={selectedRoom.keysProvidedTo || ""} 
+                            onChange={handleKeyProviderChange} 
+                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 bg-white text-sm"
+                          >
                               <option value="">Select a person...</option>
-                              {selectedRoom.currentOccupants.map((occupant) => (<option key={occupant.id} value={occupant.name}>{occupant.name} (Occupant)</option>))}
+                              {selectedRoom.currentOccupants.length > 0 && selectedRoom.currentOccupants.map((occupant) => (
+                                <option key={occupant.id} value={occupant.name}>{occupant.name} (Occupant)</option>
+                              ))}
                               <option value="Unlisted Guest">Unlisted Guest...</option>
                           </select>
                       </div>
                   </div>
                 </div>
+
               </div>
             </div>
+           
             <div className="flex-shrink-0 flex justify-end gap-3 p-6 border-t border-gray-200 bg-gray-50 rounded-b-xl">
               <button onClick={closeRoomModal} className="px-4 py-2 text-sm font-semibold text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">Close</button>
             </div>
@@ -1811,7 +2126,6 @@ const RoomAllocationPage = () => {
 
       {showUnlistedGuestModal && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[60] p-4">
-          <input type="file" ref={fileInputRef} onChange={handleFileSelect} className="hidden" accept="image/*" />
           <div className="bg-white rounded-xl max-w-md w-full shadow-2xl">
             <div className="p-6">
               <h3 className="text-lg font-semibold text-gray-900">Unlisted Guest Information</h3>

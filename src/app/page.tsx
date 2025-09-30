@@ -2,8 +2,7 @@
 import React from 'react';
 import { useRouter } from 'next/navigation';
 
-// import { getHeroImageUrl } from '../lib/config'
-import { Check, Calendar, Users, MessageSquare, Mail, Home, Search, Heart, User } from 'lucide-react';
+import { Check, Calendar, Users, MessageSquare, Mail } from 'lucide-react';
 
 const Page = () => {
   const router = useRouter();
@@ -21,7 +20,7 @@ const Page = () => {
               <span className="text-2xl font-bold text-gray-900">WedWorks</span>
             </div>
             <div className="flex items-center space-x-4">
-              <button 
+              <button
                 onClick={handleSignIn}
                 className="bg-p hover:bg-pink-700 text-white px-6 py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md transform hover:-translate-y-0.5"
                 style={{ backgroundColor: '#ec4899' }}
@@ -53,8 +52,9 @@ const Page = () => {
         Plan Your Perfect Wedding
         </h1>
         <p className="text-xl text-white mb-8 max-w-3xl mx-auto">
+          {/* FIX 2: Replaced the unescaped apostrophe to fix the build error. */}
           Your all-in-one platform for seamless wedding planning. From guest lists to venue management,
-          we've got your special day covered.
+          we&apos;ve got your special day covered.
         </p>
         <button
           className="bg-custom-pink hover:bg-pink-700 text-white px-8 py-4 rounded-lg text-lg font-semibold transition-colors duration-200"
@@ -137,7 +137,7 @@ const Page = () => {
                 <span className="text-4xl font-bold text-gray-900">Free</span>
                 <span className="text-gray-600"> /event</span>
               </div>
-              <button 
+              <button
                 className="w-full bg-gray-200 hover:bg-gray-300 text-gray-900 py-3 px-4 rounded-lg font-medium mb-6 transition-colors"
                 style={{ backgroundColor: '#e5e7eb' }}
               >
@@ -158,7 +158,7 @@ const Page = () => {
                 <span className="text-4xl font-bold text-gray-900">$99</span>
                 <span className="text-gray-600"> /event</span>
               </div>
-              <button 
+              <button
                 className="w-full bg-gray-200 hover:bg-gray-300 text-gray-900 py-3 px-4 rounded-lg font-medium mb-6 transition-colors"
                 style={{ backgroundColor: '#e5e7eb' }}
               >
@@ -183,7 +183,7 @@ const Page = () => {
                 <span className="text-4xl font-bold text-gray-900">$299</span>
                 <span className="text-gray-600"> /event</span>
               </div>
-              <button 
+              <button
                 className="w-full bg-gray-200 hover:bg-gray-300 text-gray-900 py-3 px-4 rounded-lg font-medium mb-6 transition-colors"
                 style={{ backgroundColor: '#e5e7eb' }}
               >
@@ -209,8 +209,8 @@ const Page = () => {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <h1 className="text-4xl font-bold text-gray-900 text-center mb-8">About Us</h1>
           <p className="text-lg text-gray-700 text-center leading-relaxed">
-            We are a team of passionate wedding planners and technology experts dedicated to making 
-            your special day unforgettable. Our platform is designed to simplify the planning process, 
+            We are a team of passionate wedding planners and technology experts dedicated to making
+            your special day unforgettable. Our platform is designed to simplify the planning process,
             allowing you to focus on what truly matters - celebrating your love with family and friends.
           </p>
         </div>
@@ -245,4 +245,3 @@ const Page = () => {
 };
 
 export default Page;
-

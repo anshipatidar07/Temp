@@ -3,19 +3,10 @@ import React, { useState } from 'react';
 import ExcelJS from "exceljs";
 import { 
   ChevronLeft, 
-  ChevronRight, 
   Upload, 
   CheckCircle, 
   AlertCircle, 
-  FileText,
-  Download,
   Users,
-  Mail,
-  Phone,
-  Calendar,
-  X,
-  Search,
-  Filter
 } from 'lucide-react';
 
 import UploadStep from './UploadStep';
@@ -52,7 +43,7 @@ import { RootState } from '../lib/store'; // Import RootState
 
 const EventGuestUpload: React.FC = () => {
   const [currentStep, setCurrentStep] = useState(0);
-  const [data, setData] = useState<GuestData[] | null>(null);
+  const [data, setData] = useState<Partial<GuestData>[] | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [validationErrors, setValidationErrors] = useState<ValidationError[]>([]);
   const [uploadSuccess, setUploadSuccess] = useState<boolean>(false);
@@ -70,45 +61,62 @@ const EventGuestUpload: React.FC = () => {
   ];
 
   // Enhanced validation function
-  const validateData = (sheetData: any[]): ValidationError[] => {
+  const validateData = (sheetData: Partial<GuestData>[]): ValidationError[] => {
     const errors: ValidationError[] = [];
 
     // Required fields that cause errors if missing
-    const requiredFields = [
-      { key: 'familyHeadName', label: 'Family Head Name' },
-      { key: 'firstName', label: 'First Name' },
-      { key: 'lastName', label: 'Last Name' },
-      { key: 'gender', label: 'Gender' },
-      { key: 'side', label: 'Side' },
-      { key: 'phoneNumber', label: 'Phone Number' },
-      { key: 'whatsappNumber', label: 'WhatsApp Number' },
-      { key: 'isFamilyHead', label: 'Is Family Head' },
-      { key: 'guestCategory', label: 'Guest Category' }
-    ];
+    const requiredFields: { key: keyof GuestData; label: string }[] = [
+  { key: 'familyHeadName', label: 'Family Head Name' },
+  { key: 'firstName', label: 'First Name' },
+  { key: 'lastName', label: 'Last Name' },
+  { key: 'gender', label: 'Gender' },
+  { key: 'side', label: 'Side' },
+  { key: 'phoneNumber', label: 'Phone Number' },
+  { key: 'whatsappNumber', label: 'WhatsApp Number' },
+  { key: 'isFamilyHead', label: 'Is Family Head' },
+  { key: 'guestCategory', label: 'Guest Category' }
+];
+
+const warningFields: { key: keyof GuestData; label: string; defaultValue: string }[] = [
+  { key: 'numberOfKids', label: 'Number of Kids', defaultValue: '0' },
+  { key: 'rsvpStatus', label: 'RSVP Status', defaultValue: 'Pending' },
+  { key: 'accommodationStatus', label: 'Accommodation Status', defaultValue: 'Not Required' }
+];
+
 
     // Check for missing required fields
     requiredFields.forEach(field => {
-      const missingCount = sheetData.filter(row => !row[field.key] || row[field.key].toString().trim() === '').length;
-      if (missingCount > 0) {
-        errors.push({
-          type: 'error',
-          title: `Missing ${field.label}`,
-          message: `${missingCount} row(s) have missing ${field.label.toLowerCase()} values`,
-          field: field.key,
-          count: missingCount
-        });
-      }
+  const key = field.key as keyof GuestData;
+  const missingCount = sheetData.filter(row => {
+    const value = row[key];
+    return !value || value.toString().trim() === '';
+  }).length;
+
+  if (missingCount > 0) {
+    errors.push({
+      type: 'error',
+      title: `Missing ${field.label}`,
+      message: `${missingCount} row(s) have missing ${field.label.toLowerCase()} values`,
+      field: field.key,
+      count: missingCount
     });
+  }
+});
+
 
     // Warning fields (will have default values)
-    const warningFields = [
-      { key: 'numberOfKids', label: 'Number of Kids', defaultValue: '0' },
-      { key: 'rsvpStatus', label: 'RSVP Status', defaultValue: 'Pending' },
-      { key: 'accommodationStatus', label: 'Accommodation Status', defaultValue: 'NotRequired' }
-    ];
+    // const warningFields = [
+    //   { key: 'numberOfKids', label: 'Number of Kids', defaultValue: '0' },
+    //   { key: 'rsvpStatus', label: 'RSVP Status', defaultValue: 'Pending' },
+    //   { key: 'accommodationStatus', label: 'Accommodation Status', defaultValue: 'NotRequired' }
+    // ];
 
     warningFields.forEach(field => {
-      const missingCount = sheetData.filter(row => !row[field.key] || row[field.key].toString().trim() === '').length;
+      const missingCount = sheetData.filter(row => {
+        const value = row[field.key];
+        return !value || value.toString().trim() === '';
+      }).length;
+
       if (missingCount > 0) {
         errors.push({
           type: 'warning',
@@ -119,6 +127,7 @@ const EventGuestUpload: React.FC = () => {
         });
       }
     });
+
 
     // Check for duplicates (warning)
     const phoneNumbers = sheetData.map(row => row.phoneNumber).filter(Boolean);
@@ -201,19 +210,27 @@ const handleFileUpload = (file: File) => {
       };
 
       // Convert rows to objects
-      const guests: any[] = [];
+      const guests: Partial<GuestData>[] = [];
+
       worksheet.eachRow((row, rowNumber) => {
         if (rowNumber === 1) return; // Skip header row
 
-        const rowData: any = {};
+        const rowData: Partial<GuestData> = {};
         headers.forEach((header, index) => {
-          rowData[headerKeyMap[header]] = String(
-            row.getCell(index + 1).value || ""
-          ).trim();
-        });
+        const key = headerKeyMap[header] as keyof GuestData;
+        const cellValue = row.getCell(index + 1).value;
+
+        if (key === "numberOfKids") {
+          rowData[key] = Number(cellValue) || 0;  // cast to number
+        } else {
+          rowData[key] = String(cellValue || "").trim() as GuestData[typeof key]; // safe cast
+        }
+      });
+
 
         guests.push(rowData);
       });
+
 
       console.log("Parsed guests:", guests);
       const errors = validateData(guests);
@@ -333,10 +350,10 @@ const handleFileUpload = (file: File) => {
     //   };
     // }
 
-    const getColumnLetter = (colNumber: number): string => {
+    const getColumnLetter = (colNumber: number) => {
   let letter = '';
   while (colNumber > 0) {
-    let remainder = (colNumber - 1) % 26;
+    const remainder = (colNumber - 1) % 26;
     letter = String.fromCharCode(65 + remainder) + letter;
     colNumber = Math.floor((colNumber - 1) / 26);
   }
@@ -426,17 +443,17 @@ for (let i = 2; i <= 1000; i++) {
       };
     });
 
-   sheet.columns.forEach((col) => {
-  if (!col) return; // skip if undefined
+    (sheet.columns.filter((c): c is ExcelJS.Column => c !== undefined)).forEach((col) => {
+      let maxLength = 0;
 
-  let maxLength = 0;
-  col.eachCell?.({ includeEmpty: true }, (cell) => {
-    const value = cell.value ? cell.value.toString() : "";
-    maxLength = Math.max(maxLength, value.length);
-  });
+      col.eachCell({ includeEmpty: true }, (cell) => {
+        const value = cell.value ? cell.value.toString() : "";
+        maxLength = Math.max(maxLength, value.length);
+      });
 
-  col.width = maxLength < 15 ? 15 : maxLength;
-});
+      col.width = maxLength < 15 ? 15 : maxLength;
+    });
+
 
     const buffer = await workbook.xlsx.writeBuffer();
     const blob = new Blob([buffer], {

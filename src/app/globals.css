@@ -42,6 +42,11 @@
   --font-family: 'Inter', sans-serif;
   --primary-text-color: #222222;
   --background-color: #DDDDDD; /* light grey */
+  
+  /*Global Colours*/
+  --custom-pink:#ec4899;
+  --custom-grey:#f3f4f6;
+
 }
 
 html,
@@ -49,7 +54,7 @@ body {
   margin: 0;
   padding: 0;
   font-family: var(--font-family);
-  background-color: var(--background-color);
+  background-color: white;
   color: var(--primary-text-color);
 }
 

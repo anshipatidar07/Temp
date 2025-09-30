@@ -27,11 +27,12 @@
     "material-react-table": "^3.2.1",
     "next": "15.4.5",
     "next-auth": "^4.24.11",
+    "puppeteer": "^24.22.3",
     "react": "19.1.0",
     "react-clock": "^6.0.0",
     "react-dom": "19.1.0",
-    "react-time-picker": "^8.0.2",
     "react-redux": "^9.2.0",
+    "react-time-picker": "^8.0.2",
     "redux-persist": "^6.0.0",
     "sheetjs-style": "^0.15.8",
     "xlsx": "^0.18.5"

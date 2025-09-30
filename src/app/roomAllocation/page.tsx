@@ -2252,7 +2252,7 @@ type unlistedGuestInfo = {
 
 // --- COMPONENT ---
 const RoomAllocationPage = () => {
-  const API_BASE = process.env.NEXT_PUBLIC_API_URL || "";
+  const API_BASE = process.env.NEXT_PUBLIC_API_URL ||  "http://localhost:5000";
 
   // --- AUTH & GLOBAL STATE ---
   const { data: session } = useSession();

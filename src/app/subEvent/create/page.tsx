@@ -6,9 +6,15 @@ import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { format } from "date-fns";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { Snackbar, Alert, CircularProgress } from '@mui/material';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../../lib/store';
+
 
 const NewEventForm: React.FC = () => {
     const router = useRouter();
+    const { data: session } = useSession();
     const [eventName, setEventName] = useState("");
     const [venue, setVenue] = useState("");
     const [date, setDate] = useState<Date | null>(new Date('2024-08-12'));
@@ -16,6 +22,10 @@ const NewEventForm: React.FC = () => {
     const [dressCode, setDressCode] = useState("");
     const [notes, setNotes] = useState("");
     const [isMobile, setIsMobile] = useState(false);
+     const [submitting, setSubmitting] = useState(false);
+    const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({ open: false, message: '', severity: 'success' });
+    const { selectedEvent } = useSelector((state: RootState) => state.event);
+
     
     // Detect if viewport is mobile
     useEffect(() => {
@@ -31,19 +41,69 @@ const NewEventForm: React.FC = () => {
         };
     }, []);
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        const formattedTime = time ? format(time, "hh:mm a") : "";
-        const formattedDate = date ? format(date, "yyyy-MM-dd") : "";
-        console.log({
-            eventName,
-            venue,
-            date: formattedDate,
-            time: formattedTime,
-            dressCode,
-            notes,
-        });
-    };
+    const handleSubmit = async (e: React.FormEvent) => {
+  e.preventDefault();
+  setSubmitting(true);
+
+  const token = session?.accessToken;
+  const eventId = selectedEvent?.id
+
+  if (!token) {
+    setSnackbar({ open: true, message: 'Authentication token not found. Please log in again.', severity: 'error' });
+    setSubmitting(false);
+    return;
+  }
+
+  if (!eventId) {
+    setSnackbar({ open: true, message: 'Event ID not found in session. Cannot create sub-event.', severity: 'error' });
+    setSubmitting(false);
+    return;
+  }
+
+  const formattedTime = time ? format(time, "HH:mm") : "";
+  const formattedDate = date ? format(date, "yyyy-MM-dd") : "";
+
+  const payload = {
+    eventId,
+    name: eventName,
+    venue,
+    date: formattedDate,
+    time: formattedTime,
+    dressCode,
+    notes,
+  };
+
+  try {
+    const response = await fetch('http://localhost:5000/api/subEvent/create', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+    }
+
+    const result = await response.json();
+    setSnackbar({ open: true, message: 'Sub-event created successfully!', severity: 'success' });
+    router.push('/subEvent/schedule');
+  } catch (e: unknown) {
+    let errorMessage = 'An unexpected error occurred.';
+    if (e instanceof Error) {
+      errorMessage = e.message;
+    } else if (typeof e === 'string') {
+      errorMessage = e;
+    }
+    console.error('Error creating sub-event:', e);
+    setSnackbar({ open: true, message: errorMessage, severity: 'error' });
+  } finally {
+    setSubmitting(false);
+  }
+};
 
     return (
         <LocalizationProvider dateAdapter={AdapterDateFns}>

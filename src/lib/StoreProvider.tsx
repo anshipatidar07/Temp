@@ -1,30 +1,4 @@
-// 'use client';
-// import { useRef } from 'react';
-// import { Provider } from 'react-redux';
-// import { makeStore } from './store';
-// import { PersistGate } from 'redux-persist/integration/react';
-
-// interface StoreProviderProps {
-//   children: React.ReactNode;
-//   session: any;
-// }
-
-// export const StoreProvider = ({ children, session }: StoreProviderProps) => {
-//   const storeRef = useRef<ReturnType<typeof makeStore>>();
-
-//   if (!storeRef.current) {
-//     storeRef.current = makeStore();
-//   }
-
-//   return (
-//     <Provider store={storeRef.current.store}>
-//       <PersistGate loading={null} persistor={storeRef.current.persistor}>
-//         {children}
-//       </PersistGate>
-//     </Provider>
-//   );
-// };
-
+ 
 'use client';
 
 import { useRef } from 'react';
@@ -42,7 +16,7 @@ interface StoreProviderProps {
 
 export const StoreProvider = ({ children, session }: StoreProviderProps) => {
   // FIX: The type for the ref should be AppStore, which is the return type of makeStore
-  const storeRef = useRef<AppStore>();
+   const storeRef = useRef<ReturnType<typeof makeStore> | null>(null);
 
   if (!storeRef.current) {
     storeRef.current = makeStore();

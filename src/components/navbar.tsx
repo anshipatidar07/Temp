@@ -411,6 +411,7 @@ const defaultNavItems = [
   { text: 'Rooms', icon: <HotelIcon />, path: '/roomAllocation' },
   { text: 'Transport', icon: <DirectionsCarIcon />, path: '/transport/list' },
   { text: 'Event Selection', icon: <EventIcon />, path: '/event-selection' },
+  { text: 'Create New Event', icon: <EventIcon />, path: '/event/create' },
 ];
 
 interface Props {

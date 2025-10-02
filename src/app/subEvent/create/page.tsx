@@ -6,16 +6,27 @@ import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { format } from "date-fns";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { Snackbar, Alert, CircularProgress } from '@mui/material';
+import { useSelector } from 'react-redux';
+import { RootState } from '../../../lib/store';
+
 
 const NewEventForm: React.FC = () => {
     const router = useRouter();
-    const [eventName, setEventName] = useState("");
-    const [venue, setVenue] = useState("");
-    const [date, setDate] = useState<Date | null>(new Date('2024-08-12'));
-    const [time, setTime] = useState<Date | null>(new Date()); // store as Date
-    const [dressCode, setDressCode] = useState("");
-    const [notes, setNotes] = useState("");
+    const { data: session } = useSession();
+   
+const [date, setDate] = useState<Date | null>(null);
+const [time, setTime] = useState<Date | null>(null);
+const [eventName, setEventName] = useState("");
+const [venue, setVenue] = useState("");
+const [dressCode, setDressCode] = useState("");
+const [notes, setNotes] = useState("");
     const [isMobile, setIsMobile] = useState(false);
+     const [submitting, setSubmitting] = useState(false);
+    const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({ open: false, message: '', severity: 'success' });
+    const { selectedEvent } = useSelector((state: RootState) => state.event);
+
     
     // Detect if viewport is mobile
     useEffect(() => {
@@ -31,19 +42,74 @@ const NewEventForm: React.FC = () => {
         };
     }, []);
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        const formattedTime = time ? format(time, "hh:mm a") : "";
-        const formattedDate = date ? format(date, "yyyy-MM-dd") : "";
-        console.log({
-            eventName,
-            venue,
-            date: formattedDate,
-            time: formattedTime,
-            dressCode,
-            notes,
-        });
-    };
+    const handleSubmit = async (e: React.FormEvent) => {
+        if (!eventName || !date || !time) {
+    setSnackbar({ open: true, message: "Please fill in all required fields.", severity: "error" });
+    setSubmitting(false);
+    return;
+}
+  e.preventDefault();
+  setSubmitting(true);
+
+  const token = session?.accessToken;
+  const eventId = selectedEvent?.id
+
+  if (!token) {
+    setSnackbar({ open: true, message: 'Authentication token not found. Please log in again.', severity: 'error' });
+    setSubmitting(false);
+    return;
+  }
+
+  if (!eventId) {
+    setSnackbar({ open: true, message: 'Event ID not found in session. Cannot create sub-event.', severity: 'error' });
+    setSubmitting(false);
+    return;
+  }
+
+  const formattedTime = time ? format(time, "HH:mm") : "";
+  const formattedDate = date ? format(date, "yyyy-MM-dd") : "";
+
+  const payload = {
+    eventId,
+    name: eventName,
+    venue,
+    date: formattedDate,
+    time: formattedTime,
+    dressCode,
+    notes,
+  };
+
+  try {
+    const response = await fetch('http://localhost:5000/api/subEvent/create', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`,
+      },
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json().catch(() => ({}));
+      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+    }
+
+    const result = await response.json();
+    setSnackbar({ open: true, message: 'Sub-event created successfully!', severity: 'success' });
+    router.push('/subEvent/schedule');
+  } catch (e: unknown) {
+    let errorMessage = 'An unexpected error occurred.';
+    if (e instanceof Error) {
+      errorMessage = e.message;
+    } else if (typeof e === 'string') {
+      errorMessage = e;
+    }
+    console.error('Error creating sub-event:', e);
+    setSnackbar({ open: true, message: errorMessage, severity: 'error' });
+  } finally {
+    setSubmitting(false);
+  }
+};
 
     return (
         <LocalizationProvider dateAdapter={AdapterDateFns}>
@@ -51,7 +117,7 @@ const NewEventForm: React.FC = () => {
                 <div className="w-full max-w-2xl bg-white rounded-xl shadow-md p-4 sm:p-6 relative">
                     {/* Header */}
                     <div className="flex justify-between items-center border-b pb-3 mb-4">
-                        <h2 className="text-xl font-semibold text-gray-800">New Event</h2>
+                        <h2 className="text-xl font-semibold text-gray-800">New Sub-Event</h2>
                         <button 
                             type="button" 
                             onClick={() => router.push('/subEvent/schedule')} 
@@ -67,11 +133,12 @@ const NewEventForm: React.FC = () => {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div>
                                 <label className="text-sm font-medium text-black">
-                                    Event Name
+                                    Sub Event Name
                                 </label>
                                 <input
                                     type="text"
-                                    placeholder="Reception"
+                                     placeholder="Sub Event Name"
+                                      required
                                     value={eventName}
                                     onChange={(e) => setEventName(e.target.value)}
                                     className="w-full px-3 py-2 mt-1 rounded-md bg-gray-100 text-[#4B5563]
@@ -83,7 +150,7 @@ const NewEventForm: React.FC = () => {
                                 <label className="text-sm font-medium text-black">Venue</label>
                                 <input
                                     type="text"
-                                    placeholder="The Grand Ballroom"
+                                    placeholder="Venue"
                                     value={venue}
                                     onChange={(e) => setVenue(e.target.value)}
                                     className="w-full px-3 py-2 mt-1 rounded-md bg-gray-100 text-[#4B5563]
@@ -101,6 +168,7 @@ const NewEventForm: React.FC = () => {
                                 <div className="relative mt-1 w-full">
                                     <DatePicker
                                         value={date}
+                                      
                                         onChange={(newValue) => setDate(newValue)}
                                         format="MM/dd/yyyy"
                                         sx={{
@@ -174,6 +242,7 @@ const NewEventForm: React.FC = () => {
                                 <label className="text-sm font-medium text-black">Time</label>
                                 <div className="relative mt-1 w-full">
                                     <TimePicker 
+                          
                                         sx={{
                                             width: '100%',
                                             '& .MuiInputBase-root': {
@@ -248,7 +317,7 @@ const NewEventForm: React.FC = () => {
                             <label className="text-sm font-medium text-black">Dress Code</label>
                             <input
                                 type="text"
-                                placeholder="Formal"
+                                 placeholder="Dress Code"
                                 value={dressCode}
                                 onChange={(e) => setDressCode(e.target.value)}
                                 className="w-full px-3 py-2 mt-1 rounded-md bg-gray-100 text-[#4B5563]
@@ -278,7 +347,7 @@ const NewEventForm: React.FC = () => {
                             className="w-full py-3 rounded-md text-white font-medium
               bg-pink-500 hover:bg-pink-600 transition-colors duration-200 text-sm sm:text-base mt-2"
                         >
-                            Create Event
+                            Create Sub Event
                         </button>
                     </form>
                 </div>

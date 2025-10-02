@@ -112,6 +112,7 @@ const ScheduleEvents: React.FC = () => {
                             <div
                                 key={event.id}
                                 className="flex items-center gap-4 p-5 bg-gray-50 rounded-lg hover:bg-gray-100 transition"
+                                onClick={() => router.push(`/subEvent/${event.id}`)}
                             >
                                 <div className="flex items-center justify-center w-12 h-12 rounded-full bg-pink-100">
                                     {getIconForEvent(event.name)}

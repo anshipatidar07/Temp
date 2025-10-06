@@ -487,7 +487,7 @@ interface TransportFormData {
   transport: TransportRequirement; // Only one
 }
 
-const API_BASE_URL = "http://localhost:5000";
+const API_BASE_URL = `${process.env.NEXT_PUBLIC_API_URL}`;
 
 const EditTransport: React.FC = () => {
   const { id } = useParams();

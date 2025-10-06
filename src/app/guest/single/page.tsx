@@ -86,7 +86,7 @@ const CreateSingleGuest: React.FC = () => {
         events: [{ id: selectedEvent.id }],
       };
 
-      const response = await fetch(`http://localhost:5000/api/eventguest/create/${selectedEvent?.id}`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/create/${selectedEvent?.id}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

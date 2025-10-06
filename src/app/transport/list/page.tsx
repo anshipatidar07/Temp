@@ -21,7 +21,7 @@ import { withAuth } from "../../../components/withAuth";
 import { useSession } from "next-auth/react"; // Import useSession
 import { useSelector } from "react-redux";
 
-const API_BASE_URL = "http://localhost:5000";
+const API_BASE_URL = `${process.env.NEXT_PUBLIC_API_URL}`;
 
 interface Member {
   _id: string;

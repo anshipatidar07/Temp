@@ -39,7 +39,7 @@ export const authOptions: NextAuthOptions = {
           // For example:
           console.log("hi");
           const response = await fetch(
-            "http://localhost:5000/api/admin/login",
+            `${process.env.NEXT_PUBLIC_API_URL}/api/admin/login`,
             {
               method: "POST",
               headers: {

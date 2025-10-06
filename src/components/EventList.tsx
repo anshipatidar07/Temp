@@ -317,7 +317,7 @@ const EventList: React.FC = () => {
 
       dispatch(fetchEventsStart());
       try {
-        const response = await fetch(`http://localhost:5000/api/events?adminId=${session.user.adminId}`, {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events?adminId=${session.user.adminId}`, {
           method: 'GET',
           headers: {
             'Content-Type': 'application/json',

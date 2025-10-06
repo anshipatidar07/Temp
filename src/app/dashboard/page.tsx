@@ -249,7 +249,7 @@ const Dashboard: React.FC = () => {
       }
 
       const response = await fetch(
-        `http://localhost:5000/api/eventguest/event/${EventID}`,
+        `${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/event/${EventID}`,
         {
           method: 'GET',
           headers: {

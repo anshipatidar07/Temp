@@ -12,6 +12,9 @@ import {
 import UploadStep from './UploadStep';
 import ValidationStep from './ValidationStep';
 import GuestListStep from './GuestListStep';
+import { useSession } from 'next-auth/react'; // Import useSession
+import { useSelector } from 'react-redux';
+import { RootState } from '../lib/store'; // Import RootState
 
   interface ValidationError {
   type: 'error' | 'warning';
@@ -47,6 +50,9 @@ const EventGuestUpload: React.FC = () => {
   const [fileName, setFileName] = useState<string>('');
   const [currentPage, setCurrentPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
+  const { data: session } = useSession(); // Get session data
+  const selectedEvent = useSelector((state: RootState) => state.event.selectedEvent);
+
 
   const steps = [
     { title: 'Upload File', icon: Upload },
@@ -102,7 +108,7 @@ const warningFields: { key: keyof GuestData; label: string; defaultValue: string
     // const warningFields = [
     //   { key: 'numberOfKids', label: 'Number of Kids', defaultValue: '0' },
     //   { key: 'rsvpStatus', label: 'RSVP Status', defaultValue: 'Pending' },
-    //   { key: 'accommodationStatus', label: 'Accommodation Status', defaultValue: 'Not Required' }
+    //   { key: 'accommodationStatus', label: 'Accommodation Status', defaultValue: 'NotRequired' }
     // ];
 
     warningFields.forEach(field => {
@@ -340,7 +346,7 @@ const handleFileUpload = (file: File) => {
     //   sheet.getCell(i, colIndex.accommodationStatus).dataValidation = {
     //     type: "list",
     //     allowBlank: false,
-    //     formulae: ['"Required,Pending,Not Required"'],
+    //     formulae: ['"Required,Pending,NotRequired"'],
     //   };
     // }
 
@@ -416,7 +422,7 @@ for (let i = 2; i <= 1000; i++) {
   sheet.getCell(i, colIndex.accommodationStatus).dataValidation = {
     type: "list",
     allowBlank: false,
-    formulae: ['"Required,Pending,Not Required"'],
+    formulae: ['"Required,Pending,NotRequired"'],
   };
 }
 
@@ -466,9 +472,12 @@ for (let i = 2; i <= 1000; i++) {
   try {
     setLoading(true);
 
-    const response = await fetch('http://localhost:5000/api/eventguest/upload-guests', {
+    const response = await fetch(`http://localhost:5000/api/eventguest/upload-guests/${selectedEvent?.id}`, {
       method: "POST",
-      headers: {"Content-Type": "application/json",},
+      headers: {
+          'Content-Type': 'application/json',
+           'Authorization': `Bearer ${session?.accessToken}`, 
+        },
       body: JSON.stringify(data),
     });
 

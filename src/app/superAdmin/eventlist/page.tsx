@@ -1,5 +1,5 @@
 "use client"
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Table,
   TableBody,
@@ -35,14 +35,30 @@ import {
   Person
 } from '@mui/icons-material';
 import EventlyNavbar from '../navbar/page';
-
+ 
 
 interface Event {
-  id: number;
-  client: string;
-  date: string;
-  venue: string;
-  status: 'Confirmed' | 'Pending' | 'Completed';
+  id: string; // Changed to string to match API response
+  adminId: string; // Added adminId from API
+  name: string; // Event name from API
+  description: string;
+  startDate: string;
+  endDate: string;
+  totalGuests: number | null;
+  totalRooms: number | null;
+  totalTransports: number | null;
+  contactPerson: string | null;
+  contactNo: string | null;
+  checkinTime: string | null;
+  checkoutTime: string | null;
+  draft: boolean;
+  guests: any[];
+  subevents: any[];
+  transports: any[];
+  resorts: any[];
+  clientName?: string; // To store the fetched client's full name
+  venue?: string; // To store the venue information if available from resorts
+  status: 'Confirmed' | 'Pending' | 'Completed'; // Still use this for display logic
 }
 
 const EventsPage = () => {
@@ -54,45 +70,72 @@ const EventsPage = () => {
   const [statusFilter, setStatusFilter] = useState('');
   const [dateFilter, setDateFilter] = useState('');
   const [venueFilter, setVenueFilter] = useState('');
-  const [expandedRows, setExpandedRows] = useState<Set<number>>(new Set());
+  const [events, setEvents] = useState<Event[]>([]); // Initialize events as an empty array
+  const [loading, setLoading] = useState(true); // Add loading state
+  const [error, setError] = useState<string | null>(null); // Add error state
+  const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set()); // Changed to string for event.id
 
-  const events: Event[] = [
-    {
-      id: 1,
-      client: 'Sarah & David',
-      date: '2024-08-15',
-      venue: 'The Grand Ballroom',
-      status: 'Confirmed'
-    },
-    {
-      id: 2,
-      client: 'Emily & Mark',
-      date: '2024-09-22',
-      venue: 'Ocean View Resort',
-      status: 'Pending'
-    },
-    {
-      id: 3,
-      client: 'Jessica & Ryan',
-      date: '2024-10-05',
-      venue: 'City Center Loft',
-      status: 'Completed'
-    },
-    {
-      id: 4,
-      client: 'Olivia & Ethan',
-      date: '2024-11-18',
-      venue: 'Country Club Estate',
-      status: 'Confirmed'
-    },
-    {
-      id: 5,
-      client: 'Sophia & Liam',
-      date: '2024-12-01',
-      venue: 'Mountain View Lodge',
-      status: 'Pending'
-    }
-  ];
+  useEffect(() => {
+    const fetchEvents = async () => {
+      try {
+        setLoading(true);
+        const eventsResponse = await fetch('http://localhost:5000/api/events/all');
+        if (!eventsResponse.ok) {
+          throw new Error(`HTTP error! status: ${eventsResponse.status}`);
+        }
+        const data = await eventsResponse.json();
+const fetchedEvents: Event[] = data.events; 
+
+        // Fetch client names for each event
+         const eventsWithClientNames = await Promise.all(
+          fetchedEvents.map(async (event) => {
+            try {
+              // Changed from axios.get to fetch API
+              const adminResponse = await fetch(`http://localhost:5000/api/admin/single/${event.adminId}`);
+              if (!adminResponse.ok) {
+                throw new Error(`HTTP error! status: ${adminResponse.status}`);
+              }
+              const Data = await adminResponse.json();
+              const adminData = Data.admin;
+              const clientName = adminData?.fullName || 'N/A';
+              
+              // Determine venue from the first resort, if any
+              const venue = event.resorts && event.resorts.length > 0 
+      ? event.resorts.map(resort => resort.resort_name).join(', ') 
+      : 'N/A';
+              
+              // Assign a default status for now, as it's not in the current API response
+              // You might want to implement a logic to determine the status based on dates or other factors.
+              let eventStatus: 'Confirmed' | 'Pending' | 'Completed' = 'Pending'; // Default status
+              const currentDate = new Date();
+              const startDate = new Date(event.startDate);
+              const endDate = new Date(event.endDate);
+
+              if (currentDate > endDate) {
+                eventStatus = 'Completed';
+              } else if (currentDate >= startDate && currentDate <= endDate) {
+                eventStatus = 'Confirmed';
+              }
+              // If currentDate < startDate, it remains 'Pending' or whatever initial state you set
+
+              return { ...event, clientName, venue, status: eventStatus };
+            } catch (adminError) {
+              console.error(`Error fetching admin for event ${event.id}:`, adminError);
+              return { ...event, clientName: 'Error', venue: 'N/A', status: 'Pending' }; // Handle error for admin fetch
+            }
+          })
+        );
+        setEvents(eventsWithClientNames);
+      } catch (err: any) { // Type assertion for err
+        setError(`Failed to fetch events: ${err.message}`);
+        console.error('Error fetching events:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEvents();
+  }, []); 
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -108,16 +151,17 @@ const EventsPage = () => {
   };
 
   const filteredEvents = events.filter(event => {
-    const matchesSearch = event.client.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         event.venue.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = event.clientName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                         event.name.toLowerCase().includes(searchTerm.toLowerCase()) || // Search by event name
+                         event.venue?.toLowerCase().includes(searchTerm.toLowerCase()); // Search by venue
     const matchesStatus = !statusFilter || event.status === statusFilter;
-    const matchesDate = !dateFilter || event.date.includes(dateFilter);
-    const matchesVenue = !venueFilter || event.venue.toLowerCase().includes(venueFilter.toLowerCase());
+    const matchesDate = !dateFilter || event.startDate.includes(dateFilter); // Filter by start date
+    const matchesVenue = !venueFilter || event.venue?.toLowerCase().includes(venueFilter.toLowerCase());
     
     return matchesSearch && matchesStatus && matchesDate && matchesVenue;
   });
 
-  const toggleRowExpansion = (eventId: number) => {
+  const toggleRowExpansion = (eventId: string) => { // Changed to string for event.id
     const newExpandedRows = new Set(expandedRows);
     if (expandedRows.has(eventId)) {
       newExpandedRows.delete(eventId);
@@ -134,11 +178,15 @@ const EventsPage = () => {
         <div className="flex justify-between items-start mb-3">
           <div>
             <Typography variant="h6" className="font-semibold text-gray-900 mb-1">
-              {event.client}
+              {event.name} {/* Display event name */}
             </Typography>
             <div className="flex items-center text-gray-600 mb-2">
+              <Person className="w-4 h-4 mr-1" /> {/* Client icon */}
+              <Typography variant="body2">{event.clientName}</Typography> {/* Display client name */}
+            </div>
+            <div className="flex items-center text-gray-600 mb-2">
               <CalendarToday className="w-4 h-4 mr-1" />
-              <Typography variant="body2">{event.date}</Typography>
+              <Typography variant="body2">{event.startDate.split('T')[0]}</Typography> {/* Display start date */}
             </div>
             <div className="flex items-center text-gray-600 mb-2">
               <LocationOn className="w-4 h-4 mr-1" />
@@ -239,11 +287,12 @@ const EventsPage = () => {
               className="bg-white"
             >
               <MenuItem value="">All</MenuItem>
-              <MenuItem value="2024-08">August 2024</MenuItem>
-              <MenuItem value="2024-09">September 2024</MenuItem>
-              <MenuItem value="2024-10">October 2024</MenuItem>
-              <MenuItem value="2024-11">November 2024</MenuItem>
-              <MenuItem value="2024-12">December 2024</MenuItem>
+              {/* Dynamically generate date options based on your fetched events' startDates */}
+              {Array.from(new Set(events.map(event => event.startDate.substring(0, 7))))
+                .sort()
+                .map(monthYear => (
+                  <MenuItem key={monthYear} value={monthYear}>{new Date(monthYear).toLocaleString('default', { month: 'long', year: 'numeric' })}</MenuItem>
+                ))}
             </Select>
           </FormControl>
 
@@ -256,119 +305,140 @@ const EventsPage = () => {
               className="bg-white"
             >
               <MenuItem value="">All</MenuItem>
-              <MenuItem value="ballroom">Ballroom</MenuItem>
-              <MenuItem value="resort">Resort</MenuItem>
-              <MenuItem value="loft">Loft</MenuItem>
-              <MenuItem value="club">Club</MenuItem>
-              <MenuItem value="lodge">Lodge</MenuItem>
+              {/* Dynamically generate venue options */}
+              {Array.from(new Set(events.map(event => event.venue).filter(Boolean) as string[]))
+                .sort()
+                .map(venue => (
+                  <MenuItem key={venue} value={venue.toLowerCase()}>{venue}</MenuItem>
+                ))}
             </Select>
           </FormControl>
         </div>
 
-        {/* Mobile View - Cards */}
-        {isMobile && (
-          <div>
-            {filteredEvents.map((event) => (
-              <EventCard key={event.id} event={event} />
-            ))}
-          </div>
-        )}
+        {loading ? (
+          <Typography variant="body1" className="text-gray-700 text-center py-8">
+            Loading events...
+          </Typography>
+        ) : error ? (
+          <Typography variant="body1" color="error" className="text-center py-8">
+            {error}
+          </Typography>
+        ) : (
+          <>
+            {/* Mobile View - Cards */}
+            {isMobile && (
+              <div>
+                {filteredEvents.map((event) => (
+                  <EventCard key={event.id} event={event} />
+                ))}
+              </div>
+            )}
 
-        {/* Desktop/Tablet View - Table */}
-        {!isMobile && (
-          <Paper className="shadow-sm rounded-lg overflow-hidden">
-            <TableContainer>
-              <Table>
-                <TableHead>
-                  <TableRow className="bg-gray-50">
-                    <TableCell className="font-semibold text-gray-700 py-4">
-                      Client
-                    </TableCell>
-                    <TableCell className="font-semibold text-gray-700 py-4">
-                      Date
-                    </TableCell>
-                    <TableCell className="font-semibold text-gray-700 py-4">
-                      Venue
-                    </TableCell>
-                    <TableCell className="font-semibold text-gray-700 py-4">
-                      Status
-                    </TableCell>
-                    <TableCell className="font-semibold text-gray-700 py-4">
-                      Actions
-                    </TableCell>
-                  </TableRow>
-                </TableHead>
-                <TableBody>
-                  {filteredEvents.map((event) => (
-                    <TableRow 
-                      key={event.id} 
-                      className="hover:bg-gray-50 transition-colors"
-                      sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
-                    >
-                      <TableCell className="py-4">
-                        <div className="flex items-center">
-                          <Person className="w-5 h-5 text-gray-400 mr-2" />
-                          <Typography variant="body2" className="font-medium text-gray-900">
-                            {event.client}
-                          </Typography>
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-4">
-                        <div className="flex items-center">
-                          <CalendarToday className="w-4 h-4 text-gray-400 mr-2" />
-                          <Typography variant="body2" className="text-gray-600">
-                            {event.date}
-                          </Typography>
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-4">
-                        <div className="flex items-center">
-                          <LocationOn className="w-4 h-4 text-gray-400 mr-2" />
-                          <Typography variant="body2" className="text-gray-600">
-                            {event.venue}
-                          </Typography>
-                        </div>
-                      </TableCell>
-                      <TableCell className="py-4">
-                        <Chip
-                          label={event.status}
-                          size="small"
-                          style={getStatusColor(event.status)}
-                          className="font-medium"
-                        />
-                      </TableCell>
-                      <TableCell className="py-4">
-                        <Button
-                          variant="outlined"
-                          size="small"
-                          className="text-blue-600 border-blue-600 hover:bg-blue-50"
+            {/* Desktop/Tablet View - Table */}
+            {!isMobile && (
+              <Paper className="shadow-sm rounded-lg overflow-hidden">
+                <TableContainer>
+                  <Table>
+                    <TableHead>
+                      <TableRow className="bg-gray-50">
+                        <TableCell className="font-semibold text-gray-700 py-4">
+                          Event Name
+                        </TableCell>
+                        <TableCell className="font-semibold text-gray-700 py-4">
+                          Client
+                        </TableCell>
+                        <TableCell className="font-semibold text-gray-700 py-4">
+                          Date
+                        </TableCell>
+                        <TableCell className="font-semibold text-gray-700 py-4">
+                          Venue
+                        </TableCell>
+                        <TableCell className="font-semibold text-gray-700 py-4">
+                          Status
+                        </TableCell>
+                        <TableCell className="font-semibold text-gray-700 py-4">
+                          Actions
+                        </TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {filteredEvents.map((event) => (
+                        <TableRow 
+                          key={event.id} 
+                          className="hover:bg-gray-50 transition-colors"
+                          sx={{ '&:last-child td, &:last-child th': { border: 0 } }}
                         >
-                          View
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </TableContainer>
-            
-            {filteredEvents.length === 0 && (
-              <div className="p-8 text-center">
+                          <TableCell className="py-4">
+                            <Typography variant="body2" className="font-medium text-gray-900">
+                              {event.name} {/* Display event name */}
+                            </Typography>
+                          </TableCell>
+                          <TableCell className="py-4">
+                            <div className="flex items-center">
+                              <Person className="w-5 h-5 text-gray-400 mr-2" />
+                              <Typography variant="body2" className="font-medium text-gray-900">
+                                {event.clientName} {/* Display fetched client name */}
+                              </Typography>
+                            </div>
+                          </TableCell>
+                          <TableCell className="py-4">
+                            <div className="flex items-center">
+                              <CalendarToday className="w-4 h-4 text-gray-400 mr-2" />
+                              <Typography variant="body2" className="text-gray-600">
+                                {event.startDate.split('T')[0]} {/* Display only date part */}
+                              </Typography>
+                            </div>
+                          </TableCell>
+                          <TableCell className="py-4">
+                            <div className="flex items-center">
+                              <LocationOn className="w-4 h-4 text-gray-400 mr-2" />
+                              <Typography variant="body2" className="text-gray-600">
+                                {event.venue} {/* Display venue */}
+                              </Typography>
+                            </div>
+                          </TableCell>
+                          <TableCell className="py-4">
+                            <Chip
+                              label={event.status}
+                              size="small"
+                              style={getStatusColor(event.status)}
+                              className="font-medium"
+                            />
+                          </TableCell>
+                          <TableCell className="py-4">
+                            <Button
+                              variant="outlined"
+                              size="small"
+                              className="text-blue-600 border-blue-600 hover:bg-blue-50"
+                            >
+                              View
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </TableContainer>
+                
+                {filteredEvents.length === 0 && (
+                  <div className="p-8 text-center">
+                    <Typography variant="body1" className="text-gray-500">
+                      No events found matching your criteria.
+                    </Typography>
+                  </div>
+                )}
+              </Paper>
+            )}
+
+            {/* Mobile - No results */}
+            {isMobile && filteredEvents.length === 0 && (
+              <div className="text-center py-8">
                 <Typography variant="body1" className="text-gray-500">
                   No events found matching your criteria.
                 </Typography>
               </div>
             )}
-          </Paper>
-        )}
-
-        {/* Mobile - No results */}
-        {isMobile && filteredEvents.length === 0 && (
-          <div className="text-center py-8">
-            <Typography variant="body1" className="text-gray-500">
-              No events found matching your criteria.
-            </Typography>
-          </div>
+          </>
         )}
       </div>
     </div>

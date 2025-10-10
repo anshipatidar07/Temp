@@ -41,12 +41,7 @@ const WeddingDashboard = () => {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
         const data = await response.json();
-     const eventsArray: Event[] = Array.isArray(data) ? data : data.events;
-
-        if (!Array.isArray(eventsArray)) {
-          throw new Error("API response is not an array of events or does not contain an 'events' array.");
-        }
-        const fetchedEvents = eventsArray;
+        const fetchedEvents: Event[] = data.events;
 
         const currentDate = new Date();
         const filteredEvents = fetchedEvents.filter(event => {
@@ -58,10 +53,14 @@ const WeddingDashboard = () => {
         filteredEvents.sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
 
         setUpcomingEvents(filteredEvents);
-      } catch (err: any) {
-        setError(`Failed to fetch events: ${err.message}`);
-        console.error('Error fetching all events:', err);
-      } finally {
+      }  catch (err: unknown) {
+  if (err instanceof Error) {
+    setError(`Failed to fetch events: ${err.message}`);
+    console.error('Error fetching all events:', err);
+  } else {
+    setError('An unknown error occurred while fetching events.');
+  }
+}finally {
         setLoading(false);
       }
     };

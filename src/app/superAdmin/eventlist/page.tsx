@@ -35,6 +35,7 @@ import {
   Person
 } from '@mui/icons-material';
 import EventlyNavbar from '../navbar/page';
+import { useRouter } from 'next/navigation'; 
  
 
 interface Event {
@@ -58,13 +59,19 @@ interface Event {
   resorts: any[];
   clientName?: string; // To store the fetched client's full name
   venue?: string; // To store the venue information if available from resorts
-  status: 'Confirmed' | 'Pending' | 'Completed'; // Still use this for display logic
+  status: 'Ongoing' | 'Pending' | 'Completed'; // Still use this for display logic
 }
 
 const EventsPage = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
   const isSmall = useMediaQuery(theme.breakpoints.down('sm'));
+    const router = useRouter();
+
+    
+  const handleViewClick = (eventId: string) => {
+    router.push(`/superAdmin/eventList/${eventId}`);
+  };
   
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
@@ -74,6 +81,7 @@ const EventsPage = () => {
   const [loading, setLoading] = useState(true); // Add loading state
   const [error, setError] = useState<string | null>(null); // Add error state
   const [expandedRows, setExpandedRows] = useState<Set<string>>(new Set()); // Changed to string for event.id
+
 
   useEffect(() => {
     const fetchEvents = async () => {
@@ -106,7 +114,7 @@ const fetchedEvents: Event[] = data.events;
               
               // Assign a default status for now, as it's not in the current API response
               // You might want to implement a logic to determine the status based on dates or other factors.
-              let eventStatus: 'Confirmed' | 'Pending' | 'Completed' = 'Pending'; // Default status
+              let eventStatus: 'Ongoing' | 'Pending' | 'Completed' = 'Pending'; // Default status
               const currentDate = new Date();
               const startDate = new Date(event.startDate);
               const endDate = new Date(event.endDate);
@@ -114,7 +122,7 @@ const fetchedEvents: Event[] = data.events;
               if (currentDate > endDate) {
                 eventStatus = 'Completed';
               } else if (currentDate >= startDate && currentDate <= endDate) {
-                eventStatus = 'Confirmed';
+                eventStatus = 'Ongoing';
               }
               // If currentDate < startDate, it remains 'Pending' or whatever initial state you set
 
@@ -139,7 +147,7 @@ const fetchedEvents: Event[] = data.events;
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case 'Confirmed':
+      case 'Ongoing':
         return { backgroundColor: '#e8f5e8', color: '#2e7d32' };
       case 'Pending':
         return { backgroundColor: '#fff3e0', color: '#f57c00' };
@@ -205,6 +213,7 @@ const fetchedEvents: Event[] = data.events;
             variant="outlined"
             size="small"
             className="text-blue-600 border-blue-600 hover:bg-blue-50"
+              onClick={() => handleViewClick(event.id)} 
           >
             View
           </Button>
@@ -223,13 +232,7 @@ const fetchedEvents: Event[] = data.events;
           <Typography variant="h4" component="h1" className="font-bold text-gray-900">
             Events
           </Typography>
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg shadow-sm whitespace-nowrap"
-          >
-            New Event
-          </Button>
+         
         </div>
 
         {/* Search Bar */}
@@ -272,7 +275,7 @@ const fetchedEvents: Event[] = data.events;
               className="bg-white"
             >
               <MenuItem value="">All</MenuItem>
-              <MenuItem value="Confirmed">Confirmed</MenuItem>
+              <MenuItem value="Ongoing">Ongoing</MenuItem>
               <MenuItem value="Pending">Pending</MenuItem>
               <MenuItem value="Completed">Completed</MenuItem>
             </Select>
@@ -410,6 +413,7 @@ const fetchedEvents: Event[] = data.events;
                               variant="outlined"
                               size="small"
                               className="text-blue-600 border-blue-600 hover:bg-blue-50"
+                               onClick={() => handleViewClick(event.id)} 
                             >
                               View
                             </Button>

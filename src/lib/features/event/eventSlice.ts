@@ -14,7 +14,7 @@ export interface Event {
   id: string;
   name: string;
   description?: string;
-  date?: string;
+startDate?: string;
   // Add any other properties your event object has
 }
 
@@ -50,7 +50,7 @@ fetchEventsSuccess: (state, action: PayloadAction<Event[]>) => {
            state.selectedEvent = action.payload[0];
          } else {
            // If no events are found, set a default empty event
-           state.selectedEvent = { id: '', name: '', description: '', date: '' };
+           state.selectedEvent = { id: '', name: '', description: '', startDate: '' };
         }
         },
     // Action to handle errors during event fetch

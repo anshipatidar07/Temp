@@ -1,341 +1,74 @@
-// // 'use client';
-
-// // import { useSession } from 'next-auth/react';
-// // import React, { useEffect, useState } from 'react';
-// // import { useDispatch, useSelector } from 'react-redux';
-// // import { RootState, AppDispatch } from '../lib/store';
-// // import { fetchEventsStart, fetchEventsSuccess, fetchEventsFailure, selectEvent, Event } from '../lib/features/event/eventSlice';
-// // import { useRouter } from 'next/navigation'; 
-
-// // // ✅ MUI imports
-// // import Snackbar from '@mui/material/Snackbar';
-// // import MuiAlert, { AlertProps } from '@mui/material/Alert';
-
-// // const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(props, ref) {
-// //   return <MuiAlert elevation={6} ref={ref} variant="filled" {...props} />;
-// // });
-
-// // const EventList: React.FC = () => {
-// //   const dispatch: AppDispatch = useDispatch();
-// //   const { userEvents, selectedEvent, loading, error } = useSelector((state: RootState) => state.event);
-// //   const router = useRouter();
-// //   const { data: session } = useSession();
-
-// //   // Snackbar state
-// //   const [openSnackbar, setOpenSnackbar] = useState(false);
-
-// //   useEffect(() => {
-// //     const fetchUserEvents = async () => {
-// //       if (!session?.accessToken) {
-// //         console.warn('No access token found, cannot fetch events.');
-// //         dispatch(fetchEventsFailure('Authentication required.'));
-// //         return;
-// //       }
-
-// //       dispatch(fetchEventsStart());
-// //       try {
-// //         const response = await fetch(`http://localhost:5000/api/events?adminId=${session.user.adminId}`, {
-// //           method: 'GET',
-// //           headers: {
-// //             'Content-Type': 'application/json',
-// //             'Authorization': `Bearer ${session.accessToken}`,
-// //           },
-// //         });
-
-// //         if (!response.ok) {
-// //           const errorData = await response.json();
-// //           throw new Error(errorData.error || 'Failed to fetch events');
-// //         }
-
-// //         const data = await response.json();
-// // console.log("Event data is ", data);
-// // dispatch(fetchEventsSuccess(data.events));
-// // } catch (err: any) {
-// //   dispatch(fetchEventsFailure(err.message || 'Failed to fetch events'));
-// // }
-
-// //     };
-
-// //     if (session) {
-// //       fetchUserEvents();
-// //     }
-// //   }, [dispatch, session]);
-
-// //   // 👇 Handle redirect when no events found
-// //   useEffect(() => {
-// //   if (!loading && userEvents.length === 0) {
-// //     const timer = setTimeout(() => {
-// //       setOpenSnackbar(true); // show popup
-// //     }, 1500);
-
-// //     return () => clearTimeout(timer);
-// //   } else if (!loading && userEvents.length > 0 && !selectedEvent) {
-// //     // If events are loaded and no event is selected, select the first one.
-// //     // This handles cases where userEvents might be loaded but selectedEvent isn't initialized.
-// //     dispatch(selectEvent(userEvents[0]));
-// //   }
-// // }, [loading, userEvents, selectedEvent, dispatch]);
-
-
-// //   const handleSnackbarClose = (_event?: React.SyntheticEvent | Event, reason?: string) => {
-// //     if (reason === 'clickaway') return;
-// //     setOpenSnackbar(false);
-// //     router.push("/event/create"); // redirect after closing
-// //   };
-
-// //   const handleSelectEvent = async (event: Event) => {
-// //     dispatch(selectEvent(event));
-// //     console.log('The event name: ', event.name);
-// //     router.push('/dashboard');
-// //   };
-
-// //   if (loading) {
-// //     return <div>Loading events...</div>;
-// //   }
-
-// //   if (error) {
-// //     return <div>Error: {error}</div>;
-// //   }
-
-// //   return (
-// //     <div className='p-20 ml-20'>
-// //       <h1>Your Events</h1>
-// //       {userEvents.length === 0 ? (
-// //         <p>No events created yet.</p>
-// //       ) : (
-// //         <ul>
-// //           {userEvents.map((event) => (
-// //             <li
-// //               key={event.id}
-// //               onClick={() => handleSelectEvent(event)}
-// //               style={{
-// //                 cursor: 'pointer',
-// //                 padding: '10px',
-// //                 margin: '5px 0',
-// //                 border: `1px solid ${selectedEvent?.id === event.id ? 'blue' : '#ccc'}`,
-// //                 borderRadius: '5px',
-// //                 backgroundColor: selectedEvent?.id === event.id ? '#e6f7ff' : 'white',
-// //               }}
-// //             >
-// //               <strong>{event.name}</strong> - {event.description || 'No description'}
-// //             </li>
-// //           ))}
-// //         </ul>
-// //       )}
-
-// //       {/* ✅ Material UI Snackbar + Alert */}
-// //       <Snackbar
-// //         open={openSnackbar}
-// //         autoHideDuration={4000} // auto close in 4 sec
-// //         onClose={handleSnackbarClose}
-// //         anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-// //       >
-// //         <Alert onClose={handleSnackbarClose} severity="info" sx={{ width: '100%' }}>
-// //           No events found. Redirecting to create event page...
-// //         </Alert>
-// //       </Snackbar>
-// //     </div>
-// //   );
-// // };
-
-// // export default EventList;
-
-// "use client";
-
-// import React, { useEffect, useState } from 'react';
-// import { useDispatch, useSelector } from 'react-redux';
-// import { RootState, AppDispatch } from '../lib/store';
-// import { fetchEventsStart, fetchEventsSuccess, fetchEventsFailure, selectEvent, Event } from '../lib/features/event/eventSlice';
-// import { useRouter } from 'next/navigation'; 
-// import { useSession } from 'next-auth/react';
-
-// // MUI imports
-// import Snackbar from '@mui/material/Snackbar';
-// import MuiAlert, { AlertProps } from '@mui/material/Alert';
-
-// const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(props, ref) {
-//   return <MuiAlert elevation={6} ref={ref} variant="filled" {...props} />;
-// });
-
-// const EventList: React.FC = () => {
-//   const dispatch: AppDispatch = useDispatch();
-//   const { userEvents, selectedEvent, loading, error } = useSelector((state: RootState) => state.event);
-//   const router = useRouter();
-//   const { data: session } = useSession();
-
-//   // Snackbar state
-//   const [openSnackbar, setOpenSnackbar] = useState(false);
-
-//   useEffect(() => {
-//     const fetchUserEvents = async () => {
-//       if (!session?.accessToken || !session.user.adminId) {
-//         console.warn('No access token or adminId found, cannot fetch events.');
-//         dispatch(fetchEventsFailure('Authentication required.'));
-//         return;
-//       }
-
-//       dispatch(fetchEventsStart());
-//       try {
-//         const response = await fetch(`http://localhost:5000/api/events?adminId=${session.user.adminId}`, {
-//           method: 'GET',
-//           headers: {
-//             'Content-Type': 'application/json',
-//             'Authorization': `Bearer ${session.accessToken}`,
-//           },
-//         });
-
-//         if (!response.ok) {
-//           const errorData = await response.json();
-//           throw new Error(errorData.error || 'Failed to fetch events');
-//         }
-
-//         const data = await response.json();
-//         console.log("Event data is ", data);
-//         dispatch(fetchEventsSuccess(data.events));
-//       // FIX: Used 'unknown' for type-safe error handling
-//       } catch (err: unknown) {
-//         const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
-//         dispatch(fetchEventsFailure(errorMessage));
-//       }
-//     };
-
-//     if (session) {
-//       fetchUserEvents();
-//     }
-//   }, [dispatch, session]);
-
-//   // Handle redirect when no events found
-//   useEffect(() => {
-//     if (!loading && userEvents.length === 0) {
-//       const timer = setTimeout(() => {
-//         setOpenSnackbar(true); // show popup
-//       }, 1500);
-
-//       return () => clearTimeout(timer);
-//     } else if (!loading && userEvents.length > 0 && !selectedEvent) {
-//       // If events are loaded and no event is selected, select the first one.
-//       dispatch(selectEvent(userEvents[0]));
-//     }
-//   }, [loading, userEvents, selectedEvent, dispatch, router]);
-
-
-//   const handleSnackbarClose = (_event?: React.SyntheticEvent | Event, reason?: string) => {
-//     if (reason === 'clickaway') return;
-//     setOpenSnackbar(false);
-//     router.push("/event/create"); // redirect after closing
-//   };
-
-//   const handleSelectEvent = async (event: Event) => {
-//     dispatch(selectEvent(event));
-//     console.log('The event name: ', event.name);
-//     router.push('/dashboard');
-//   };
-
-//   if (loading) {
-//     return <div>Loading events...</div>;
-//   }
-
-//   if (error) {
-//     return <div>Error: {error}</div>;
-//   }
-
-//   return (
-//     <div className='p-20 ml-20'>
-//       <h1>Your Events</h1>
-//       {userEvents.length === 0 ? (
-//         <p>No events created yet.</p>
-//       ) : (
-//         <ul>
-//           {userEvents.map((event) => (
-//             <li
-//               key={event.id}
-//               onClick={() => handleSelectEvent(event)}
-//               style={{
-//                 cursor: 'pointer',
-//                 padding: '10px',
-//                 margin: '5px 0',
-//                 border: `1px solid ${selectedEvent?.id === event.id ? 'blue' : '#ccc'}`,
-//                 borderRadius: '5px',
-//                 backgroundColor: selectedEvent?.id === event.id ? '#e6f7ff' : 'white',
-//               }}
-//             >
-//               <strong>{event.name}</strong> - {event.description || 'No description'}
-//             </li>
-//           ))}
-//         </ul>
-//       )}
-
-//       {/* Material UI Snackbar + Alert */}
-//       <Snackbar
-//         open={openSnackbar}
-//         autoHideDuration={4000} // auto close in 4 sec
-//         onClose={handleSnackbarClose}
-//         anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
-//       >
-//         <Alert onClose={handleSnackbarClose} severity="info" sx={{ width: '100%' }}>
-//           No events found. Redirecting to create event page...
-//         </Alert>
-//       </Snackbar>
-//     </div>
-//   );
-// };
-
-// export default EventList;
 "use client";
 
-import React, { useEffect, useState } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
-import { RootState, AppDispatch } from '../lib/store';
-import { fetchEventsStart, fetchEventsSuccess, fetchEventsFailure, selectEvent, Event } from '../lib/features/event/eventSlice';
-import { useRouter } from 'next/navigation'; 
-import { useSession } from 'next-auth/react';
+import React, { useEffect, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { RootState, AppDispatch } from "../lib/store";
+import {
+  fetchEventsStart,
+  fetchEventsSuccess,
+  fetchEventsFailure,
+  selectEvent,
+  Event,
+} from "../lib/features/event/eventSlice";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import Image from "next/image";
 
 // MUI imports
-import Snackbar from '@mui/material/Snackbar';
-import MuiAlert, { AlertProps } from '@mui/material/Alert';
+import Snackbar from "@mui/material/Snackbar";
+import MuiAlert, { AlertProps } from "@mui/material/Alert";
 
-const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(props, ref) {
+const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
+  props,
+  ref
+) {
   return <MuiAlert elevation={6} ref={ref} variant="filled" {...props} />;
 });
 
 const EventList: React.FC = () => {
   const dispatch: AppDispatch = useDispatch();
-  const { userEvents, selectedEvent, loading, error } = useSelector((state: RootState) => state.event);
+  const { userEvents, selectedEvent, loading, error } = useSelector(
+    (state: RootState) => state.event
+  );
   const router = useRouter();
   const { data: session } = useSession();
 
   // Snackbar state
   const [openSnackbar, setOpenSnackbar] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     const fetchUserEvents = async () => {
       if (!session?.accessToken || !session.user.adminId) {
-        console.warn('No access token or adminId found, cannot fetch events.');
-        dispatch(fetchEventsFailure('Authentication required.'));
+        console.warn("No access token or adminId found, cannot fetch events.");
+        dispatch(fetchEventsFailure("Authentication required."));
         return;
       }
 
       dispatch(fetchEventsStart());
       try {
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events?adminId=${session.user.adminId}`, {
-          method: 'GET',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${session.accessToken}`,
-          },
-        });
+        const response = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/events?adminId=${session.user.adminId}`,
+          {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session.accessToken}`,
+            },
+          }
+        );
 
         if (!response.ok) {
           const errorData = await response.json();
-          throw new Error(errorData.error || 'Failed to fetch events');
+          throw new Error(errorData.error || "Failed to fetch events");
         }
 
         const data = await response.json();
         console.log("Event data is ", data);
         dispatch(fetchEventsSuccess(data.events));
-      // FIX: Used 'unknown' for type-safe error handling
       } catch (err: unknown) {
-        const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
+        const errorMessage =
+          err instanceof Error ? err.message : "An unknown error occurred";
         dispatch(fetchEventsFailure(errorMessage));
       }
     };
@@ -345,77 +78,198 @@ const EventList: React.FC = () => {
     }
   }, [dispatch, session]);
 
-  // Handle redirect when no events found
   useEffect(() => {
     if (!loading && userEvents.length === 0) {
       const timer = setTimeout(() => {
-        setOpenSnackbar(true); // show popup
+        setOpenSnackbar(true);
       }, 1500);
 
       return () => clearTimeout(timer);
     } else if (!loading && userEvents.length > 0 && !selectedEvent) {
-      // If events are loaded and no event is selected, select the first one.
       dispatch(selectEvent(userEvents[0]));
     }
   }, [loading, userEvents, selectedEvent, dispatch, router]);
 
-
-  // FIX: Corrected the function signature to match MUI's expected type for onClose.
-  // This resolves the type conflict with the imported 'Event' from the Redux slice.
-  const handleSnackbarClose = (_event: React.SyntheticEvent | globalThis.Event, reason?: string) => {
-    if (reason === 'clickaway') return;
+  const handleSnackbarClose = (
+    _event: React.SyntheticEvent | globalThis.Event,
+    reason?: string
+  ) => {
+    if (reason === "clickaway") return;
     setOpenSnackbar(false);
-    router.push("/event/create"); // redirect after closing
+    router.push("/event/create");
   };
 
   const handleSelectEvent = async (event: Event) => {
     dispatch(selectEvent(event));
-    console.log('The event name: ', event.name);
-    router.push('/dashboard');
+    console.log("The event name: ", event.name);
+    router.push("/dashboard");
+  };
+
+  const handleAddNewWedding = () => {
+    router.push("/event/create");
+  };
+
+  // Filter events based on search query
+  const filteredEvents = userEvents.filter(
+    (event) =>
+   event.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+(event.description &&
+  event.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
+(event.startDate &&
+  new Date(event.startDate)
+    .toLocaleDateString()
+    .toLowerCase()
+    .includes(searchQuery.toLowerCase()))
+  );
+
+  // Default image if no image is provided
+  const getEventImage = (event: Event) => {
+    //if in future we give user to select the event icon
+    // if (event.image) return event.image;
+
+    // Convert event ID into a number to pick a fixed image
+    const idHash = [...event.id].reduce(
+      (sum, char) => sum + char.charCodeAt(0),
+      0
+    );
+    const imageIndex = (idHash % 7) + 1; // 1–10
+    return `/${imageIndex}.jpg`;
   };
 
   if (loading) {
-    return <div>Loading events...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center ">
+        <div className="text-lg ">Loading events...</div>
+      </div>
+    );
   }
 
   if (error) {
-    return <div>Error: {error}</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center  ">
+        <div className="text-lg text-red-600">Error: {error}</div>
+      </div>
+    );
   }
 
   return (
-    <div className='p-20 ml-20'>
-      <h1>Your Events</h1>
-      {userEvents.length === 0 ? (
-        <p>No events created yet.</p>
-      ) : (
-        <ul>
-          {userEvents.map((event) => (
-            <li
-              key={event.id}
-              onClick={() => handleSelectEvent(event)}
-              style={{
-                cursor: 'pointer',
-                padding: '10px',
-                margin: '5px 0',
-                border: `1px solid ${selectedEvent?.id === event.id ? 'blue' : '#ccc'}`,
-                borderRadius: '5px',
-                backgroundColor: selectedEvent?.id === event.id ? '#e6f7ff' : 'white',
-              }}
+    <div className="min-h-screen p-8">
+      <div className="max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="flex justify-between items-center mb-8">
+          <h1 className="text-3xl font-bold text-gray-900">My Events</h1>
+          <button
+            onClick={handleAddNewWedding}
+            className=" bg-pink-500 hover:bg-pink-600 text-white  px-6 py-2  flex items-center gap-2 transition-colors text-sm md:text-base lg:text-lg px-3 md:px-4 lg:px-6 py-1.5 md:py-2 rounded-lg
+  "
+          >
+            <span className="text-lg md:text-xl">+</span>
+            <span className="hidden sm:inline">Add New Wedding</span>
+          </button>
+        </div>
+
+        {/* Search Bar */}
+        <div className="mb-8">
+          <div className="relative">
+            <svg
+              className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5"
+              fill="none"
+              stroke="currentColor"
+              viewBox="0 0 24 24"
             >
-              <strong>{event.name}</strong> - {event.description || 'No description'}
-            </li>
-          ))}
-        </ul>
-      )}
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                strokeWidth={2}
+                d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
+              />
+            </svg>
+            <input
+              type="text"
+              placeholder="Search by wedding name or dates"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent"
+            />
+          </div>
+        </div>
+
+        {/* Events Grid */}
+        {filteredEvents.length === 0 ? (
+          <div className="text-center py-12">
+            <p className="text-gray-500 text-lg">
+              {searchQuery
+                ? "No events match your search."
+                : "No events created yet."}
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {filteredEvents.map((event) => (
+              <div
+                key={event.id}
+                onClick={() => handleSelectEvent(event)}
+                className={`bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden ${
+                  selectedEvent?.id === event.id ? "ring-2 ring-blue-500" : ""
+                }`}
+              >
+                <div className="flex items-center p-4 gap-4">
+                  {/* Event Image */}
+                  <div className="relative w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden bg-gray-200">
+                    <Image
+                      src={getEventImage(event)}
+                      alt={event.name}
+                      fill
+                      className="object-cover"
+                      sizes="80px"
+                    />
+                  </div>
+
+                  {/* Event Details */}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="font-semibold text-gray-900 text-base truncate">
+                        {event.name}
+                      </h3>
+                      {/* Active Indicator */}
+                      <div className="w-2 h-2 bg-green-500 rounded-full flex-shrink-0 mt-1.5"></div>
+                    </div>
+                    <p className="text-sm text-gray-500 mt-1">
+                      {event.startDate ? new Date(event.startDate).toLocaleDateString() : "Date not set"}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {/* Add New Wedding Card */}
+            <div
+              onClick={handleAddNewWedding}
+              className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden border-2 border-dashed border-gray-300 hover:border-gray-400"
+            >
+              <div className="flex flex-col items-center justify-center p-8 h-full min-h-[112px]">
+                <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
+                  <span className="text-2xl text-gray-600">+</span>
+                </div>
+                <p className="text-gray-600 font-medium">Add New Wedding</p>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Material UI Snackbar + Alert */}
       <Snackbar
         open={openSnackbar}
-        autoHideDuration={4000} // auto close in 4 sec
+        autoHideDuration={4000}
         onClose={handleSnackbarClose}
-        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+        anchorOrigin={{ vertical: "top", horizontal: "center" }}
       >
-        <Alert onClose={handleSnackbarClose} severity="info" sx={{ width: '100%' }}>
+        <Alert
+          onClose={handleSnackbarClose}
+          severity="info"
+          sx={{ width: "100%" }}
+        >
           No events found. Redirecting to create event page...
         </Alert>
       </Snackbar>
@@ -424,4 +278,3 @@ const EventList: React.FC = () => {
 };
 
 export default EventList;
-

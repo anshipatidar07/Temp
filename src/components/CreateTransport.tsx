@@ -29,11 +29,14 @@ import {
   Train as TrainIcon,
   FlightTakeoff as FlightIcon,
   Person as PersonIcon,
+   Delete as DeleteIcon, 
 } from "@mui/icons-material";
 import { format } from "date-fns";
 import { useSession } from "next-auth/react";
 import { useSelector } from "react-redux";
 import { RootState } from '../lib/store';
+import { useRouter } from "next/navigation";
+
 
 // --- TYPE DEFINITIONS ---
 
@@ -60,6 +63,8 @@ interface TransportRequirement {
   arrivalTime: string;
   date: Date | null;
   notes: string;
+  pickupPoint: string; // Add this line
+  dropPoint: string; 
 }
 
 interface TransportFormData {
@@ -89,6 +94,8 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
         arrivalTime: "",
         date: new Date(),
         notes: "",
+          pickupPoint: "", 
+        dropPoint: "",   
       },
     ],
   });
@@ -110,6 +117,8 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
     (state: RootState) => state.event.selectedEvent
   );
   const { data: session } = useSession();
+  const router = useRouter();
+
 
   // Fetch guests (members) for this event
   useEffect(() => {
@@ -233,6 +242,23 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
     });
   };
 
+  const handleDeleteTransport = (index: number) => {
+    setFormData((prev) => ({
+      ...prev,
+      transports: prev.transports.filter((_, i) => i !== index),
+    }));
+    setErrors((prev) => {
+      const newErrors = { ...prev };
+      // Remove errors associated with the deleted transport
+      Object.keys(newErrors).forEach((key) => {
+        if (key.endsWith(`-${index}`)) {
+          delete newErrors[key];
+        }
+      });
+      return newErrors;
+    });
+  };
+
   const validateForm = (): boolean => {
     const newErrors: Record<string, string> = {};
 
@@ -250,6 +276,10 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
         newErrors[`departureTime-${i}`] = "Departure time is required";
       if (!t.arrivalTime)
         newErrors[`arrivalTime-${i}`] = "Arrival time is required";
+       if (!t.pickupPoint.trim()) // Add this line
+        newErrors[`pickupPoint-${i}`] = "Pickup Point is required"; // Add this line
+      if (!t.dropPoint.trim()) // Add this line
+        newErrors[`dropPoint-${i}`] = "Drop Point is required"; // Add this line
     });
 
     setErrors(newErrors);
@@ -272,8 +302,8 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
             transportId: t.transportName,
             transportMode: t.modeOfTransport,
             title: data.title,
-            pickupPoint: "",
-            dropPoint: "",
+            pickupPoint: t.pickupPoint, // Add this line
+            dropPoint: t.dropPoint,     // Add this line
             serviceType: "Pickup",
             notes: t.notes,
             guests: data.members.map((m) => m.id),
@@ -308,6 +338,12 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
           : "Transport created successfully!",
         severity: "success",
       });
+      if (!isDraft) {
+  setTimeout(() => {
+    router.push("/transport/list");
+  }, 750); // small delay to show snackbar
+
+}
     // FIX: Use 'unknown' for type-safe error handling
     } catch (e: unknown) {
         const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred';
@@ -423,9 +459,28 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
                 key={index}
                 sx={{ border: "1px solid #eee", borderRadius: 2, p: 2, mb: 2 }}
               >
-                <Typography variant="h6" color="text.primary" sx={{ mb: 2 }}>
-                  Transport Requirement {index + 1}
-                </Typography>
+               <Box
+                  sx={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    mb: 2,
+                  }}
+                >
+                  <Typography variant="h6" color="text.primary">
+                    Transport Requirement {index + 1}
+                  </Typography>
+                  {index > 0 && ( // Conditionally render delete icon for subsequent transports
+                    <Button
+                      variant="outlined"
+                      color="error"
+                      onClick={() => handleDeleteTransport(index)}
+                      startIcon={<DeleteIcon />}
+                    >
+                      Delete
+                    </Button>
+                  )}
+                </Box>
 
                 {/* Mode */}
                 <FormControl
@@ -463,6 +518,38 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
                     </Typography>
                   )}
                 </FormControl>
+  <TextField
+                  fullWidth
+                  sx={{ mt: 2 }}
+                  placeholder="Enter Departure Point"
+                  value={transport.pickupPoint}
+                  onChange={(e) =>
+                    handleTransportChange(
+                      index,
+                      "pickupPoint",
+                      e.target.value
+                    )
+                  }
+                  error={!!errors[`pickupPoint-${index}`]}
+                  helperText={errors[`pickupPoint-${index}`]}
+                />
+
+                {/* Drop Point */} {/* Add this entire block */}
+                <TextField
+                  fullWidth
+                  sx={{ mt: 2 }}
+                  placeholder="Enter Arrival  Point"
+                  value={transport.dropPoint}
+                  onChange={(e) =>
+                    handleTransportChange(
+                      index,
+                      "dropPoint",
+                      e.target.value
+                    )
+                  }
+                  error={!!errors[`dropPoint-${index}`]}
+                  helperText={errors[`dropPoint-${index}`]}
+                />
 
                 {/* Transport Name */}
                 <TextField
@@ -583,6 +670,8 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
                       arrivalTime: "",
                       date: new Date(),
                       notes: "",
+                      pickupPoint: "", // Add this line
+                      dropPoint: "", 
                     },
                   ],
                 }))
@@ -597,7 +686,7 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
           <Box
             sx={{ display: "flex", justifyContent: "flex-end", gap: 2, mt: 4 }}
           >
-            <Button
+            {/* <Button
               variant="outlined"
               onClick={handleSaveAsDraft}
               disabled={submitting || loadingMembers}
@@ -610,7 +699,7 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
               ) : (
                 "Save as Draft"
               )}
-            </Button>
+            </Button> */}
 
             <Button
               variant="contained"

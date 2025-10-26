@@ -30,6 +30,8 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
   const [channels, setChannels] = useState({ whatsapp: true, sms: false });
   const [guestCounts, setGuestCounts] = useState<Record<string, number>>({});
   const [isSending, setIsSending] = useState(false);
+  const [isFamilyBased, setIsFamilyBased] = useState(false);
+  const [familyHeads, setFamilyHeads] = useState<any[]>([]);
 
   // ---------------------------
   // Fetch Templates
@@ -91,11 +93,79 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
     fetchGuestCounts();
   }, [eventId, session]);
 
+  const fetchFamilyHeads = async () => {
+    if (!eventId || !session?.accessToken) return;
+    try {
+      const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/family-heads/${eventId}`,
+        { headers: { Authorization: `Bearer ${session.accessToken}` } }
+      );
+      if (!res.ok) throw new Error("Failed to fetch family heads");
+      const data = await res.json();
+      setFamilyHeads(data.familyHeads || []);
+    } catch (err) {
+      console.error("Error fetching family heads:", err);
+      setFamilyHeads([]);
+    }
+  };
+  // Add this useEffect
+useEffect(() => {
+  if (isFamilyBased && selectedRecipient === "Family") {
+    fetchFamilyHeads();
+  }
+}, [isFamilyBased, selectedRecipient, eventId, session]);
+
   // ---------------------------
   // Get Numbers by Recipient
   // ---------------------------
+  // const getRecipientNumbers = async (): Promise<string[]> => {
+  //   if (!eventId || !session?.accessToken) return [];
+  //   try {
+  //     const res = await fetch(
+  //       `${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/event/${eventId}`,
+  //       { headers: { Authorization: `Bearer ${session.accessToken}` } }
+  //     );
+  //     if (!res.ok) throw new Error("Failed to fetch guests");
+  //     const data = await res.json();
+  //     const guests = data.guests || [];
+
+  //     let filteredGuests = guests;
+  //     if (selectedRecipient !== "Everyone") {
+  //       filteredGuests = guests.filter(
+  //         (g: any) => g.guest_category === selectedRecipient
+  //       );
+  //     }
+
+  //     // Collect numbers with +91 prefix
+  //     const smsNumbers: string[] = [];
+  //     const whatsappNumbers: string[] = [];
+
+  //     filteredGuests.forEach((g: any) => {
+  //       if (g.phoneNo) smsNumbers.push("+91" + g.phoneNo);
+  //       if (g.whatsappNo) whatsappNumbers.push("+91" + g.whatsappNo);
+  //     });
+
+  //     return channels.whatsapp ? whatsappNumbers : smsNumbers;
+  //   } catch (err) {
+  //     console.error("Error fetching recipient numbers:", err);
+  //     return [];
+  //   }
+  // };
+
   const getRecipientNumbers = async (): Promise<string[]> => {
     if (!eventId || !session?.accessToken) return [];
+    
+    if (isFamilyBased && selectedRecipient === "Family") {
+      // Return only family head numbers
+      const numbers: string[] = [];
+      familyHeads.forEach(head => {
+        if (channels.whatsapp && head.whatsappNo) numbers.push("+91" + head.whatsappNo);
+        if (channels.sms && head.phoneNo) numbers.push("+91" + head.phoneNo);
+      });
+      return [...new Set(numbers)]; // Remove duplicates
+    }
+    
+    // Existing individual logic
     try {
       const res = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/event/${eventId}`,
@@ -104,45 +174,99 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
       if (!res.ok) throw new Error("Failed to fetch guests");
       const data = await res.json();
       const guests = data.guests || [];
-
+  
       let filteredGuests = guests;
       if (selectedRecipient !== "Everyone") {
         filteredGuests = guests.filter(
           (g: any) => g.guest_category === selectedRecipient
         );
       }
-
-      // Collect numbers with +91 prefix
+  
       const smsNumbers: string[] = [];
       const whatsappNumbers: string[] = [];
-
+  
       filteredGuests.forEach((g: any) => {
         if (g.phoneNo) smsNumbers.push("+91" + g.phoneNo);
         if (g.whatsappNo) whatsappNumbers.push("+91" + g.whatsappNo);
       });
-
+  
       return channels.whatsapp ? whatsappNumbers : smsNumbers;
     } catch (err) {
       console.error("Error fetching recipient numbers:", err);
       return [];
     }
   };
+  
 
   // ---------------------------
   // Send Message
   // ---------------------------
+  // const handleSendMessage = async () => {
+  //   if (!messageContent.trim()) {
+  //     alert("Message cannot be empty.");
+  //     return;
+  //   }
+
+  //   const numbers = await getRecipientNumbers();
+  //   if (numbers.length === 0) {
+  //     alert("No recipient numbers found.");
+  //     return;
+  //   }
+
+  //   const types: ("sms" | "whatsapp")[] = [];
+  //   if (channels.sms) types.push("sms");
+  //   if (channels.whatsapp) types.push("whatsapp");
+  //   if (types.length === 0) {
+  //     alert("Please select at least one channel (SMS or WhatsApp).");
+  //     return;
+  //   }
+
+  //   setIsSending(true);
+  //   try {
+  //     for (const type of types) {
+  //       const res = await fetch(
+  //         `${process.env.NEXT_PUBLIC_API_URL}/api/message/send`,
+  //         {
+  //           method: "POST",
+  //           headers: {
+  //             "Content-Type": "application/json",
+  //             Authorization: `Bearer ${session?.accessToken}`,
+  //           },
+  //           body: JSON.stringify({
+  //             recipients: numbers,
+  //             message: messageContent,
+  //             type,
+  //             templateId: selectedTemplateId,  // 👈 add this
+  //             eventId,                         // 👈 add this
+  //           }),
+  //         }
+  //       );
+  //       const data = await res.json();
+  //       if (!data.success) throw new Error(data.error || "Failed to send message");
+  //     }
+
+  //     alert("Messages sent successfully!");
+  //     setMessageContent("");
+  //     setSelectedTemplateId("");
+  //   } catch (err: any) {
+  //     console.error("Error sending messages:", err);
+  //     alert("Failed to send messages: " + err.message);
+  //   } finally {
+  //     setIsSending(false);
+  //   }
+  // };
   const handleSendMessage = async () => {
     if (!messageContent.trim()) {
       alert("Message cannot be empty.");
       return;
     }
-
+  
     const numbers = await getRecipientNumbers();
     if (numbers.length === 0) {
       alert("No recipient numbers found.");
       return;
     }
-
+  
     const types: ("sms" | "whatsapp")[] = [];
     if (channels.sms) types.push("sms");
     if (channels.whatsapp) types.push("whatsapp");
@@ -150,7 +274,7 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
       alert("Please select at least one channel (SMS or WhatsApp).");
       return;
     }
-
+  
     setIsSending(true);
     try {
       for (const type of types) {
@@ -166,15 +290,16 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
               recipients: numbers,
               message: messageContent,
               type,
-              templateId: selectedTemplateId,  // 👈 add this
-              eventId,                         // 👈 add this
+              templateId: selectedTemplateId,
+              eventId,
+              isFamilyBased: isFamilyBased && selectedRecipient === "Family", // Add this
             }),
           }
         );
         const data = await res.json();
         if (!data.success) throw new Error(data.error || "Failed to send message");
       }
-
+  
       alert("Messages sent successfully!");
       setMessageContent("");
       setSelectedTemplateId("");
@@ -264,7 +389,38 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
               ))}
             </select>
           </div>
-
+          <div>
+    <h3 className="text-md font-semibold text-gray-700 mb-3">Invitation Type</h3>
+    <div className="flex space-x-6">
+      <label className="flex items-center cursor-pointer">
+        <input
+          type="radio"
+          name="invitationType"
+          value="individual"
+          checked={!isFamilyBased}
+          onChange={() => setIsFamilyBased(false)}
+          className="h-4 w-4 text-pink-600 border-gray-300 focus:ring-pink-500"
+        />
+        <span className="ml-2 text-gray-700">Individual</span>
+      </label>
+      <label className="flex items-center cursor-pointer">
+        <input
+          type="radio"
+          name="invitationType"
+          value="family"
+          checked={isFamilyBased}
+          onChange={() => setIsFamilyBased(true)}
+          className="h-4 w-4 text-pink-600 border-gray-300 focus:ring-pink-500"
+        />
+        <span className="ml-2 text-gray-700">Family-based</span>
+      </label>
+    </div>
+    {isFamilyBased && selectedRecipient === "Family" && (
+      <p className="text-sm text-gray-500 mt-2">
+        Only family heads will receive invitations with all family members listed
+      </p>
+    )}
+  </div>
           {/* Send Option */}
           <div>
             <h3 className="text-md font-semibold text-gray-700 mb-3">Send</h3>

@@ -646,7 +646,7 @@ const AddRoomPage: React.FC = () => {
                   {roomImageFile && ( <Typography /* ... */ > <CheckCircleIcon /> {roomImageFile.name} </Typography> )}
             </div>
             {/* Submit Button */}
-            <Button type="submit" variant="contained" disabled={submitting} fullWidth sx={{ /* ... */ }}>
+            <Button type="submit" variant="contained" disabled={submitting} fullWidth sx={{backgroundColor:"#e91e63" }}>
               {submitting ? <CircularProgress size={24} color="inherit" /> : <></> }
               <span className="ml-2">{submitStatus}</span>
             </Button>

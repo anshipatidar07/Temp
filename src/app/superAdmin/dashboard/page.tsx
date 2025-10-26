@@ -48,9 +48,9 @@ const WeddingDashboard = () => {
           <Typography variant="h4" className="font-bold text-gray-800 mb-2">
             Dashboard
           </Typography>
-          <Typography variant="body1" className="text-gray-600">
+          {/* <Typography variant="body1" className="text-gray-600">
             Welcome back, Sarah!
-          </Typography>
+          </Typography> */}
         </div>
 
         {/* Stats Cards */}

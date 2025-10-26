@@ -340,7 +340,7 @@ export default function Navbar(props: Props) {
     setDrawerOpen(!drawerOpen); 
   };
 
-  if (pathname === '/' || pathname === '/home' || pathname === '/event-selection') {
+  if (pathname === '/' || pathname === '/home' || pathname === '/event-selection' || pathname.startsWith('/superAdmin')) {
     return null;
   }
 

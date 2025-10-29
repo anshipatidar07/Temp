@@ -1,281 +1,3 @@
-// "use client"
-// import React, { useState } from 'react';
-// import { withAuth } from '../../components/withAuth';
-
-
-// interface ReportState {
-//   reportType: string;
-//   transportationDetail: string;
-//   exportOptions: {
-//     pdf: boolean;
-//     excel: boolean;
-//     printFriendly: boolean;
-//     emailDelivery: boolean;
-//   };
-// }
-
-// const ReportsPage: React.FC = () => {
-//   const [reportState, setReportState] = useState<ReportState>({
-//     reportType: 'guestList',
-//     transportationDetail: 'concise',
-//     exportOptions: {
-//       pdf: true,
-//       excel: false,
-//       printFriendly: false,
-//       emailDelivery: false
-//     }
-//   });
-
-//   const handleReportTypeChange = (value: string) => {
-//     setReportState(prev => ({
-//       ...prev,
-//       reportType: value
-//     }));
-//   };
-
-//   const handleTransportationDetailChange = (value: string) => {
-//     setReportState(prev => ({
-//       ...prev,
-//       transportationDetail: value
-//     }));
-//   };
-
-//   const handleExportOptionChange = (option: keyof ReportState['exportOptions']) => (
-//     checked: boolean
-//   ) => {
-//     setReportState(prev => ({
-//       ...prev,
-//       exportOptions: {
-//         ...prev.exportOptions,
-//         [option]: checked
-//       }
-//     }));
-//   };
-
-//   const handleGenerateReport = () => {
-//     console.log('Generating report with options:', reportState);
-//     // Handle report generation logic here
-//   };
-
-//   const goBack = () => {
-//     console.log('Going back...');
-//     // Handle navigation back
-//   };
-
-//   return (
-//     <div className="min-h-screen bg-gray-50">
-//       <div className="max-w-4xl mx-auto p-4 sm:p-6">
-//         {/* Header */}
-//         <div className="flex items-center mb-6 sm:mb-8">
-//           <button 
-//             onClick={goBack}
-//             className="p-1 sm:p-2 mr-2 sm:mr-3 rounded-full hover:bg-gray-100 transition-colors duration-200"
-//           >
-//             <svg 
-//               className="w-5 h-5 sm:w-6 sm:h-6 text-gray-600" 
-//               fill="none" 
-//               stroke="currentColor" 
-//               viewBox="0 0 24 24"
-//             >
-//               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-//             </svg>
-//           </button>
-//           <h1 className="text-2xl sm:text-3xl font-medium text-gray-900">
-//             Reports
-//           </h1>
-//         </div>
-
-//         {/* Main Content */}
-//         <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-4 sm:p-6 lg:p-8">
-//           <div className="flex flex-col lg:flex-row gap-6 lg:gap-8">
-            
-//             {/* Report Type Section */}
-//             <div className="flex-1">
-//               <h2 className="text-base sm:text-lg font-medium text-gray-900 mb-4">
-//                 Report Type
-//               </h2>
-              
-//               <div className="space-y-3">
-//                 {/* Guest List */}
-//                 <label className="flex items-center cursor-pointer group">
-//                   <input
-//                     type="radio"
-//                     name="reportType"
-//                     value="guestList"
-//                     checked={reportState.reportType === 'guestList'}
-//                     onChange={(e) => handleReportTypeChange(e.target.value)}
-//                     className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-//                   />
-//                   <span className="ml-3 text-sm sm:text-base text-gray-700 group-hover:text-gray-900">
-//                     Guest List
-//                   </span>
-//                 </label>
-
-//                 {/* Room Allocation Summary */}
-//                 <label className="flex items-center cursor-pointer group">
-//                   <input
-//                     type="radio"
-//                     name="reportType"
-//                     value="roomAllocation"
-//                     checked={reportState.reportType === 'roomAllocation'}
-//                     onChange={(e) => handleReportTypeChange(e.target.value)}
-//                     className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-//                   />
-//                   <span className="ml-3 text-sm sm:text-base text-gray-700 group-hover:text-gray-900">
-//                     Room Allocation Summary
-//                   </span>
-//                 </label>
-
-//                 {/* Transportation Schedules */}
-//                 <div>
-//                   <label className="flex items-center cursor-pointer group">
-//                     <input
-//                       type="radio"
-//                       name="reportType"
-//                       value="transportationSchedules"
-//                       checked={reportState.reportType === 'transportationSchedules'}
-//                       onChange={(e) => handleReportTypeChange(e.target.value)}
-//                       className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-//                     />
-//                     <span className="ml-3 text-sm sm:text-base text-gray-700 group-hover:text-gray-900">
-//                       Transportation Schedules
-//                     </span>
-//                   </label>
-                  
-//                   {/* Nested Transportation Options */}
-//                   {reportState.reportType === 'transportationSchedules' && (
-//                     <div className="ml-7 sm:ml-10 mt-2 space-y-2 border-l-2 border-gray-200 pl-4 sm:pl-6">
-//                       <label className="flex items-center cursor-pointer group">
-//                         <input
-//                           type="radio"
-//                           name="transportationDetail"
-//                           value="concise"
-//                           checked={reportState.transportationDetail === 'concise'}
-//                           onChange={(e) => handleTransportationDetailChange(e.target.value)}
-//                           className="w-3 h-3 sm:w-4 sm:h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-//                         />
-//                         <span className="ml-2 sm:ml-3 text-sm text-gray-600 group-hover:text-gray-800">
-//                           Concise
-//                         </span>
-//                       </label>
-                      
-//                       <label className="flex items-center cursor-pointer group">
-//                         <input
-//                           type="radio"
-//                           name="transportationDetail"
-//                           value="detailed"
-//                           checked={reportState.transportationDetail === 'detailed'}
-//                           onChange={(e) => handleTransportationDetailChange(e.target.value)}
-//                           className="w-3 h-3 sm:w-4 sm:h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-//                         />
-//                         <span className="ml-2 sm:ml-3 text-sm text-gray-600 group-hover:text-gray-800">
-//                           Detailed
-//                         </span>
-//                       </label>
-//                     </div>
-//                   )}
-//                 </div>
-
-//                 {/* Pickup Route Sheets */}
-//                 <label className="flex items-center cursor-pointer group">
-//                   <input
-//                     type="radio"
-//                     name="reportType"
-//                     value="pickupRouteSheets"
-//                     checked={reportState.reportType === 'pickupRouteSheets'}
-//                     onChange={(e) => handleReportTypeChange(e.target.value)}
-//                     className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-//                   />
-//                   <span className="ml-3 text-sm sm:text-base text-gray-700 group-hover:text-gray-900">
-//                     Pickup Route Sheets
-//                   </span>
-//                 </label>
-//               </div>
-//             </div>
-
-//             {/* Divider for mobile */}
-//             <div className="lg:hidden border-t border-gray-200"></div>
-
-//             {/* Export Options Section */}
-//             <div className="flex-1">
-//               <h2 className="text-base sm:text-lg font-medium text-gray-900 mb-4">
-//                 Export Options
-//               </h2>
-              
-//               <div className="space-y-3">
-//                 {/* PDF */}
-//                 <label className="flex items-center cursor-pointer group">
-//                   <input
-//                     type="checkbox"
-//                     checked={reportState.exportOptions.pdf}
-//                     onChange={(e) => handleExportOptionChange('pdf')(e.target.checked)}
-//                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-//                   />
-//                   <span className="ml-3 text-sm sm:text-base text-gray-700 group-hover:text-gray-900">
-//                     PDF
-//                   </span>
-//                 </label>
-
-//                 {/* Excel */}
-//                 <label className="flex items-center cursor-pointer group">
-//                   <input
-//                     type="checkbox"
-//                     checked={reportState.exportOptions.excel}
-//                     onChange={(e) => handleExportOptionChange('excel')(e.target.checked)}
-//                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-//                   />
-//                   <span className="ml-3 text-sm sm:text-base text-gray-700 group-hover:text-gray-900">
-//                     Excel
-//                   </span>
-//                 </label>
-
-//                 {/* Print-friendly */}
-//                 <label className="flex items-center cursor-pointer group">
-//                   <input
-//                     type="checkbox"
-//                     checked={reportState.exportOptions.printFriendly}
-//                     onChange={(e) => handleExportOptionChange('printFriendly')(e.target.checked)}
-//                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-//                   />
-//                   <span className="ml-3 text-sm sm:text-base text-gray-700 group-hover:text-gray-900">
-//                     Print-friendly
-//                   </span>
-//                 </label>
-
-//                 {/* Email Delivery */}
-//                 <label className="flex items-center cursor-pointer group">
-//                   <input
-//                     type="checkbox"
-//                     checked={reportState.exportOptions.emailDelivery}
-//                     onChange={(e) => handleExportOptionChange('emailDelivery')(e.target.checked)}
-//                     className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-//                   />
-//                   <span className="ml-3 text-sm sm:text-base text-gray-700 group-hover:text-gray-900">
-//                     Email Delivery
-//                   </span>
-//                 </label>
-//               </div>
-//             </div>
-//           </div>
-
-//           {/* Generate Report Button */}
-//           <div className="flex justify-end mt-6 sm:mt-8 pt-4 sm:pt-6 border-t border-gray-200">
-//             <button
-//               onClick={handleGenerateReport}
-//               className="w-full sm:w-auto bg-pink-400 hover:bg-pink-500 text-white font-medium py-3 px-6 sm:px-8 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-pink-400 focus:ring-offset-2"
-//             >
-//               Generate Report
-//             </button>
-//           </div>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default withAuth(ReportsPage);
-
-
 "use client"
 import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -292,6 +14,13 @@ interface ReportState {
     printFriendly: boolean;
     emailDelivery: boolean;
   };
+
+  guestListColumns: {
+    rsvpStatus: boolean;
+    gender: boolean;
+    guestSide: boolean;
+    transports: boolean;
+  };
 }
 
 export default function ReportsPage() {
@@ -303,7 +32,14 @@ export default function ReportsPage() {
       excel: false,
       printFriendly: false,
       emailDelivery: false
-    }
+    },
+    // Initialize new guest list column options
+    guestListColumns: {
+      rsvpStatus: true,
+      gender: true,
+      guestSide: true,
+      transports: true,
+    },
   });
   const [isDownloading, setIsDownloading] = useState(false);
   const [message, setMessage] = useState('');
@@ -338,6 +74,18 @@ export default function ReportsPage() {
     }));
   };
 
+  const handleGuestListColumnChange = (column: keyof ReportState['guestListColumns']) => (
+    checked: boolean
+  ) => {
+    setReportState(prev => ({
+      ...prev,
+      guestListColumns: {
+        ...prev.guestListColumns,
+        [column]: checked
+      }
+    }));
+  };
+
   const getFileName = (reportType: string, exportOptions: ReportState['exportOptions']) => {
     let baseName = reportType.replace(/([A-Z])/g, '-$1').toLowerCase();
     if (exportOptions.pdf) return `${baseName}_report.pdf`;
@@ -364,44 +112,70 @@ export default function ReportsPage() {
     }
 
     try {
-      const queryParams = new URLSearchParams({
+      const { reportType, exportOptions, guestListColumns } = reportState;
+      const baseParams = {
         eventId: selectedEvent.id,
         accessToken: session.accessToken,
-        reportType: reportState.reportType,
+        reportType: reportType,
         transportationDetail: reportState.transportationDetail,
-        exportPdf: String(reportState.exportOptions.pdf),
-        exportExcel: String(reportState.exportOptions.excel),
-        exportPrintFriendly: String(reportState.exportOptions.printFriendly),
-        exportEmailDelivery: String(reportState.exportOptions.emailDelivery),
-      }).toString();
+        ...(reportType === 'guestList' && {
+          showRsvpStatus: String(guestListColumns.rsvpStatus),
+          showGender: String(guestListColumns.gender),
+          showGuestSide: String(guestListColumns.guestSide),
+          showTransports: String(guestListColumns.transports),
+        }),
+      };
 
-      const res = await fetch(`/api/report?${queryParams}`);
+      const downloadReport = async (exportPdf: boolean, exportExcel: boolean) => {
+        const currentParams = new URLSearchParams({
+          ...baseParams,
+          exportPdf: String(exportPdf),
+          exportExcel: String(exportExcel),
+        }).toString();
 
-      if (!res.ok) {
-        setMessage(`Error: Failed to generate report (${res.status} ${res.statusText}). Check server logs.`);
-        const errorText = await res.text();
-        console.error("API Error Response:", errorText);
+        const res = await fetch(`/api/report?${currentParams}`);
+
+        if (!res.ok) {
+          const errorText = await res.text();
+          throw new Error(`Failed to generate ${exportPdf ? 'PDF' : 'Excel'} report (${res.status} ${res.statusText}): ${errorText}`);
+        }
+
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+
+        a.style.display = 'none';
+        a.href = url;
+        a.download = getFileName(reportType, { ...exportOptions, pdf: exportPdf, excel: exportExcel });
+
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        window.URL.revokeObjectURL(url);
+      };
+
+      const downloadPromises = [];
+
+      if (exportOptions.pdf) {
+        downloadPromises.push(downloadReport(true, false));
+      }
+      if (exportOptions.excel) {
+        downloadPromises.push(downloadReport(false, true));
+      }
+
+      if (downloadPromises.length === 0) {
+        setMessage("Please select at least one export format (PDF or Excel).");
         return;
       }
 
-      const blob = await res.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
+      await Promise.all(downloadPromises);
 
-      a.style.display = 'none';
-      a.href = url;
-      a.download = getFileName(reportState.reportType, reportState.exportOptions);
-
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-
-      window.URL.revokeObjectURL(url);
       setMessage("Download successful!");
 
-    } catch (error) {
+    } catch (error: any) {
       console.error("Download failed:", error);
-      setMessage("An unexpected error occurred during download.");
+      setMessage(`An unexpected error occurred during download: ${error.message || ''}`);
     } finally {
       setIsDownloading(false);
       setTimeout(() => setMessage(''), 5000); 
@@ -461,6 +235,57 @@ export default function ReportsPage() {
                   </span>
                 </label>
 
+                {/* Guest List Column Selection (only if reportType is guestList) */}
+                {reportState.reportType === 'guestList' && (
+                  <div className="ml-6 border-l-2 border-gray-200 pl-3 space-y-2">
+                    <p className="text-sm font-medium text-gray-700">Include Columns:</p>
+                    <label className="flex items-center cursor-pointer group">
+                      <input
+                        type="checkbox"
+                        checked={reportState.guestListColumns.rsvpStatus}
+                        onChange={(e) => handleGuestListColumnChange('rsvpStatus')(e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                      />
+                      <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                        RSVP Status
+                      </span>
+                    </label>
+                    <label className="flex items-center cursor-pointer group">
+                      <input
+                        type="checkbox"
+                        checked={reportState.guestListColumns.gender}
+                        onChange={(e) => handleGuestListColumnChange('gender')(e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                      />
+                      <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                        Gender
+                      </span>
+                    </label>
+                    <label className="flex items-center cursor-pointer group">
+                      <input
+                        type="checkbox"
+                        checked={reportState.guestListColumns.guestSide}
+                        onChange={(e) => handleGuestListColumnChange('guestSide')(e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                      />
+                      <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                        Guest Side
+                      </span>
+                    </label>
+                    <label className="flex items-center cursor-pointer group">
+                      <input
+                        type="checkbox"
+                        checked={reportState.guestListColumns.transports}
+                        onChange={(e) => handleGuestListColumnChange('transports')(e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                      />
+                      <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                        Transports
+                      </span>
+                    </label>
+                  </div>
+                )}
+
                 {/* Room Allocation Summary */}
                 <label className="flex items-center cursor-pointer group">
                   <input
@@ -492,23 +317,9 @@ export default function ReportsPage() {
                     </span>
                   </label>
                   
-                
                 </div>
 
-                {/* Pickup Route Sheets */}
-                <label className="flex items-center cursor-pointer group">
-                  <input
-                    type="radio"
-                    name="reportType"
-                    value="pickupRouteSheets"
-                    checked={reportState.reportType === 'pickupRouteSheets'}
-                    onChange={(e) => handleReportTypeChange(e.target.value)}
-                    className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-                  />
-                  <span className="ml-3 text-sm sm:text-base text-gray-700 group-hover:text-gray-900">
-                    Pickup Route Sheets
-                  </span>
-                </label>
+                
               </div>
             </div>
 
@@ -548,31 +359,6 @@ export default function ReportsPage() {
                   </span>
                 </label>
 
-                {/* Print-friendly */}
-                <label className="flex items-center cursor-pointer group">
-                  <input
-                    type="checkbox"
-                    checked={reportState.exportOptions.printFriendly}
-                    onChange={(e) => handleExportOptionChange('printFriendly')(e.target.checked)}
-                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                  />
-                  <span className="ml-3 text-sm sm:text-base text-gray-700 group-hover:text-gray-900">
-                    Print-friendly
-                  </span>
-                </label>
-
-                {/* Email Delivery */}
-                <label className="flex items-center cursor-pointer group">
-                  <input
-                    type="checkbox"
-                    checked={reportState.exportOptions.emailDelivery}
-                    onChange={(e) => handleExportOptionChange('emailDelivery')(e.target.checked)}
-                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                  />
-                  <span className="ml-3 text-sm sm:text-base text-gray-700 group-hover:text-gray-900">
-                    Email Delivery
-                  </span>
-                </label>
               </div>
             </div>
           </div>

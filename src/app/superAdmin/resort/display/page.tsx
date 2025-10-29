@@ -9,7 +9,6 @@ import { RootState } from '../../../../lib/store'; // Adjust path as needed
 // Use the same Resort interface from your ResortSelector
 interface Resort {
   id: string; 
-  resort_id: string;
   resort_name: string;
   location: {
     city: string;
@@ -71,7 +70,7 @@ const AllResortsPage: React.FC = () => {
 
   if (isLoading) {
     return (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', marginLeft: "var(--drawer-width, 240px)" }}>
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
             <p style={{ fontSize: '18px', color: '#555' }}>Loading Resorts...</p>
             {/* You can add a CircularProgress component here */}
         </div>
@@ -79,7 +78,7 @@ const AllResortsPage: React.FC = () => {
   }
 
   return (
-    <div style={{ minHeight: "100vh", backgroundColor: "#f5f5f5", marginLeft: "var(--drawer-width, 240px)", padding: "24px" }}>
+    <div style={{ minHeight: "100vh", backgroundColor: "#f5f5f5", padding: "24px" }}>
       <h2 style={{ fontSize: "24px", fontWeight: "bold", marginBottom: "24px", color: '#333' }}>
         All Resorts
       </h2>

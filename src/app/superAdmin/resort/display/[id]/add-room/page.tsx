@@ -507,6 +507,9 @@ const AddRoomPage: React.FC = () => {
   const [roomType, setRoomType] = useState<string>(""); // State name is fine
   const [capacity, setCapacity] = useState<string>("");
   const [roomImageFile, setRoomImageFile] = useState<File | null>(null);
+  // --- Bulk mode states ---
+  const [mode, setMode] = useState<'single' | 'bulk'>("single");
+  const [bulkRoomsInput, setBulkRoomsInput] = useState<string>(""); // e.g. 101,102,201-210, G1-G5
 
   // --- UI States (no changes) ---
   const [submitting, setSubmitting] = useState(false);
@@ -550,11 +553,59 @@ const AddRoomPage: React.FC = () => {
     return data.imageUrl;
   };
 
+  // --- Helper: parse bulk room input supporting commas and ranges ---
+  const parseBulkRooms = (input: string): string[] => {
+    const parts = input
+      .split(/[\n,]/)
+      .map(s => s.trim())
+      .filter(Boolean);
+
+    const result: string[] = [];
+
+    for (const part of parts) {
+      // Range like 101-110 or A1-A5
+      const rangeMatch = part.match(/^(.*?)(\d+)\s*-\s*(.*?)(\d+)$/);
+      if (rangeMatch) {
+        const [, prefixStart, startNumStr, prefixEnd, endNumStr] = rangeMatch;
+        if (prefixStart !== prefixEnd) {
+          // Different prefixes, treat as literal entries
+          result.push(part);
+          continue;
+        }
+        const start = parseInt(startNumStr, 10);
+        const end = parseInt(endNumStr, 10);
+        if (Number.isFinite(start) && Number.isFinite(end) && end >= start) {
+          const padWidth = Math.max(startNumStr.length, endNumStr.length);
+          for (let n = start; n <= end; n++) {
+            const numStr = String(n).padStart(padWidth, '0');
+            result.push(`${prefixStart}${numStr}`);
+          }
+          continue;
+        }
+      }
+      // Single entry
+      result.push(part);
+    }
+    // De-duplicate while preserving order
+    const seen = new Set<string>();
+    const unique: string[] = [];
+    for (const r of result) {
+      if (!seen.has(r)) { seen.add(r); unique.push(r); }
+    }
+    return unique;
+  };
+
   // --- Form Submission ---
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!resortId) { /* ... validation ... */ }
-    if (!roomNo) { /* ... validation ... */ }
+    if (!resortId) { setSnackbar({ open: true, message: "Resort ID is missing.", severity: "error" }); return; }
+
+    // Compute list of roomNos based on mode
+    const roomNumbers: string[] = mode === 'single' ? (roomNo ? [roomNo] : []) : parseBulkRooms(bulkRoomsInput);
+    if (roomNumbers.length === 0) {
+      setSnackbar({ open: true, message: mode === 'single' ? "Please enter a Room Number." : "Enter room numbers (comma or ranges like 101-110).", severity: "error" });
+      return;
+    }
 
     setSubmitting(true);
     setSubmitStatus("Uploading image...");
@@ -563,34 +614,50 @@ const AddRoomPage: React.FC = () => {
       // --- Step 1: Upload Image ---
       const uploadedImageUrl = await uploadRoomImage();
 
-      // --- Step 2: Prepare Room Data ---
-      setSubmitStatus("Saving room data...");
-      const roomData = {
-        resortId,
-        roomNo: roomNo || null,
-        // room_name: roomName || null, // Your controller doesn't seem to use this, but keep if needed
-        // --- FIX 1: Send 'type' instead of 'room_type' ---
-        type: roomType || null,
-        capacity: capacity || null,
-        // --- FIX 2: Send 'image' instead of 'imageUrl' ---
-        image: uploadedImageUrl, // Pass the uploaded image URL
-        // Occupants/keyholder fields are omitted as the form doesn't collect them
-      };
-
-      // --- Step 3: Send JSON data ---
-      const response = await fetch(`${API_URL}/api/room/create`, { // Ensure this URL matches your backend route
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(roomData),
-      });
-
-      const result = await response.json();
-      if (!response.ok) {
-        throw new Error(result.error || result.details || "Failed to create room");
+      // --- Step 2: Create rooms ---
+      if (roomNumbers.length === 1) {
+        setSubmitStatus("Saving room data...");
+        const response = await fetch(`${API_URL}/api/room/create`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            resortId,
+            roomNo: roomNumbers[0],
+            type: roomType || null,
+            capacity: capacity || null,
+            image: uploadedImageUrl,
+          }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || result.details || "Failed to create room");
+        setSnackbar({ open: true, message: "Room added successfully!", severity: "success" });
+        setTimeout(() => router.back(), 1200);
+      } else {
+        let successCount = 0;
+        let failCount = 0;
+        for (let i = 0; i < roomNumbers.length; i++) {
+          const rn = roomNumbers[i];
+          setSubmitStatus(`Creating rooms ${i + 1}/${roomNumbers.length}...`);
+          try {
+            const response = await fetch(`${API_URL}/api/room/create`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                resortId,
+                roomNo: rn,
+                type: roomType || null,
+                capacity: capacity || null,
+                image: uploadedImageUrl,
+              }),
+            });
+            if (!response.ok) failCount++; else successCount++;
+          } catch {
+            failCount++;
+          }
+        }
+        setSnackbar({ open: true, message: `Created ${successCount} room(s). ${failCount > 0 ? failCount + ' failed.' : ''}`, severity: failCount > 0 ? "error" : "success" });
+        if (failCount === 0) setTimeout(() => router.back(), 1200);
       }
-
-      setSnackbar({ open: true, message: "Room added successfully!", severity: "success" });
-      setTimeout(() => router.back(), 1500);
 
     } catch (err: unknown) {
       // ... (error handling) ...
@@ -609,42 +676,61 @@ const AddRoomPage: React.FC = () => {
   if (!resortId) { /* ... (loading state) ... */ }
 
   return (
-    // --- JSX Structure (No changes needed in the form inputs themselves) ---
     <div className="flex items-center justify-center min-h-screen bg-gray-50 p-4 sm:p-6 md:p-8" style={{ marginLeft: "var(--drawer-width, 0px)" }}>
         <div className="w-full max-w-lg bg-white rounded-xl shadow-md p-6 sm:p-8 relative">
-          <button onClick={() => router.back()} title="Go Back" style={{ /* ... */ }}> <ArrowBackIcon /> </button>
-          <Typography variant="h5" component="h2" className="text-center font-semibold text-gray-800 mb-6"> Add New Room </Typography>
+          <button onClick={() => router.back()} title="Go Back" style={{ cursor:"pointer", background:"none", border:"none", position:"absolute", top:16, left:16 }}> <ArrowBackIcon /> </button>
+          <Typography variant="h5" component="h2" className="text-center font-semibold text-gray-800 mb-6"> Add Room(s) </Typography>
 
           <Box component="form" className="space-y-4" onSubmit={handleSubmit}>
-            {/* Room Number */}
-            <div>
-              <label className="text-sm font-medium text-black">Room Number</label>
-              <input type="text" placeholder="e.g., 101, G-05" value={roomNo} onChange={(e) => setRoomNo(e.target.value)} className={inputClass}/>
+            {/* Mode Toggle */}
+            <div className="flex gap-2">
+              <Button variant={mode === 'single' ? 'contained' : 'outlined'} onClick={() => setMode('single')} sx={{ textTransform:"none" }}>Single</Button>
+              <Button variant={mode === 'bulk' ? 'contained' : 'outlined'} onClick={() => setMode('bulk')} sx={{ textTransform:"none" }}>Bulk</Button>
             </div>
-            {/* Room Name
-            <div>
-              <label className="text-sm font-medium text-black">Room Name (Optional)</label>
-              <input type="text" placeholder="e.g., Honeymoon Suite" value={roomName} onChange={(e) => setRoomName(e.target.value)} className={inputClass} />
-            </div> */}
-            {/* Room Type */}
+
+            {mode === 'single' ? (
+              <div>
+                <label className="text-sm font-medium text-black">Room Number</label>
+                <input type="text" placeholder="e.g., 101, G-05" value={roomNo} onChange={(e) => setRoomNo(e.target.value)} className={inputClass}/>
+              </div>
+            ) : (
+              <div>
+                <label className="text-sm font-medium text-black">Room Numbers (comma or ranges)</label>
+                <textarea
+                  placeholder="Examples: 101,102,103 or 201-210 or A01-A05"
+                  value={bulkRoomsInput}
+                  onChange={(e) => setBulkRoomsInput(e.target.value)}
+                  className="w-full px-3 py-2 mt-1 rounded-md bg-gray-100 text-[#4B5563] placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-pink-500 focus:bg-white sm:text-base text-sm"
+                  rows={3}
+                />
+              </div>
+            )}
+
+            {/* Shared Fields */}
             <div>
               <label className="text-sm font-medium text-black">Room Type</label>
               <input type="text" placeholder="e.g., Deluxe King" value={roomType} onChange={(e) => setRoomType(e.target.value)} className={inputClass}/>
             </div>
-            {/* Capacity */}
             <div>
               <label className="text-sm font-medium text-black">Capacity</label>
               <input type="number" placeholder="e.g., 2" value={capacity} onChange={(e) => setCapacity(e.target.value)} className={inputClass} min="0"/>
             </div>
-            {/* Image Upload */}
+
+            {/* Image Upload (applied to all, optional) */}
             <div>
-                 <label className="text-sm font-medium text-black block mb-1">Room Image (Optional)</label>
-                 <Button variant="outlined" component="label" startIcon={<CloudUploadIcon />} sx={{ /* ... */ }}>
+                 <label className="text-sm font-medium text-black block mb-1">Room Image (Optional, reused for all)</label>
+                 <Button variant="outlined" component="label" startIcon={<CloudUploadIcon />} sx={{ textTransform:"none" }}>
                     Upload Image
                     <input type="file" hidden accept="image/*" onChange={handleFileChange} />
                   </Button>
-                  {roomImageFile && ( <Typography /* ... */ > <CheckCircleIcon /> {roomImageFile.name} </Typography> )}
+                  {roomImageFile && (
+                    <Typography variant="body2" className="text-green-600 mt-2 flex items-center">
+                      <CheckCircleIcon fontSize="small" className="mr-1" />
+                      {roomImageFile.name}
+                    </Typography>
+                  )}
             </div>
+
             {/* Submit Button */}
             <Button type="submit" variant="contained" disabled={submitting} fullWidth sx={{backgroundColor:"#e91e63" }}>
               {submitting ? <CircularProgress size={24} color="inherit" /> : <></> }
@@ -652,7 +738,6 @@ const AddRoomPage: React.FC = () => {
             </Button>
           </Box>
         </div>
-        {/* Snackbar */}
         <Snackbar open={snackbar.open} autoHideDuration={6000} onClose={handleCloseSnackbar} anchorOrigin={{ vertical: "bottom", horizontal: "center" }}>
           <Alert onClose={handleCloseSnackbar} severity={snackbar.severity} sx={{ width: "100%" }}> {snackbar.message} </Alert>
         </Snackbar>

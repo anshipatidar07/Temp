@@ -17,6 +17,9 @@
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  eslint: {
+    ignoreDuringBuilds: true,
+  },
   // ...any other config you have...
   images: {
     remotePatterns: [

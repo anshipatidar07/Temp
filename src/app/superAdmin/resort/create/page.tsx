@@ -1334,7 +1334,7 @@ const CreateResortPage: React.FC = () => {
   const { data: session } = useSession();
 
   // --- Form States ---
-  const [resortId, setResortId] = useState<string>("");
+  // Removed manual resortId entry; backend will use auto-generated id
   const [resortName, setResortName] = useState<string>("");
   const [resortDescription, setResortDescription] = useState<string>("");
   const [location, setLocation] = useState({ address: "", city: "", state: "", country: "", zipcode: "" });
@@ -1342,6 +1342,7 @@ const CreateResortPage: React.FC = () => {
   const [amenities, setAmenities] = useState<string[]>([]);
   const [capacity, setCapacity] = useState({ total_occupancy: "" });
   const [policies, setPolicies] = useState({ check_in_time: "", check_out_time: "", cancellation_policy: "", pet_policy: "", smoking_policy: "", guest_policy: "" });
+  const [additionalPolicies, setAdditionalPolicies] = useState<Array<{ key: string; value: string }>>([]);
   const [eventSpaces, setEventSpaces] = useState<EventSpace[]>([]);
 
   // --- NEW Image States ---
@@ -1363,6 +1364,13 @@ const CreateResortPage: React.FC = () => {
   const handleContactChange = (e: React.ChangeEvent<HTMLInputElement>) => setContact({ ...contact, [e.target.name]: e.target.value });
   const handleCapacityChange = (e: React.ChangeEvent<HTMLInputElement>) => setCapacity({ ...capacity, [e.target.name]: e.target.value });
   const handlePolicyChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setPolicies({ ...policies, [e.target.name]: e.target.value });
+  const handleAdditionalPolicyChange = (index: number, field: 'key' | 'value', val: string) => {
+    const next = [...additionalPolicies];
+    next[index] = { ...next[index], [field]: val };
+    setAdditionalPolicies(next);
+  };
+  const addAdditionalPolicy = () => setAdditionalPolicies([...additionalPolicies, { key: "", value: "" }]);
+  const removeAdditionalPolicy = (index: number) => setAdditionalPolicies(additionalPolicies.filter((_, i) => i !== index));
   const addEventSpace = () => setEventSpaces([...eventSpaces, { space_name: "", capacity: "", indoor_outdoor: "" }]);
   const removeEventSpace = (index: number) => setEventSpaces(eventSpaces.filter((_, i) => i !== index));
   const handleEventSpaceChange = (index: number, field: keyof EventSpace, value: string) => {
@@ -1440,7 +1448,7 @@ const CreateResortPage: React.FC = () => {
   // --- Form Submission ---
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!resortId || !resortName) {
+    if (!resortName) {
       setSnackbar({ open: true, message: "Please fill in Resort Name and Resort ID.", severity: "error" });
       return;
     }
@@ -1462,7 +1470,6 @@ const CreateResortPage: React.FC = () => {
       // --- Step 2: Assemble JSON data ---
       setSubmitStatus("Saving resort data...");
       const newResortData = {
-        resort_id: resortId,
         resort_name: resortName,
         resort_description: resortDescription || null,
         location: location,
@@ -1472,7 +1479,13 @@ const CreateResortPage: React.FC = () => {
         capacity_info: {
           total_occupancy: parseInt(capacity.total_occupancy, 10) || null,
         },
-        policies: policies,
+        policies: {
+          ...policies,
+          ...additionalPolicies.reduce((acc, cur) => {
+            if (cur.key && cur.value) acc[cur.key] = cur.value;
+            return acc;
+          }, {} as Record<string, string>),
+        },
         facilities: {
           event_spaces: eventSpaces.map((space) => ({
             ...space,
@@ -1494,7 +1507,7 @@ const CreateResortPage: React.FC = () => {
       }
 
       setSnackbar({ open: true, message: "Resort created successfully!", severity: "success" });
-      router.push("/resort/display");
+      router.push("/superAdmin/resort/display");
     } catch (err: unknown) {
       let errorMessage = "An unexpected error occurred.";
       if (err instanceof Error) errorMessage = err.message;
@@ -1543,19 +1556,7 @@ const CreateResortPage: React.FC = () => {
                   className={inputClass}
                 />
               </div>
-              <div>
-                <label className="text-sm font-medium text-black">
-                  Resort ID
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g., grand-hyatt-goa"
-                  required
-                  value={resortId}
-                  onChange={(e) => setResortId(e.target.value)}
-                  className={inputClass}
-                />
-              </div>
+              {/* Removed manual Resort ID field; id will be auto-generated */}
             </div>
             <div>
               <label className="text-sm font-medium text-black">
@@ -1670,9 +1671,8 @@ const CreateResortPage: React.FC = () => {
             {/* --- Amenities & Capacity --- */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-sm font-medium text-black">
-                  Amenities
-                </label>
+                <label className="text-sm font-medium text-black">Amenities</label>
+                <div className="p-3 bg-gray-50 rounded-md mt-1">
                 <Autocomplete
                   multiple
                   freeSolo
@@ -1699,6 +1699,7 @@ const CreateResortPage: React.FC = () => {
                   )}
                   sx={{ mt: "4px" }}
                 />
+                </div>
               </div>
               <div>
                 <label className="text-sm font-medium text-black">
@@ -1766,6 +1767,37 @@ const CreateResortPage: React.FC = () => {
                 <input type="text" placeholder="Smoking Policy" name="smoking_policy" value={policies.smoking_policy} onChange={handlePolicyChange} className={inputClass} />
                 <textarea placeholder="Cancellation Policy" name="cancellation_policy" value={policies.cancellation_policy} onChange={handlePolicyChange} className={`${textareaClass} h-20 sm:col-span-2`} />
                 <textarea placeholder="Guest Policy" name="guest_policy" value={policies.guest_policy} onChange={handlePolicyChange} className={`${textareaClass} h-20 sm:col-span-2`} />
+              </div>
+              {/* Additional Policies (key-value) */}
+              <div className="mt-3 p-3 bg-gray-50 rounded-md">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-sm font-medium text-black">Additional Policies</span>
+                  <button type="button" onClick={addAdditionalPolicy} className="text-pink-600 text-sm">+ Add</button>
+                </div>
+                {additionalPolicies.length === 0 && (
+                  <p className="text-xs text-gray-500">Add custom policy key/value pairs, e.g. "Early Check-in" → "Subject to availability"</p>
+                )}
+                <div className="space-y-2">
+                  {additionalPolicies.map((row, idx) => (
+                    <div key={idx} className="grid grid-cols-12 gap-2">
+                      <input
+                        type="text"
+                        placeholder="Key (e.g., Early Check-in)"
+                        value={row.key}
+                        onChange={(e) => handleAdditionalPolicyChange(idx, 'key', e.target.value)}
+                        className={`col-span-5 ${inputClass}`}
+                      />
+                      <input
+                        type="text"
+                        placeholder="Value (e.g., Subject to availability)"
+                        value={row.value}
+                        onChange={(e) => handleAdditionalPolicyChange(idx, 'value', e.target.value)}
+                        className={`col-span-6 ${inputClass}`}
+                      />
+                      <button type="button" onClick={() => removeAdditionalPolicy(idx)} className="col-span-1 text-red-600 text-sm">✖</button>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 

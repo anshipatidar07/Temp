@@ -13,7 +13,6 @@ import { Button } from '@mui/material'; // Import Button
 // --- INTERFACES ---
 interface Resort {
   id: string;
-  resort_id: string;
   resort_name: string;
   resort_description: string;
   images: {
@@ -143,7 +142,7 @@ const ResortDetailsPage: React.FC = () => {
   // --- Render Loading State ---
   if (isLoading) {
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '100vh', marginLeft: "var(--drawer-width, 240px)" }}>
+        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
             <CircularProgress />
             <p style={{ marginTop: '16px', fontSize: '18px', color: '#555' }}>Loading Resort Details...</p>
         </div>
@@ -153,7 +152,7 @@ const ResortDetailsPage: React.FC = () => {
   // --- Render Error State ---
   if (error) {
      return (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', marginLeft: "var(--drawer-width, 240px)", padding: '20px' }}>
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', padding: '20px' }}>
             <p style={{ fontSize: '18px', color: '#f44336', textAlign: 'center' }}>Error: {error}</p>
         </div>
     );
@@ -162,7 +161,7 @@ const ResortDetailsPage: React.FC = () => {
   // --- Render Not Found State ---
   if (!resort) {
     return (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', marginLeft: "var(--drawer-width, 240px)" }}>
+        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
             <p style={{ fontSize: '18px', color: '#777' }}>Resort not found.</p>
         </div>
     );
@@ -170,7 +169,7 @@ const ResortDetailsPage: React.FC = () => {
 
   // --- Render Resort Details ---
   return (
-    <div style={{ minHeight: "100vh", backgroundColor: "#f5f5f5", marginLeft: "var(--drawer-width, 240px)" }}>
+    <div style={{ minHeight: "100vh", backgroundColor: "#f5f5f5" }}>
       {/* Header Section */}
       <div style={{ position: 'relative', width: '100%', height: '350px' }}>
         <img

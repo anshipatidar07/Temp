@@ -9,7 +9,7 @@ export async function POST(req) {
       service: "gmail",
       auth: {
         user: process.env.GMAIL_USER, // e.g. wedworks.official@gmail.com
-        pass: process.env.GMAIL_APP_PASSWORD, // App Password (not regular password)
+        pass: process.env.GMAIL_APP_PASSWORD,  
       },
     });
 

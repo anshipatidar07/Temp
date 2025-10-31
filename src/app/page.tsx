@@ -1,26 +1,32 @@
 "use client";
 import { useRouter } from "next/navigation";
-import React, { useState } from "react";
-
-
+import React, { useState, ChangeEvent, FormEvent } from "react";
 import { Check, Calendar, Users, MessageSquare, Mail } from "lucide-react";
 
-const [formData, setFormData] = useState({
-  email: "",
-  role: "",
-  phone: "",
-  message: "",
-});
+const Page = () => {
+  const router = useRouter();
 
-const [loading, setLoading] = useState(false);
-const [success, setSuccess] = useState(false);
+  // ✅ Hooks moved inside the component
+  const [formData, setFormData] = useState({
+    email: "",
+    role: "",
+    phone: "",
+    message: "",
+  });
 
-const handleChange = (e) => {
-  const { name, value } = e.target;
-  setFormData({ ...formData, [name]: value });
-};
+  const [loading, setLoading] = useState(false);
+  const [success, setSuccess] = useState(false);
 
-const handleSubmit = async (e) => {
+ // ✅ Properly type event parameter
+  const handleChange = (
+    e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
+  ) => {
+    const { name, value } = e.target;
+    setFormData({ ...formData, [name]: value });
+  };
+
+  // ✅ Typed form submit handler
+const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
   e.preventDefault();
   setLoading(true);
   setSuccess(false);
@@ -33,9 +39,17 @@ const handleSubmit = async (e) => {
     });
 
     const data = await res.json();
+
     if (data.success) {
       setSuccess(true);
       setFormData({ email: "", role: "", phone: "", message: "" });
+
+      // ✅ Reset button text after 3 seconds
+      setTimeout(() => {
+        setSuccess(false);
+      }, 3000);
+    } else {
+      alert("Failed to send message.");
     }
   } catch (err) {
     console.error(err);
@@ -46,12 +60,10 @@ const handleSubmit = async (e) => {
 };
 
 
-const Page = () => {
-  const router = useRouter();
-
   const handleSignIn = () => {
     router.push("/home");
   };
+
   return (
     <div className="min-h-screen">
       {/* Header */}
@@ -270,112 +282,92 @@ const Page = () => {
       </section>
 
       {/* Contact Section */}
-      <section className="py-20 bg-white">
-       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-  <h1 className="text-4xl font-bold text-gray-900 text-center mb-12">
-    Contact
-  </h1>
+     {/* Contact Section */}
+<section className="py-20 bg-white">
+  <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+    <h1 className="text-4xl font-bold text-gray-900 text-center mb-12">
+      Contact
+    </h1>
 
-  <form onSubmit={handleSubmit}  className="space-y-6 bg-white p-8 rounded-2xl shadow-sm border">
-    {/* Work Email */}
-    <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">
-        Work Email <span className="text-pink-600">*</span>
-      </label>
-      <input
-        type="email"
-        placeholder="Your business email"
-        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 outline-none transition-colors"
-        required
-      />
-    </div>
+    <form onSubmit={handleSubmit} className="space-y-6 bg-white p-8 rounded-2xl shadow-sm border">
+      {/* Work Email */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Work Email <span className="text-pink-600">*</span>
+        </label>
+        <input
+          name="email"
+          type="email"
+          value={formData.email}
+          onChange={handleChange}
+          placeholder="Your business email"
+          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 outline-none transition-colors"
+          required
+        />
+      </div>
 
-    {/* Role */}
-    <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">
-        Role <span className="text-pink-600">*</span>
-      </label>
-      <select
-        className="w-full px-4 py-3 border border-gray-300 rounded-lg text-gray-700 bg-white focus:ring-2 focus:ring-pink-500 focus:border-pink-500 outline-none transition-colors"
-        required
+      {/* Role */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Role <span className="text-pink-600">*</span>
+        </label>
+        <select
+          name="role"
+          value={formData.role}
+          onChange={handleChange}
+          className="w-full px-4 py-3 border border-gray-300 rounded-lg text-gray-700 bg-white focus:ring-2 focus:ring-pink-500 focus:border-pink-500 outline-none transition-colors"
+          required
+        >
+          <option value="">Select...</option>
+          <option value="Full Access">Full Access</option>
+          <option value="Edit Access">Edit Access</option>
+          <option value="Read Only Access">Read Only Access</option>
+          <option value="Event Team Access">Event Team Access</option>
+          <option value="Transport Team Access">Transport Team Access</option>
+        </select>
+      </div>
+
+      {/* Phone Number */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Phone Number <span className="text-pink-600">*</span>
+        </label>
+        <input
+          name="phone"
+          type="tel"
+          value={formData.phone}
+          onChange={handleChange}
+          placeholder="Phone Number"
+          className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 outline-none transition-colors"
+          required
+        />
+      </div>
+
+      {/* Anything Else */}
+      <div>
+        <label className="block text-sm font-medium text-gray-700 mb-1">
+          Anything Else?
+        </label>
+        <textarea
+          name="message"
+          value={formData.message}
+          onChange={handleChange}
+          rows={4} 
+          placeholder="Tell us more about your project, needs and timeline"
+          className="w-full px-4 py-3 border border-gray-300 rounded-lg resize-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 outline-none transition-colors"
+        ></textarea>
+      </div>
+
+      <button
+        type="submit"
+        disabled={loading}
+        className="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 px-4 rounded-lg font-semibold transition-colors duration-200"
       >
-        <option value="">Select...</option>
-        <option value="Full Access">Full Access</option>
-        <option value="Edit Access">Edit Access</option>
-        <option value="Read Only Access">Read Only Access</option>
-        <option value="Event Team Access">Event Team Access</option>
-        <option value="Transport Team Access">Transport Team Access</option>
-      </select>
-    </div>
-
-    {/* Phone Number */}
-    <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">
-        Phone Number <span className="text-pink-600">*</span>
-      </label>
-      <input
-        type="tel"
-        placeholder="Phone Number w/ Country Code"
-        className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-pink-500 focus:border-pink-500 outline-none transition-colors"
-        required
-      />
-    </div>
-
-    {/* Anything Else */}
-    <div>
-      <label className="block text-sm font-medium text-gray-700 mb-1">
-        Anything Else?
-      </label>
-      <textarea
-        rows="4"
-        placeholder="Tell us more about your project, needs and timeline"
-        className="w-full px-4 py-3 border border-gray-300 rounded-lg resize-none focus:ring-2 focus:ring-pink-500 focus:border-pink-500 outline-none transition-colors"
-      ></textarea>
-    </div>
-
-    {/* Checkbox */}
-    <div className="flex items-start space-x-3">
-      <input
-        type="checkbox"
-        id="marketing"
-        className="mt-1 h-5 w-5 text-pink-600 border-gray-300 rounded focus:ring-pink-500"
-      />
-      <label
-        htmlFor="marketing"
-        className="text-sm text-gray-600 leading-relaxed"
-      >
-        Yes, I’d like to receive marketing communications regarding WedWorks
-        products, services, and events. I can unsubscribe at any time.
-      </label>
-    </div>
-
-    <hr className="border-gray-200" />
-
-    {/* Disclaimer */}
-    <p className="text-xs text-gray-500 leading-relaxed">
-      By clicking the submit button, you agree to allow WedWorks to store and
-      process the information above for contact purposes. Please read our{" "}
-      <a
-        href="#"
-        className="text-pink-600 hover:underline font-medium"
-      >
-        Privacy Policy
-      </a>
-      .
-    </p>
-
-    {/* Submit Button */}
-    <button
-      type="submit"
-       disabled={loading}
-      className="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 px-4 rounded-lg font-semibold transition-colors duration-200"
-    >
-      {loading ? "Sending..." : success ? "Sent ✅" : "Submit"}
-    </button>
-  </form>
-</div>
-
-      </section>
+        {loading ? "Sending..." : success ? "Sent" : "Submit"}
+      </button>
+    </form>
+  </div>
+</section>
     </div>
   );
 };

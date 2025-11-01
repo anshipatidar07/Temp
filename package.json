@@ -27,7 +27,6 @@
     "material-react-table": "^3.2.1",
     "next": "15.4.5",
     "next-auth": "^4.24.11",
-    "nodemailer": "^7.0.10",
     "puppeteer": "^24.27.0",
     "react": "19.1.0",
     "react-clock": "^6.0.0",

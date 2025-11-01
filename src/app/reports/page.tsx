@@ -1,7 +1,9 @@
 "use client"
 import React, { useState } from 'react';
-import { withAuth } from '../../components/withAuth';
-
+import { useSelector } from 'react-redux';
+import { RootState } from '../../lib/store';
+import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
 
 interface ReportState {
   reportType: string;
@@ -12,9 +14,16 @@ interface ReportState {
     printFriendly: boolean;
     emailDelivery: boolean;
   };
+
+  guestListColumns: {
+    rsvpStatus: boolean;
+    gender: boolean;
+    guestSide: boolean;
+    transports: boolean;
+  };
 }
 
-const ReportsPage: React.FC = () => {
+export default function ReportsPage() {
   const [reportState, setReportState] = useState<ReportState>({
     reportType: 'guestList',
     transportationDetail: 'concise',
@@ -23,8 +32,21 @@ const ReportsPage: React.FC = () => {
       excel: false,
       printFriendly: false,
       emailDelivery: false
-    }
+    },
+    // Initialize new guest list column options
+    guestListColumns: {
+      rsvpStatus: true,
+      gender: true,
+      guestSide: true,
+      transports: true,
+    },
   });
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [message, setMessage] = useState('');
+
+  const selectedEvent = useSelector((state: RootState) => state.event.selectedEvent);
+  const { data: session } = useSession();
+  const router = useRouter();
 
   const handleReportTypeChange = (value: string) => {
     setReportState(prev => ({
@@ -52,14 +74,116 @@ const ReportsPage: React.FC = () => {
     }));
   };
 
-  const handleGenerateReport = () => {
-    console.log('Generating report with options:', reportState);
-    // Handle report generation logic here
+  const handleGuestListColumnChange = (column: keyof ReportState['guestListColumns']) => (
+    checked: boolean
+  ) => {
+    setReportState(prev => ({
+      ...prev,
+      guestListColumns: {
+        ...prev.guestListColumns,
+        [column]: checked
+      }
+    }));
+  };
+
+  const getFileName = (reportType: string, exportOptions: ReportState['exportOptions']) => {
+    let baseName = reportType.replace(/([A-Z])/g, '-$1').toLowerCase();
+    if (exportOptions.pdf) return `${baseName}_report.pdf`;
+    if (exportOptions.excel) return `${baseName}_report.xlsx`;
+    return `${baseName}_report.txt`; // Fallback for print-friendly or email if implemented as text
+  };
+
+  const handleGenerateReport = async () => {
+    setIsDownloading(true);
+    setMessage('');
+
+    if (!selectedEvent?.id) {
+      setMessage("Error: No event selected to generate report.");
+      setIsDownloading(false);
+      setTimeout(() => setMessage(''), 5000);
+      return;
+    }
+
+    if (!session?.accessToken) {
+      setMessage("Error: User not authenticated. Please log in.");
+      setIsDownloading(false);
+      setTimeout(() => setMessage(''), 5000);
+      return;
+    }
+
+    try {
+      const { reportType, exportOptions, guestListColumns } = reportState;
+      const baseParams = {
+        eventId: selectedEvent.id,
+        accessToken: session.accessToken,
+        reportType: reportType,
+        transportationDetail: reportState.transportationDetail,
+        ...(reportType === 'guestList' && {
+          showRsvpStatus: String(guestListColumns.rsvpStatus),
+          showGender: String(guestListColumns.gender),
+          showGuestSide: String(guestListColumns.guestSide),
+          showTransports: String(guestListColumns.transports),
+        }),
+      };
+
+      const downloadReport = async (exportPdf: boolean, exportExcel: boolean) => {
+        const currentParams = new URLSearchParams({
+          ...baseParams,
+          exportPdf: String(exportPdf),
+          exportExcel: String(exportExcel),
+        }).toString();
+
+        const res = await fetch(`/api/report?${currentParams}`);
+
+        if (!res.ok) {
+          const errorText = await res.text();
+          throw new Error(`Failed to generate ${exportPdf ? 'PDF' : 'Excel'} report (${res.status} ${res.statusText}): ${errorText}`);
+        }
+
+        const blob = await res.blob();
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement("a");
+
+        a.style.display = 'none';
+        a.href = url;
+        a.download = getFileName(reportType, { ...exportOptions, pdf: exportPdf, excel: exportExcel });
+
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        window.URL.revokeObjectURL(url);
+      };
+
+      const downloadPromises = [];
+
+      if (exportOptions.pdf) {
+        downloadPromises.push(downloadReport(true, false));
+      }
+      if (exportOptions.excel) {
+        downloadPromises.push(downloadReport(false, true));
+      }
+
+      if (downloadPromises.length === 0) {
+        setMessage("Please select at least one export format (PDF or Excel).");
+        return;
+      }
+
+      await Promise.all(downloadPromises);
+
+      setMessage("Download successful!");
+
+    } catch (error: any) {
+      console.error("Download failed:", error);
+      setMessage(`An unexpected error occurred during download: ${error.message || ''}`);
+    } finally {
+      setIsDownloading(false);
+      setTimeout(() => setMessage(''), 5000); 
+    }
   };
 
   const goBack = () => {
-    console.log('Going back...');
-    // Handle navigation back
+    router.back();
   };
 
   return (
@@ -111,6 +235,57 @@ const ReportsPage: React.FC = () => {
                   </span>
                 </label>
 
+                {/* Guest List Column Selection (only if reportType is guestList) */}
+                {reportState.reportType === 'guestList' && (
+                  <div className="ml-6 border-l-2 border-gray-200 pl-3 space-y-2">
+                    <p className="text-sm font-medium text-gray-700">Include Columns:</p>
+                    <label className="flex items-center cursor-pointer group">
+                      <input
+                        type="checkbox"
+                        checked={reportState.guestListColumns.rsvpStatus}
+                        onChange={(e) => handleGuestListColumnChange('rsvpStatus')(e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                      />
+                      <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                        RSVP Status
+                      </span>
+                    </label>
+                    <label className="flex items-center cursor-pointer group">
+                      <input
+                        type="checkbox"
+                        checked={reportState.guestListColumns.gender}
+                        onChange={(e) => handleGuestListColumnChange('gender')(e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                      />
+                      <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                        Gender
+                      </span>
+                    </label>
+                    <label className="flex items-center cursor-pointer group">
+                      <input
+                        type="checkbox"
+                        checked={reportState.guestListColumns.guestSide}
+                        onChange={(e) => handleGuestListColumnChange('guestSide')(e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                      />
+                      <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                        Guest Side
+                      </span>
+                    </label>
+                    <label className="flex items-center cursor-pointer group">
+                      <input
+                        type="checkbox"
+                        checked={reportState.guestListColumns.transports}
+                        onChange={(e) => handleGuestListColumnChange('transports')(e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                      />
+                      <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                        Transports
+                      </span>
+                    </label>
+                  </div>
+                )}
+
                 {/* Room Allocation Summary */}
                 <label className="flex items-center cursor-pointer group">
                   <input
@@ -142,54 +317,9 @@ const ReportsPage: React.FC = () => {
                     </span>
                   </label>
                   
-                  {/* Nested Transportation Options */}
-                  {reportState.reportType === 'transportationSchedules' && (
-                    <div className="ml-7 sm:ml-10 mt-2 space-y-2 border-l-2 border-gray-200 pl-4 sm:pl-6">
-                      <label className="flex items-center cursor-pointer group">
-                        <input
-                          type="radio"
-                          name="transportationDetail"
-                          value="concise"
-                          checked={reportState.transportationDetail === 'concise'}
-                          onChange={(e) => handleTransportationDetailChange(e.target.value)}
-                          className="w-3 h-3 sm:w-4 sm:h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-                        />
-                        <span className="ml-2 sm:ml-3 text-sm text-gray-600 group-hover:text-gray-800">
-                          Concise
-                        </span>
-                      </label>
-                      
-                      <label className="flex items-center cursor-pointer group">
-                        <input
-                          type="radio"
-                          name="transportationDetail"
-                          value="detailed"
-                          checked={reportState.transportationDetail === 'detailed'}
-                          onChange={(e) => handleTransportationDetailChange(e.target.value)}
-                          className="w-3 h-3 sm:w-4 sm:h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-                        />
-                        <span className="ml-2 sm:ml-3 text-sm text-gray-600 group-hover:text-gray-800">
-                          Detailed
-                        </span>
-                      </label>
-                    </div>
-                  )}
                 </div>
 
-                {/* Pickup Route Sheets */}
-                <label className="flex items-center cursor-pointer group">
-                  <input
-                    type="radio"
-                    name="reportType"
-                    value="pickupRouteSheets"
-                    checked={reportState.reportType === 'pickupRouteSheets'}
-                    onChange={(e) => handleReportTypeChange(e.target.value)}
-                    className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
-                  />
-                  <span className="ml-3 text-sm sm:text-base text-gray-700 group-hover:text-gray-900">
-                    Pickup Route Sheets
-                  </span>
-                </label>
+                
               </div>
             </div>
 
@@ -229,31 +359,6 @@ const ReportsPage: React.FC = () => {
                   </span>
                 </label>
 
-                {/* Print-friendly */}
-                <label className="flex items-center cursor-pointer group">
-                  <input
-                    type="checkbox"
-                    checked={reportState.exportOptions.printFriendly}
-                    onChange={(e) => handleExportOptionChange('printFriendly')(e.target.checked)}
-                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                  />
-                  <span className="ml-3 text-sm sm:text-base text-gray-700 group-hover:text-gray-900">
-                    Print-friendly
-                  </span>
-                </label>
-
-                {/* Email Delivery */}
-                <label className="flex items-center cursor-pointer group">
-                  <input
-                    type="checkbox"
-                    checked={reportState.exportOptions.emailDelivery}
-                    onChange={(e) => handleExportOptionChange('emailDelivery')(e.target.checked)}
-                    className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                  />
-                  <span className="ml-3 text-sm sm:text-base text-gray-700 group-hover:text-gray-900">
-                    Email Delivery
-                  </span>
-                </label>
               </div>
             </div>
           </div>
@@ -262,15 +367,36 @@ const ReportsPage: React.FC = () => {
           <div className="flex justify-end mt-6 sm:mt-8 pt-4 sm:pt-6 border-t border-gray-200">
             <button
               onClick={handleGenerateReport}
-              className="w-full sm:w-auto bg-pink-400 hover:bg-pink-500 text-white font-medium py-3 px-6 sm:px-8 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-pink-400 focus:ring-offset-2"
+              disabled={isDownloading || !selectedEvent?.id || !session?.accessToken}
+              className="w-full sm:w-auto bg-pink-400 hover:bg-pink-500 text-white font-medium py-3 px-6 sm:px-8 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-pink-400 focus:ring-offset-2 disabled:bg-pink-300 disabled:cursor-not-allowed"
             >
-              Generate Report
+              {isDownloading ? (
+                <span className="flex items-center justify-center">
+                  <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  Generating Report...
+                </span>
+              ) : (
+                "Generate Report"
+              )}
             </button>
           </div>
+          {message && (
+            <p className={`mt-4 p-3 rounded-lg text-sm text-center font-medium ${
+              message.startsWith('Error') ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'
+            }`}>
+              {message}
+            </p>
+          )}
+          {message.startsWith('Error') && (
+            <p className="mt-2 text-xs text-gray-500 text-center">
+              If the error persists, check your browser console and server logs.
+            </p>
+          )}
         </div>
       </div>
     </div>
   );
-};
-
-export default withAuth(ReportsPage);
+}

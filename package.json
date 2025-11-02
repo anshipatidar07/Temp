@@ -16,6 +16,7 @@
     "@mui/material": "^7.3.2",
     "@mui/x-date-pickers": "^8.9.2",
     "@reduxjs/toolkit": "^2.9.0",
+    "@sparticuz/chromium": "^141.0.0",
     "@tanstack/react-table": "^8.21.3",
     "ag-grid-enterprise": "^34.2.0",
     "ag-grid-react": "^34.2.0",
@@ -27,7 +28,10 @@
     "material-react-table": "^3.2.1",
     "next": "15.4.5",
     "next-auth": "^4.24.11",
-    "puppeteer": "^24.27.0",
+
+    "nodemailer": "^7.0.10",
+    "puppeteer-core": "^24.27.0",
+
     "react": "19.1.0",
     "react-clock": "^6.0.0",
     "react-dom": "19.1.0",

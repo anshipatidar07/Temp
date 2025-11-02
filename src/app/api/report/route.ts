@@ -2,7 +2,9 @@
 
 import ExcelJS from 'exceljs';
 import { NextRequest, NextResponse } from "next/server";
-import puppeteer from 'puppeteer';
+import chromium from "@sparticuz/chromium";
+import puppeteer from "puppeteer-core";
+ 
 
 export const dynamic = 'force-dynamic';
 
@@ -142,7 +144,12 @@ export async function GET(request: NextRequest) {
         });
         guestListHtml += `</tbody></table></body></html>`;
 
-        const browser = await puppeteer.launch({ headless: true, args: ['--no-sandbox', '--disable-setuid-sandbox'] });
+    const browser = await puppeteer.launch({
+  args: chromium.args,
+  defaultViewport: (chromium as any).defaultViewport ?? null,
+  executablePath: await chromium.executablePath(),
+  headless: true,
+});
         const page = await browser.newPage();
         await page.setContent(guestListHtml, { waitUntil: 'networkidle0' });
         const pdfBytes = await page.pdf({ format: 'A4', printBackground: true });
@@ -460,10 +467,13 @@ export async function GET(request: NextRequest) {
     else {
       return new NextResponse("Invalid or unsupported reportType", { status: 400 });
     }
-  } catch (error) {
-    console.error("An unexpected error occurred:", error);
-    return new NextResponse("Internal Server Error", { status: 500 });
-  }
+  } catch (error: any) {
+  console.error("An unexpected error occurred:", error);
+  return NextResponse.json(
+    { error: error.message, stack: error.stack },
+    { status: 500 }
+  );
+}
 }
 
 

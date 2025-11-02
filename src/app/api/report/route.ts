@@ -4,10 +4,7 @@ import ExcelJS from 'exceljs';
 import { NextRequest, NextResponse } from "next/server";
 import chromium from "@sparticuz/chromium";
 import puppeteer from "puppeteer-core";
-const executablePath = await chromium.executablePath();
-
-
-
+ 
 
 export const dynamic = 'force-dynamic';
 

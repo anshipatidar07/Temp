@@ -35,6 +35,8 @@
     "react": "19.1.0",
     "react-clock": "^6.0.0",
     "react-dom": "19.1.0",
+    "react-hot-toast": "^2.6.0",
+
     "react-redux": "^9.2.0",
     "react-time-picker": "^8.0.2",
     "redux-persist": "^6.0.0",

@@ -1,15 +1,16 @@
 "use client"
 import React, { useState, useEffect } from 'react';
-import { Settings, Plus, Users, Hotel, Car, Eye, Bell } from 'lucide-react';
+import { Settings, Plus, Users, Hotel, Car, Eye, Bell,Send,FileText,BedDouble ,CalendarCheck, SquareMousePointer,BadgePlus,  } from 'lucide-react';
 import {
-  People,
+  People, 
   DirectionsCar,
   CalendarToday
 } from '@mui/icons-material';
 import { withAuth } from '../../components/withAuth';
 import { useSession } from 'next-auth/react'; // Import useSession
 import { useSelector } from 'react-redux'; // Import useSelector
-import { RootState } from '../../lib/store'; // Import RootState
+import { RootState } from '../../lib/store'; // Import RootState+
+import { useRouter } from 'next/navigation';
 
 
 interface DashboardData {
@@ -31,6 +32,8 @@ const Dashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
  const { data: session } = useSession(); // Get session data
   const { selectedEvent } = useSelector((state: RootState) => state.event); // Get selectedEvent from Redux
+  const router = useRouter();
+
 
   useEffect(() => {
   const fetchDashboardData = async () => {
@@ -89,12 +92,16 @@ const Dashboard: React.FC = () => {
     fetchDashboardData();
   }, []);
 
-  const quickActionButtons = [
-    { icon: Users, label: 'Manage Guests', sublabel: 'Guests' },
-    { icon: Hotel, label: 'Allocate Rooms', sublabel: 'Rooms' },
-    { icon: Car, label: 'Arrange Transport', sublabel: 'Transport' },
-    { icon: Eye, label: 'View Itinerary', sublabel: 'Itinerary' }
-  ];
+ const quickActionButtons = [
+  { icon: BadgePlus, label: 'Create new event', sublabel: 'Guests', path: '/event/create' },
+  { icon: SquareMousePointer, label: 'Event Selection', sublabel: 'Rooms', path: '/event-selection' },
+  { icon: CalendarCheck, label: 'Sub Events Schedule', sublabel: 'Transport', path: '/subEvent/schedule' },
+  { icon: People, label: 'Manage Guests', sublabel: 'Itinerary', path: '/guest' },
+  { icon: Car, label: 'Arrange Transportation', sublabel: 'Itinerary', path: '/transport/list' },
+  { icon: BedDouble, label: 'Resorts', sublabel: 'Itinerary', path: '/resort' },
+  { icon: FileText, label: 'Reports', sublabel: 'Itinerary', path: '/reports' },
+  { icon: Send, label: 'Send Invitation', sublabel: 'Send Invitation', path: '/invitations/send' }
+];
 
   return (
     <div>
@@ -149,7 +156,10 @@ const Dashboard: React.FC = () => {
             <h2 className="text-xl font-bold text-gray-800 mb-4">Quick Actions</h2>
             <div className="grid grid-cols-4 gap-4">
               {quickActionButtons.map((action, i) => (
-                <div key={i} className="bg-white rounded-lg shadow-sm p-6 text-center cursor-pointer hover:shadow-md hover:-translate-y-1 transition-all">
+                <div key={i}
+      onClick={() => router.push(action.path)} 
+     className="bg-white rounded-lg shadow-sm p-6 text-center cursor-pointer hover:shadow-md hover:-translate-y-1 active:scale-95 transition-all"
+>
                   <div className="w-12 h-12 bg-pink-500 rounded-full flex items-center justify-center mx-auto mb-3">
                     <action.icon className="text-white" size={24} />
                   </div>
@@ -264,26 +274,22 @@ const Dashboard: React.FC = () => {
 
         {/* Quick Actions */}
         <div className="p-4">
-          <h2 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h2>
-          <div className="grid grid-cols-2 gap-3">
-            <button className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100">
-              <People className="w-5 h-5 text-gray-600" />
-              <span className="text-sm font-medium text-gray-900">Manage Guests</span>
-            </button>
-            <button className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100">
-              <Hotel className="w-5 h-5 text-gray-600" />
-              <span className="text-sm font-medium text-gray-900">Allocate Rooms</span>
-            </button>
-            <button className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100">
-              <DirectionsCar className="w-5 h-5 text-gray-600" />
-              <span className="text-sm font-medium text-gray-900">Arrange Transport</span>
-            </button>
-            <button className="flex items-center gap-3 p-3 bg-gray-50 rounded-lg hover:bg-gray-100">
-              <CalendarToday className="w-5 h-5 text-gray-600" />
-              <span className="text-sm font-medium text-gray-900">View Itinerary</span>
-            </button>
-          </div>
+  <h2 className="text-lg font-semibold text-gray-900 mb-4">Quick Actions</h2>
+  <div className="grid grid-cols-2 gap-3 overflow-y-auto max-h-[400px]">
+    {quickActionButtons.map((action, i) => (
+      <div
+        key={i}
+        onClick={() => router.push(action.path)}
+        className="flex flex-col items-center justify-center p-4 bg-gray-50 rounded-lg hover:bg-gray-100 active:scale-95 transition-all cursor-pointer"
+      >
+        <div className="w-10 h-10 bg-pink-500 rounded-full flex items-center justify-center mb-2">
+          <action.icon className="text-white" size={20} />
         </div>
+        <span className="text-sm font-medium text-gray-900 text-center">{action.label}</span>
+      </div>
+    ))}
+  </div>
+</div>
       </div>
     </div>
   );

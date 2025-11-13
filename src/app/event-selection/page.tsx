@@ -6,8 +6,7 @@ import {withAuth} from '../../../src/components/withAuth'; // Adjust path if nee
 
 const EventSelectionPage: React.FC = () => {
   return (
-    <div className='p-20 ml-50'>
-      <h1>Please Select an Event</h1>
+    <div>
       <EventList />
     </div>
   );

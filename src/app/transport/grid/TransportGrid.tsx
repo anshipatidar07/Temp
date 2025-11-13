@@ -13,7 +13,7 @@ import {
 import { format } from "date-fns";
 import Autocomplete from "@mui/material/Autocomplete";
 import TextField from "@mui/material/TextField";
-import { useNavbar } from "../../../../contexts/NavbarContext";
+import { useNavbar } from "../../../contexts/NavbarContext";
 import { useSession } from "next-auth/react";
 import { useSelector } from "react-redux";
 import { RootState } from '../../../../lib/store';

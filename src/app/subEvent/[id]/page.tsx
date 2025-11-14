@@ -532,8 +532,9 @@ interface SubEvent {
 
 const ViewEditSubEvent: React.FC = () => {
     const router = useRouter();
-    const params = useParams();
-    const { id } = params; // Get sub-event ID from URL
+    const params = useParams<{ id: string }>();
+const id = params?.id;
+
     const { data: session } = useSession();
     const [subEvent, setSubEvent] = useState<SubEvent | null>(null);
     const [eventName, setEventName] = useState("");

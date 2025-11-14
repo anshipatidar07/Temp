@@ -46,7 +46,9 @@ interface TransportData {
 }
 
 const TransportDetailsPage: React.FC = () => {
-  const { id } = useParams();
+  const params = useParams<{ id: string }>();
+const id = params?.id;
+
   const router = useRouter();
   const { data: session } = useSession();
   const [transport, setTransport] = useState<TransportData | null>(null);

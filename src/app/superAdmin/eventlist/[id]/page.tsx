@@ -1273,8 +1273,8 @@ const StatCard = ({ title, value, icon: Icon, color }: { title: string; value: n
 
 
 const EventDetailsPage = () => {
-  const params = useParams();
-  const eventId = params.id as string;
+  const params = useParams<{ id: string }>();
+const eventId = params?.id ?? null;
   const [event, setEvent] = useState<EventDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

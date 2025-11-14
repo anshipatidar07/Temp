@@ -244,7 +244,9 @@ interface AdminDetail {
 }
 
 const AdminDetailPage = () => {
-  const { id } = useParams(); // Get the adminId from the URL
+  const params = useParams<{ id: string }>();
+const id = params?.id;
+// Get the adminId from the URL
   // Type assertion or check for safety
   const adminId = typeof id === 'string' ? id : (Array.isArray(id) ? id[0] : null);
 

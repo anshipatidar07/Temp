@@ -16,7 +16,7 @@ import TextField from "@mui/material/TextField";
 import { useNavbar } from "../../../contexts/NavbarContext";
 import { useSession } from "next-auth/react";
 import { useSelector } from "react-redux";
-import { RootState } from '../../../../lib/store';
+import { RootState } from '../../../lib/store';
 
 export interface EventGuest {
   id: string;

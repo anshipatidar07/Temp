@@ -49,9 +49,17 @@ const GuestPage = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [searchQuery, setSearchQuery] = useState<string>(searchParams.get('search') || '');
-  const [statusFilter, setStatusFilter] = useState<string | null>(searchParams.get('status'));
-  const [sideFilter, setSideFilter] = useState<string | null>(searchParams.get('side'));
+  const [searchQuery, setSearchQuery] = useState<string>(
+    searchParams?.get('search') ?? ''
+  );
+  
+  const [statusFilter, setStatusFilter] = useState<string | null>(
+    searchParams?.get('status') ?? null
+  );
+  
+  const [sideFilter, setSideFilter] = useState<string | null>(
+    searchParams?.get('side') ?? null
+  );
 
   const [openDropdown, setOpenDropdown] = useState<{
     type: 'status' | 'attending' | 'side' | null;

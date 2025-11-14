@@ -24,6 +24,7 @@
     "dayjs": "^1.11.13",
     "exceljs": "^4.4.0",
     "jsonwebtoken": "^9.0.2",
+    "lightningcss": "^1.30.2",
     "lucide-react": "^0.539.0",
     "material-react-table": "^3.2.1",
     "next": "15.4.5",

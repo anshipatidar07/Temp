@@ -20,6 +20,9 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  experimental: {
+    optimizeCss: false,   // disable lightningcss
+  },
   // ...any other config you have...
   images: {
     remotePatterns: [

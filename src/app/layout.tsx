@@ -31,6 +31,8 @@ import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../lib/auth'
 import { Providers } from '../components/Providers'; // Import the new client component
 
+import "ag-grid-community/styles/ag-grid.css";
+import "ag-grid-community/styles/ag-theme-alpine.css";
 
 export const metadata = {
   title: 'Your App Title',

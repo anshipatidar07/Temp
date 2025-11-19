@@ -26,8 +26,6 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
 });
 
 
-
-
 const EventList: React.FC = () => {
   const dispatch: AppDispatch = useDispatch();
   const { userEvents, selectedEvent, loading, error } = useSelector(

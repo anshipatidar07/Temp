@@ -220,6 +220,9 @@ const App: FC = () => {
   };
 
   return (
+      <div className="content-container">    
+
+    
     <div className="min-h-screen bg-gray-50 font-sans antialiased">
       <div className="max-w-4xl mx-auto p-4 md:p-8 w-full">
         <header className="mb-6 md:mb-10 pt-4">
@@ -229,6 +232,7 @@ const App: FC = () => {
         </header>
         {renderView()}
       </div>
+    </div>
     </div>
   );
 };

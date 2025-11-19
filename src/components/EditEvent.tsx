@@ -1,4 +1,14 @@
+// dispatch is a function that sends an action to Redux.
+// Actions tell Redux: “Hey, update the state like this!”
+// useSelector is used to read values from Redux store inside your component.
+// CreateSlice()
 
+// A helper that automatically generates:
+// ✔ reducers
+// ✔ action creators
+// ✔ slice name
+// ✔ initial state
+// Reducers define HOW your state changes.
 "use client";
 import React, { useState, useEffect } from "react";
 import {
@@ -15,6 +25,8 @@ import { useSession } from "next-auth/react";
 import { RootState, AppDispatch } from "../lib/store";
 import { useDispatch, useSelector } from 'react-redux';
 import { updateEvent } from '../lib/features/event/eventSlice';
+import { DatePicker } from "@mui/x-date-pickers/DatePicker";
+import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 
 // 1. Define the specific interface for the event data fetched from the API
 interface EventDetails {
@@ -134,17 +146,12 @@ const EventDetailsView = () => {
   };
   
   const handleSave = async () => {
-    if (!EventID || !session?.accessToken || !formData) return;
-  
-    // Optimistic update to Redux
-    dispatch(
-      updateEvent({
-        id: EventID,
-        name: formData.name,
-        description: formData.description ?? undefined,
-      })
-    );
-  
+      console.log("🔥 handleSave called");
+     if (!EventID || !formData) {
+    console.log("⛔ Missing EventID or formData");
+    return;
+  }
+   
     try {
       setSaving(true);
       setError(null);
@@ -169,7 +176,7 @@ const EventDetailsView = () => {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${session.accessToken}`,
+          Authorization: `Bearer ${session?.accessToken}`,
         },
         body: JSON.stringify(payload),
       });
@@ -179,7 +186,10 @@ const EventDetailsView = () => {
         throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
       }
   
-      const updatedEvent: EventDetails = await response.json();
+      const result = await response.json();
+const updatedEvent = result.updatedEvent;
+      console.log("Updated event json: ",updatedEvent);
+       
   
       // ✅ Update local state after successful save
       setEventData(updatedEvent);
@@ -192,7 +202,8 @@ const EventDetailsView = () => {
         })
       );
       setIsEditing(false);
-    } catch (err: unknown) {
+    } 
+    catch (err: unknown) {
       setError(`Update failed: ${getErrorMessage(err)}`);
     } finally {
       setSaving(false);
@@ -295,6 +306,7 @@ const EventDetailsView = () => {
             </h1>
           )}
 
+{/* editing button */}
           <button
             onClick={() => (isEditing ? handleSave() : (setIsEditing(true), setFormData(eventData)))}
             disabled={saving}

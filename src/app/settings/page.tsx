@@ -124,7 +124,7 @@ const App: FC = () => {
     if (itemToDelete && itemToDelete.path === '/event/delete') {
       console.log("The delete url is: ", EventID);
       try {
-        const response = await fetch(`http://localhost:5000/api/events/delete/${EventID}`, {
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events/delete/${EventID}`, {
           method: 'DELETE',
           headers: {
             'Content-Type': 'application/json',

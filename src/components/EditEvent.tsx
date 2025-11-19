@@ -137,7 +137,7 @@ const EventDetailsView = () => {
       try {
         setLoading(true);
         const response = await fetch(
-          `http://localhost:5000/api/events/single/${EventID}`,
+          `${process.env.NEXT_PUBLIC_API_URL}/api/events/single/${EventID}`,
           {
             headers: { Authorization: `Bearer ${session.accessToken}` },
           }
@@ -187,7 +187,7 @@ const EventDetailsView = () => {
       setSaving(true);
       setError(null);
 
-      const API_ENDPOINT = `http://localhost:5000/api/events/single/update/${EventID}`;
+      const API_ENDPOINT = `${process.env.NEXT_PUBLIC_API_URL}/api/events/single/update/${EventID}`;
       
       // Prepare payload ensuring dates are in ISO format
       const payload = {

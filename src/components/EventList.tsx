@@ -25,6 +25,9 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
   return <MuiAlert elevation={6} ref={ref} variant="filled" {...props} />;
 });
 
+
+
+
 const EventList: React.FC = () => {
   const dispatch: AppDispatch = useDispatch();
   const { userEvents, selectedEvent, loading, error } = useSelector(
@@ -37,6 +40,7 @@ const EventList: React.FC = () => {
   const [openSnackbar, setOpenSnackbar] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
+  //useeffect to fetch all the events of that particular user
   useEffect(() => {
     const fetchUserEvents = async () => {
       if (!session?.accessToken || !session.user.adminId) {
@@ -90,6 +94,9 @@ const EventList: React.FC = () => {
     }
   }, [loading, userEvents, selectedEvent, dispatch, router]);
 
+  
+
+
   const handleSnackbarClose = (
     _event: React.SyntheticEvent | globalThis.Event,
     reason?: string
@@ -108,6 +115,31 @@ const EventList: React.FC = () => {
   const handleAddNewWedding = () => {
     router.push("/event/create");
   };
+
+
+  //function to decide the color of the small card 
+  const getEventStatusColor = (event: Event) => {
+  const now = new Date();
+
+  // If startDate is missing, treat as future (or pick your own logic)
+  if (!event.startDate) return "bg-gray-400";
+
+  const start = new Date(event.startDate);
+  const end = event.endDate ? new Date(event.endDate) : null;
+
+  if (end && now > end) {
+    return "bg-red-500"; // past
+  }
+  if (now >= start && (!end || now <= end)) {
+    return "bg-green-500"; // current
+  }
+  if (now < start) {
+    return "bg-yellow-500"; // future
+  }
+
+  return "bg-gray-400";
+};
+
 
   // Filter events based on search query
   const filteredEvents = userEvents.filter(
@@ -160,11 +192,11 @@ const EventList: React.FC = () => {
           <h1 className="text-3xl font-bold text-gray-900">My Events</h1>
           <button
             onClick={handleAddNewWedding}
-            className=" bg-pink-500 hover:bg-pink-600 text-white  px-6 py-2  flex items-center gap-2 transition-colors text-sm md:text-base lg:text-lg px-3 md:px-4 lg:px-6 py-1.5 md:py-2 rounded-lg
+            className=" bg-pink-500 hover:bg-pink-600 text-white    flex items-center gap-2 transition-colors text-sm md:text-base lg:text-lg px-3 md:px-4 lg:px-6 py-1.5 md:py-2 rounded-lg
   "
           >
             <span className="text-lg md:text-xl">+</span>
-            <span className="hidden sm:inline">Add New Wedding</span>
+            <span className="hidden sm:inline">Add New Event</span>
           </button>
         </div>
 
@@ -209,11 +241,11 @@ const EventList: React.FC = () => {
               <div
                 key={event.id}
                 onClick={() => handleSelectEvent(event)}
-                className={`bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden ${
-                  selectedEvent?.id === event.id ? "ring-2 ring-blue-500" : ""
-                }`}
+               className={`bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden h-full ${
+    selectedEvent?.id === event.id ? "ring-2 ring-blue-500" : ""
+  }`}
               >
-                <div className="flex items-center p-4 gap-4">
+                <div className="flex items-center p-4 gap-4 h-full">
                   {/* Event Image */}
                   <div className="relative w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden bg-gray-200">
                     <Image
@@ -232,28 +264,32 @@ const EventList: React.FC = () => {
                         {event.name}
                       </h3>
                       {/* Active Indicator */}
-                      <div className="w-2 h-2 bg-green-500 rounded-full flex-shrink-0 mt-1.5"></div>
+                      <div
+  className={`w-2 h-2 rounded-full flex-shrink-0 mt-1.5 ${getEventStatusColor(event)}`}
+></div>
                     </div>
-                    <p className="text-sm text-gray-500 mt-1">
-                      {event.startDate ? new Date(event.startDate).toLocaleDateString() : "Date not set"}
-                    </p>
+                   <p className="text-sm text-gray-500 mt-1">
+  {event.startDate
+    ? new Date(event.startDate).toLocaleDateString("en-GB")
+    : "Date not set"}
+</p>
                   </div>
                 </div>
               </div>
             ))}
 
-            {/* Add New Wedding Card */}
-            <div
-              onClick={handleAddNewWedding}
-              className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden border-2 border-dashed border-gray-300 hover:border-gray-400"
-            >
-              <div className="flex flex-col items-center justify-center p-8 h-full min-h-[112px]">
-                <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
-                  <span className="text-2xl text-gray-600">+</span>
-                </div>
-                <p className="text-gray-600 font-medium">Add New Wedding</p>
-              </div>
-            </div>
+            {/* Add New Event Card */}
+          <div
+  onClick={handleAddNewWedding}
+  className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden h-full border-2 border-dashed border-gray-300 hover:border-gray-400"
+>
+  <div className="flex flex-col items-center justify-center p-4 h-full">
+    <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
+      <span className="text-2xl text-gray-600">+</span>
+    </div>
+    <p className="text-gray-600 font-medium">Add New Event</p>
+  </div>
+</div>
           </div>
         )}
       </div>

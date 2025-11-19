@@ -14,7 +14,8 @@ export interface Event {
   id: string;
   name: string;
   description?: string;
-startDate?: string;
+  startDate?: string;
+  endDate?:string;
   // Add any other properties your event object has
 }
 

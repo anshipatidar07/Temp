@@ -382,7 +382,7 @@ export default function Navbar(props: Props) {
               {eventNameToDisplay}
             </h2>
             {session?.user?.name && (
-              <p style={{ margin: '5px 0 0 0', color: '#606060', fontSize: '14px', textAlign: 'center' }}>
+              <p style={{ margin: '5px 0 0 0', color: 'red', fontSize: '14px', textAlign: 'center' }}>
                 Welcome, {session.user.name}
               </p>
             )}

@@ -334,57 +334,76 @@ const GuestPage = () => {
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto">
-            {loading ? (
-              <div className="flex justify-center py-8">
-                <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-300 border-t-gray-500" />
-              </div>
-            ) : error ? (
-              <p className="text-red-600 text-center py-8">{error}</p>
-            ) : (
-              <ul className="m-0 p-0 list-none">
-                {filteredGuests.map((guest) => (
-                  <li
-                    key={guest.id}
-                    className="flex justify-between items-center p-4 border-b border-[#E2E8F0] last:border-b-0"
-                  >
-                    <div className="flex items-center" style={{ flex: 1.5 }}>
-                      <span className="text-[16px]">{guest.name}</span>
-                    </div>
-                    <div style={{ flex: 1 }}>
-                      <span className="text-gray-500">{guest.side}</span>
-                    </div>
-
-                    <div style={{ flex: 0.5 }}>
-                      <div className="flex items-center gap-2">
-                        <select
-                            value={guest.rsvpStatus}
-                            onChange={(e) => {
-                                const newStatus = e.target.value as "Confirmed" | "Declined" | "Pending";
-                                updateGuestStatus(guest.id, newStatus);
-                            }}
-                            className={`
-                                text-sm rounded-md px-3 py-1.5 border outline-none cursor-pointer font-medium transition-colors
-                                ${
-                                guest.rsvpStatus === 'Confirmed'
-                                    ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'
-                                    : guest.rsvpStatus === 'Declined'
-                                    ? 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100'
-                                    : 'bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100'
-                                }
-                            `}
-                            >
-                            <option value="Confirmed">Confirmed</option>
-                            <option value="Pending">Pending</option>
-                            <option value="Declined">Declined</option>
-                        </select>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
+         <div className="flex-1 overflow-y-auto">
+  {loading ? (
+    <div className="flex justify-center py-8">
+      <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-300 border-t-gray-500" />
+    </div>
+  ) : error ? (
+    <p className="text-red-600 text-center py-8">{error}</p>
+  ) : guests.length === 0 ? (
+    /* --- SCENARIO 1: NO GUESTS EXIST AT ALL --- */
+    <div className="flex flex-col items-center justify-center py-12 text-gray-500">
+      <p className="text-lg font-medium mb-4">No guests found for this event.</p>
+      <button
+        className="inline-flex items-center gap-2 bg-[#2D3748] hover:bg-[#1A202C] text-white px-6 py-2.5 rounded-md transition-colors shadow-sm"
+        type="button"
+        onClick={() => router.push('/guest/single')}
+      >
+        <AddIcon sx={{ fontSize: 20 }} />
+        <span>Add Your First Guest</span>
+      </button>
+    </div>
+  ) : filteredGuests.length === 0 ? (
+    /* --- SCENARIO 2: SEARCH/FILTER HID EVERYONE --- */
+    <div className="text-center py-12 text-gray-500">
+      <p>No guests match your current search or filters.</p>
+    </div>
+  ) : (
+    /* --- SCENARIO 3: SHOW LIST --- */
+    <ul className="m-0 p-0 list-none">
+      {filteredGuests.map((guest) => (
+        <li
+          key={guest.id}
+          className="flex justify-between items-center p-4 border-b border-[#E2E8F0] last:border-b-0"
+        >
+          <div className="flex items-center" style={{ flex: 1.5 }}>
+            <span className="text-[16px]">{guest.name}</span>
           </div>
+          <div style={{ flex: 1 }}>
+            <span className="text-gray-500">{guest.side}</span>
+          </div>
+
+          <div style={{ flex: 0.5 }}>
+            <div className="flex items-center gap-2">
+              <select
+                value={guest.rsvpStatus}
+                onChange={(e) => {
+                  const newStatus = e.target.value as "Confirmed" | "Declined" | "Pending";
+                  updateGuestStatus(guest.id, newStatus);
+                }}
+                className={`
+                    text-sm rounded-md px-3 py-1.5 border outline-none cursor-pointer font-medium transition-colors
+                    ${
+                      guest.rsvpStatus === 'Confirmed'
+                        ? 'bg-green-50 text-green-700 border-green-200 hover:bg-green-100'
+                        : guest.rsvpStatus === 'Declined'
+                        ? 'bg-red-50 text-red-700 border-red-200 hover:bg-red-100'
+                        : 'bg-yellow-50 text-yellow-700 border-yellow-200 hover:bg-yellow-100'
+                    }
+                `}
+              >
+                <option value="Confirmed">Confirmed</option>
+                <option value="Pending">Pending</option>
+                <option value="Declined">Declined</option>
+              </select>
+            </div>
+          </div>
+        </li>
+      ))}
+    </ul>
+  )}
+</div>
         </div>
       </div>
     </div>

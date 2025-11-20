@@ -197,7 +197,7 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
     console.log("token: ", token);
 
     // Real API call endpoint
-    const API_ENDPOINT = 'http://localhost:5000/api/events/create'; 
+    const API_ENDPOINT = `${process.env.NEXT_PUBLIC_API_URL}/api/events/create`; 
 
     const payload = {
       name: data.weddingName,

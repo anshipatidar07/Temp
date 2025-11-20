@@ -114,11 +114,11 @@ const WeddingEventDetails = () => {
               active={activeTab === 'guestlist'}
               onClick={() => setActiveTab('guestlist')}
             />
-            <Tab
+            {/* <Tab
               label="Timeline"
               active={activeTab === 'timeline'}
               onClick={() => setActiveTab('timeline')}
-            />
+            /> */}
           </div>
         </div>
       </div>
@@ -208,10 +208,10 @@ const WeddingEventDetails = () => {
                 </div>
 
                 {/* View Guest List Button */}
-                <button className="flex items-center bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors">
+                {/* <button className="flex items-center bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium transition-colors">
                   <Eye className="w-4 h-4 mr-2" />
                   View Guest List
-                </button>
+                </button> */}
               </div>
             </div>
           </div>

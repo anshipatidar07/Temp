@@ -1,3 +1,4 @@
+ 
 "use client";
 import React, { useState, useEffect } from "react";
 import { RootState } from "../../../lib/store";
@@ -24,20 +25,21 @@ import { useSelector } from "react-redux";
 const API_BASE_URL = "http://localhost:5000";
 
 interface Member {
-  _id: string;
+  id: string;
   first_name: string;
   last_name?: string;
 }
 
 interface TransportData {
-  _id: string;
+  id: string;
   eventId: string;
   date: string;
   transportId?: string; // flight/train/bus id
   transportMode: string; // matches schema
+  pickupAt      :Date;
   title: string;
-  arrival: string;
-  destination: string;
+  pickupPoint: string;
+  dropPoint: string;
   notes?: string;
   guests: Member[];
   isDraft?: boolean;
@@ -80,7 +82,9 @@ const TransportList: React.FC = () => {
   // Function to group transports by title
   const groupTransportsByTitle = (
     transports: TransportData[]
+    
   ): GroupedTransport[] => {
+    // console.log("🚚 Incoming transports:", transports);
     const grouped = transports.reduce((acc, transport) => {
       const title = transport.title;
 
@@ -103,10 +107,9 @@ const TransportList: React.FC = () => {
 
       // Add unique members (avoid duplicates)
       transport.guests.forEach((guest) => {
-        if (
-          !acc[title].uniqueMembers.find((member) => member._id === guest._id)
-        ) {
+        if (!acc[title].uniqueMembers.find((member) => member.id === guest.id)) {
           acc[title].uniqueMembers.push(guest);
+          // console.log(`✅ Added guest ${guest.first_name} (${guest.id}) to ${title}`);
         }
       });
 
@@ -169,7 +172,7 @@ const TransportList: React.FC = () => {
         if (!response.ok) throw new Error("Failed to fetch transports");
         const data = await response.json();
         console.log("Transport data received:", data);
-        console.log("First transport ID:", data[0]?._id);
+        console.log("First transport ID:", data[0]?.id);
         setTransports(data); // API should return an array of transports
 
         // Sort transports by creation date (newest first) before grouping
@@ -284,12 +287,19 @@ const TransportList: React.FC = () => {
       <div className=" bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="py-8">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center gap-x-4">
               <button
                 onClick={() => router.push("/transport/create")}
                 className="bg-pink-500 hover:bg-pink-600 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center space-x-2"
               >
                 <span>New Transport</span>
+                <ChevronRight className="w-4 h-4" />
+              </button>
+               <button
+                onClick={() => router.push("/transport/grid")}
+                className="bg-pink-500 hover:bg-pink-600 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center space-x-2"
+              >
+                <span>Edit Bulk Transport</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
@@ -378,7 +388,7 @@ const TransportList: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-medium text-gray-600">
-                Unique Members
+                Total Members
               </p>
               <p className="text-2xl font-bold text-gray-900">
                 {groupedTransports.reduce(
@@ -515,7 +525,7 @@ const TransportList: React.FC = () => {
                           </div>
                           <div>
                             <p className="text-sm text-gray-500">
-                              Unique Members
+                              Total Members
                             </p>
                             <div className="flex items-center space-x-2">
                               <p className="font-medium text-gray-900">
@@ -526,7 +536,7 @@ const TransportList: React.FC = () => {
                                   .slice(0, 3)
                                   .map((member, index) => (
                                     <div
-                                      key={member._id}
+                                      key={member.id}
                                       className="w-6 h-6 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-xs font-medium border-2 border-white"
                                       title={`${member.first_name} ${
                                         member.last_name || ""
@@ -586,7 +596,7 @@ const TransportList: React.FC = () => {
                         <div className="space-y-4">
                           {group.transports.map((transport) => (
                             <div
-                              key={transport._id}
+                              key={transport.id}
                               className="p-4 bg-gray-50 rounded-lg border border-gray-200"
                             >
                               <div className="flex items-start justify-between">
@@ -626,8 +636,8 @@ const TransportList: React.FC = () => {
                                     <div>
                                       <p className="text-gray-500">Route</p>
                                       <p className="font-medium">
-                                        {transport.arrival} →{" "}
-                                        {transport.destination}
+                                        {transport.pickupPoint} →{" "}
+                                        {transport.dropPoint}
                                       </p>
                                     </div>
                                     <div>
@@ -653,7 +663,7 @@ const TransportList: React.FC = () => {
                                 <button
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    handleCardClick(transport._id);
+                                    handleCardClick(transport.id);
                                   }}
                                   className="ml-4 px-3 py-1 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors duration-200"
                                 >
@@ -665,15 +675,15 @@ const TransportList: React.FC = () => {
                         </div>
                       </div>
 
-                      {/* All Unique Members */}
+                      {/* All Total Members */}
                       <div>
                         <h4 className="text-sm font-medium text-gray-900 mb-3">
-                          All Unique Members ({group.uniqueMembers.length})
+                        Total Members ({group.uniqueMembers.length})
                         </h4>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                           {group.uniqueMembers.map((member) => (
                             <div
-                              key={member._id}
+                              key={member.id}
                               className="flex items-center space-x-3 p-3 bg-gray-50 rounded-lg"
                             >
                               <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-blue-600 flex items-center justify-center text-white text-sm font-medium">

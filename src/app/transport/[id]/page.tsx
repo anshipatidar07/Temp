@@ -21,7 +21,7 @@ import {
   Trash2
 } from 'lucide-react';
 
-const API_BASE_URL = "http://localhost:5000";
+const API_BASE_URL = `${process.env.NEXT_PUBLIC_API_URL}`;
 
 interface Member {
   _id: string;
@@ -46,7 +46,9 @@ interface TransportData {
 }
 
 const TransportDetailsPage: React.FC = () => {
-  const { id } = useParams();
+  const params = useParams<{ id: string }>();
+const id = params?.id;
+
   const router = useRouter();
   const { data: session } = useSession();
   const [transport, setTransport] = useState<TransportData | null>(null);

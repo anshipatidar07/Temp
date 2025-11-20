@@ -30,7 +30,7 @@
     "next": "15.4.5",
     "next-auth": "^4.24.11",
     "nodemailer": "^7.0.7",
-    "puppeteer-core": "^24.27.0",
+    "puppeteer-core": "^24.30.0",
     "react": "19.1.0",
     "react-clock": "^6.0.0",
     "react-dom": "19.1.0",

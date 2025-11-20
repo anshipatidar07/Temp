@@ -368,7 +368,7 @@ interface User {
   status: 'Active' | 'Inactive'; // Defaulted to 'Active' for fetched data
 }
 
-const API_URL = 'http://localhost:5000/api/admin/all';
+const API_URL = `${process.env.NEXT_PUBLIC_API_URL}/api/admin/all`;
 
 const UsersPage = () => {
   const [searchTerm, setSearchTerm] = useState('');

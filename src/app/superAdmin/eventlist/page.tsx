@@ -100,7 +100,7 @@
 //     try {
 //       // ... (existing logic to fetch admin and determine venue)
       
-//       const adminResponse = await fetch(`http://localhost:5000/api/admin/single/${event.adminId}`);
+//       const adminResponse = await fetch(`http://:5000/api/admin/single/${event.adminId}`);
 //       if (!adminResponse.ok) {
 //         throw new Error(`HTTP error! status: ${adminResponse.status}`);
 //       }
@@ -1051,7 +1051,7 @@ const EventsPage = () => {
       try {
         setLoading(true);
         
-        const eventsResponse = await fetch('http://localhost:5000/api/events/all');
+        const eventsResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events/all`);
         if (!eventsResponse.ok) {
           throw new Error(`HTTP error! status: ${eventsResponse.status}`);
         }
@@ -1063,7 +1063,7 @@ const EventsPage = () => {
           fetchedEvents.map(async (event) => {
             try {
               // Fetch Admin (Client) Data
-              const adminResponse = await fetch(`http://localhost:5000/api/admin/single/${event.adminId}`);
+              const adminResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/admin/single/${event.adminId}`);
               if (!adminResponse.ok) {
                 throw new Error(`HTTP error! status: ${adminResponse.status}`);
               }

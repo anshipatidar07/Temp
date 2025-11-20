@@ -1408,7 +1408,7 @@ const CreateResortPage: React.FC = () => {
       const formData = new FormData();
       formData.append("mainImage", mainImageFile);
       
-      const response = await fetch("http://localhost:5000/api/upload/resort-images", {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/upload/resort-images`, {
         method: "POST",
         body: formData,
       });
@@ -1427,7 +1427,7 @@ const CreateResortPage: React.FC = () => {
         formData.append("galleryImages", galleryImageFiles[i]);
       }
       
-      const response = await fetch("http://localhost:5000/api/upload/resort-images", {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/upload/resort-images`, {
         method: "POST",
         body: formData,
       });
@@ -1495,7 +1495,7 @@ const CreateResortPage: React.FC = () => {
       };
 
       // --- Step 3: Send JSON data to your *original* /api/resort route ---
-      const response = await fetch("http://localhost:5000/api/resort/create", { 
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/resort/create`, { 
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newResortData),

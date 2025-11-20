@@ -265,7 +265,7 @@ const id = params?.id;
       setLoading(true);
       setError(null);
       try {
-        const response = await fetch(`http://localhost:5000/api/admin/single/${adminId}`);
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/admin/single/${adminId}`);
         if (!response.ok) {
           throw new Error(`Failed to fetch admin details. HTTP status: ${response.status}`);
         }

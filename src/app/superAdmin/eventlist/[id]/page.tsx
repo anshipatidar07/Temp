@@ -1290,7 +1290,7 @@ const eventId = params?.id ?? null;
     const fetchEventDetails = async () => {
       try {
         setLoading(true);
-        const response = await fetch(`http://localhost:5000/api/events/single/${eventId}`);
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events/single/${eventId}`);
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
@@ -1298,7 +1298,7 @@ const eventId = params?.id ?? null;
         const fetchedEvent = data;
 
         // Fetch admin details
-        const adminResponse = await fetch(`http://localhost:5000/api/admin/single/${fetchedEvent.adminId}`);
+        const adminResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/admin/single/${fetchedEvent.adminId}`);
         if (!adminResponse.ok) {
           throw new Error(`HTTP error! status: ${adminResponse.status}`);
         }

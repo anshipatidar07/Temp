@@ -373,7 +373,7 @@ console.log("CHECKOUT FRONTEND VALUE:", data.checkOutTime);
           </Typography>
           <TextField
             fullWidth
-            placeholder="e.g. Sarah & David"
+            placeholder="e.g. Akash & Pooja's Wedding"
             value={formData.weddingName}
             onChange={handleInputChange("weddingName")}
             error={!!errors.weddingName}
@@ -397,7 +397,7 @@ console.log("CHECKOUT FRONTEND VALUE:", data.checkOutTime);
           </Typography>
           <TextField
             fullWidth
-            placeholder="e.g. Emily Carter"
+            placeholder="e.g. Akash Gupta"
             value={formData.primaryContact}
             onChange={handleInputChange("primaryContact")}
             error={!!errors.primaryContact}
@@ -406,7 +406,7 @@ console.log("CHECKOUT FRONTEND VALUE:", data.checkOutTime);
             size="small"
             sx={{
               "& .MuiOutlinedInput-root": {
-                backgroundColor: "#f5f5f5",
+                backgroundColor: "#f5f5f5", 
                 borderRadius: 2,
                 "& fieldset": { borderColor: "#e0e0e0" },
                 "&:hover fieldset": { borderColor: "#bdbdbd" },
@@ -440,9 +440,7 @@ console.log("CHECKOUT FRONTEND VALUE:", data.checkOutTime);
           />
         </Box>
         <Box>
-  <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-    Is it a Wedding?
-  </Typography>
+   
 
   <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
     <input

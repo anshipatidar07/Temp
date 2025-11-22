@@ -1,15 +1,25 @@
+<<<<<<< HEAD
+
+=======
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
 // "use client"
 // import React, { useState } from 'react';
 // import { useSelector } from 'react-redux';
 // import { RootState } from '../../lib/store';
 // import { useSession } from 'next-auth/react';
 // import { useRouter } from 'next/navigation';
+<<<<<<< HEAD
+=======
 // //reports page
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
 
 // interface ReportState {
 //   reportType: string;
 //   transportationDetail: string;
+<<<<<<< HEAD
+=======
 //   guestSideSelection: 'bride' | 'groom' | 'combined';
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
 //   exportOptions: {
 //     pdf: boolean;
 //     excel: boolean;
@@ -17,7 +27,11 @@
 //     emailDelivery: boolean;
 //   };
 
+<<<<<<< HEAD
+//    guestListColumns: {
+=======
 //   guestListColumns: {
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
 //     rsvpStatus: boolean;
 //     gender: boolean;
 //     guestSide: boolean;
@@ -26,18 +40,28 @@
 // }
 
 // export default function ReportsPage() {
+<<<<<<< HEAD
+//   const [reportState, setReportState] = useState<ReportState>({
+//     reportType: 'guestList',
+//     transportationDetail: 'concise',
+=======
 
 //   const [reportState, setReportState] = useState<ReportState>({
 //     reportType: 'guestList',
 //     transportationDetail: 'concise',
 //     guestSideSelection: 'combined',
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
 //     exportOptions: {
 //       pdf: true,
 //       excel: false,
 //       printFriendly: false,
 //       emailDelivery: false
 //     },
+<<<<<<< HEAD
+//       // Initialize new guest list column options
+=======
 //     // Initialize new guest list column options
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
 //     guestListColumns: {
 //       rsvpStatus: true,
 //       gender: true,
@@ -52,7 +76,10 @@
 //   const { data: session } = useSession();
 //   const router = useRouter();
 
+<<<<<<< HEAD
+=======
 //   // NEW: Handler for the Guest Side Selection (Bride/Groom/Combined)
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
 //   const handleReportTypeChange = (value: string) => {
 //     setReportState(prev => ({
 //       ...prev,
@@ -60,6 +87,8 @@
 //     }));
 //   };
 
+<<<<<<< HEAD
+=======
 //   const handleGuestSideChange = (value: 'bride' | 'groom' | 'combined') => {
 //     setReportState(prev => ({
 //       ...prev,
@@ -67,6 +96,7 @@
 //     }));
 //   };
 
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
 //   const handleTransportationDetailChange = (value: string) => {
 //     setReportState(prev => ({
 //       ...prev,
@@ -86,7 +116,11 @@
 //     }));
 //   };
 
+<<<<<<< HEAD
+//    const handleGuestListColumnChange = (column: keyof ReportState['guestListColumns']) => (
+=======
 //   const handleGuestListColumnChange = (column: keyof ReportState['guestListColumns']) => (
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
 //     checked: boolean
 //   ) => {
 //     setReportState(prev => ({
@@ -100,10 +134,13 @@
 
 //   const getFileName = (reportType: string, exportOptions: ReportState['exportOptions']) => {
 //     let baseName = reportType.replace(/([A-Z])/g, '-$1').toLowerCase();
+<<<<<<< HEAD
+=======
 //     // Append side selection to filename if it's a guest list
 //     if (reportType === 'guestList') {
 //         baseName = `${baseName}-${reportState.guestSideSelection}`;
 //     }
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
 //     if (exportOptions.pdf) return `${baseName}_report.pdf`;
 //     if (exportOptions.excel) return `${baseName}_report.xlsx`;
 //     return `${baseName}_report.txt`; // Fallback for print-friendly or email if implemented as text
@@ -128,6 +165,56 @@
 //     }
 
 //     try {
+<<<<<<< HEAD
+//       const queryParams = new URLSearchParams({
+//         eventId: selectedEvent.id,
+//         accessToken: session.accessToken,
+//         reportType: reportState.reportType,
+//         transportationDetail: reportState.transportationDetail,
+//         exportPdf: String(reportState.exportOptions.pdf),
+//         exportExcel: String(reportState.exportOptions.excel),
+//         exportPrintFriendly: String(reportState.exportOptions.printFriendly),
+//         exportEmailDelivery: String(reportState.exportOptions.emailDelivery),
+//         // Add new guest list column parameters
+//         ...(reportState.reportType === 'guestList' && {
+//           showRsvpStatus: String(reportState.guestListColumns.rsvpStatus),
+//           showGender: String(reportState.guestListColumns.gender),
+//           showGuestSide: String(reportState.guestListColumns.guestSide),
+//           showTransports: String(reportState.guestListColumns.transports),
+//            }),
+//       }).toString();
+
+//       const res = await fetch(`/api/report?${queryParams}`);
+
+//       if (!res.ok) {
+//         setMessage(`Error: Failed to generate report (${res.status} ${res.statusText}). Check server logs.`);
+//         const errorText = await res.text();
+//         console.error("API Error Response:", errorText);
+//         return;
+//       }
+
+//       const blob = await res.blob();
+//       const url = window.URL.createObjectURL(blob);
+//       const a = document.createElement("a");
+
+//       a.style.display = 'none';
+//       a.href = url;
+//       a.download = getFileName(reportState.reportType, reportState.exportOptions);
+
+//       document.body.appendChild(a);
+//       a.click();
+//       document.body.removeChild(a);
+
+//       window.URL.revokeObjectURL(url);
+//       setMessage("Download successful!");
+
+//     } catch (error) {
+//       console.error("Download failed:", error);
+//       setMessage("An unexpected error occurred during download.");
+//     } finally {
+//       setIsDownloading(false);
+//       setTimeout(() => setMessage(''), 5000); 
+=======
 //       const { reportType, exportOptions, guestListColumns , guestSideSelection} = reportState;
 
 //       // 1. DEFINE ENDPOINT MAPPING
@@ -216,6 +303,7 @@
 //     } finally {
 //       setIsDownloading(false);
 //       setTimeout(() => setMessage(''), 5000);
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
 //     }
 //   };
 
@@ -274,6 +362,54 @@
 
 //                 {/* Guest List Column Selection (only if reportType is guestList) */}
 //                 {reportState.reportType === 'guestList' && (
+<<<<<<< HEAD
+//                   <div className="ml-6 border-l-2 border-gray-200 pl-3 space-y-2">
+//                     <p className="text-sm font-medium text-gray-700">Include Columns:</p>
+//                     <label className="flex items-center cursor-pointer group">
+//                       <input
+//                         type="checkbox"
+//                         checked={reportState.guestListColumns.rsvpStatus}
+//                         onChange={(e) => handleGuestListColumnChange('rsvpStatus')(e.target.checked)}
+//                         className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+//                       />
+//                       <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+//                         RSVP Status
+//                       </span>
+//                     </label>
+//                     <label className="flex items-center cursor-pointer group">
+//                       <input
+//                         type="checkbox"
+//                         checked={reportState.guestListColumns.gender}
+//                         onChange={(e) => handleGuestListColumnChange('gender')(e.target.checked)}
+//                         className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+//                       />
+//                       <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+//                         Gender
+//                       </span>
+//                     </label>
+//                     <label className="flex items-center cursor-pointer group">
+//                       <input
+//                         type="checkbox"
+//                         checked={reportState.guestListColumns.guestSide}
+//                         onChange={(e) => handleGuestListColumnChange('guestSide')(e.target.checked)}
+//                         className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+//                       />
+//                       <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+//                         Guest Side
+//                       </span>
+//                     </label>
+//                     <label className="flex items-center cursor-pointer group">
+//                       <input
+//                         type="checkbox"
+//                         checked={reportState.guestListColumns.transports}
+//                         onChange={(e) => handleGuestListColumnChange('transports')(e.target.checked)}
+//                         className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+//                       />
+//                       <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+//                         Transports
+//                       </span>
+//                     </label>
+=======
 //                   <div className="ml-6 border-l-2 border-gray-200 pl-3 space-y-4">
                     
 //                     {/* NEW: Reports For Section */}
@@ -361,6 +497,7 @@
 //                         </span>
 //                         </label>
 //                     </div>
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
 //                   </div>
 //                 )}
 
@@ -395,9 +532,16 @@
 //                     </span>
 //                   </label>
                   
+<<<<<<< HEAD
+                
+//                 </div>
+
+               
+=======
 //                 </div>
 
                 
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
 //               </div>
 //             </div>
 
@@ -478,6 +622,10 @@
 //     </div>
 //   );
 // }
+<<<<<<< HEAD
+
+=======
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
 "use client"
 import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
@@ -505,7 +653,10 @@ interface ReportState {
 }
 
 export default function ReportsPage() {
+<<<<<<< HEAD
+=======
 
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
   const [reportState, setReportState] = useState<ReportState>({
     reportType: 'guestList',
     transportationDetail: 'concise',
@@ -516,6 +667,10 @@ export default function ReportsPage() {
       printFriendly: false,
       emailDelivery: false
     },
+<<<<<<< HEAD
+    // Initialize new guest list column options
+=======
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
     guestListColumns: {
       rsvpStatus: true,
       gender: true,
@@ -577,12 +732,18 @@ export default function ReportsPage() {
 
   const getFileName = (reportType: string, exportOptions: ReportState['exportOptions']) => {
     let baseName = reportType.replace(/([A-Z])/g, '-$1').toLowerCase();
+<<<<<<< HEAD
+    if (exportOptions.pdf) return `${baseName}_report.pdf`;
+    if (exportOptions.excel) return `${baseName}_report.xlsx`;
+    return `${baseName}_report.txt`; // Fallback for print-friendly or email if implemented as text
+=======
     // Append side selection to filename
     baseName = `${baseName}-${reportState.guestSideSelection}`;
     
     if (exportOptions.pdf) return `${baseName}_report.pdf`;
     if (exportOptions.excel) return `${baseName}_report.xlsx`;
     return `${baseName}_report.txt`;
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
   };
 
   const handleGenerateReport = async () => {
@@ -604,6 +765,22 @@ export default function ReportsPage() {
     }
 
     try {
+<<<<<<< HEAD
+      const { reportType, exportOptions, guestListColumns } = reportState;
+      const baseParams = {
+        eventId: selectedEvent.id,
+        accessToken: session.accessToken,
+        reportType: reportType,
+        transportationDetail: reportState.transportationDetail,
+        ...(reportType === 'guestList' && {
+          showRsvpStatus: String(guestListColumns.rsvpStatus),
+          showGender: String(guestListColumns.gender),
+          showGuestSide: String(guestListColumns.guestSide),
+          showTransports: String(guestListColumns.transports),
+        }),
+      };
+
+=======
       const { reportType, exportOptions, guestListColumns, guestSideSelection } = reportState;
 
       // 1. DEFINE ENDPOINT MAPPING
@@ -637,6 +814,7 @@ export default function ReportsPage() {
       }
 
       // 3. DOWNLOAD FUNCTION
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
       const downloadReport = async (exportPdf: boolean, exportExcel: boolean) => {
         const currentParams = new URLSearchParams({
           ...baseParams,
@@ -644,11 +822,19 @@ export default function ReportsPage() {
           exportExcel: String(exportExcel),
         }).toString();
 
+<<<<<<< HEAD
+        const res = await fetch(`/api/report?${currentParams}`);
+
+        if (!res.ok) {
+          const errorText = await res.text();
+          throw new Error(`Failed to generate ${exportPdf ? 'PDF' : 'Excel'} report (${res.status} ${res.statusText}): ${errorText}`);
+=======
         const res = await fetch(`${currentEndpoint}?${currentParams}`);
 
         if (!res.ok) {
           const errorText = await res.text();
           throw new Error(`Failed to generate ${exportPdf ? 'PDF' : 'Excel'} report (${res.status}): ${errorText}`);
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
         }
 
         const blob = await res.blob();
@@ -681,6 +867,10 @@ export default function ReportsPage() {
       }
 
       await Promise.all(downloadPromises);
+<<<<<<< HEAD
+
+=======
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
       setMessage("Download successful!");
 
     } catch (error: any) {
@@ -688,7 +878,11 @@ export default function ReportsPage() {
       setMessage(`An unexpected error occurred during download: ${error.message || ''}`);
     } finally {
       setIsDownloading(false);
+<<<<<<< HEAD
+      setTimeout(() => setMessage(''), 5000); 
+=======
       setTimeout(() => setMessage(''), 5000);
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
     }
   };
 
@@ -797,6 +991,60 @@ export default function ReportsPage() {
                   </span>
                 </label>
 
+<<<<<<< HEAD
+                {/* Guest List Column Selection (only if reportType is guestList) */}
+                {reportState.reportType === 'guestList' && (
+                  <div className="ml-6 border-l-2 border-gray-200 pl-3 space-y-2">
+                    <p className="text-sm font-medium text-gray-700">Include Columns:</p>
+                    <label className="flex items-center cursor-pointer group">
+                      <input
+                        type="checkbox"
+                        checked={reportState.guestListColumns.rsvpStatus}
+                        onChange={(e) => handleGuestListColumnChange('rsvpStatus')(e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                      />
+                      <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                        RSVP Status
+                      </span>
+                    </label>
+                    <label className="flex items-center cursor-pointer group">
+                      <input
+                        type="checkbox"
+                        checked={reportState.guestListColumns.gender}
+                        onChange={(e) => handleGuestListColumnChange('gender')(e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                      />
+                      <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                        Gender
+                      </span>
+                    </label>
+                    <label className="flex items-center cursor-pointer group">
+                      <input
+                        type="checkbox"
+                        checked={reportState.guestListColumns.guestSide}
+                        onChange={(e) => handleGuestListColumnChange('guestSide')(e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                      />
+                      <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                        Guest Side
+                      </span>
+                    </label>
+                    <label className="flex items-center cursor-pointer group">
+                      <input
+                        type="checkbox"
+                        checked={reportState.guestListColumns.transports}
+                        onChange={(e) => handleGuestListColumnChange('transports')(e.target.checked)}
+                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                      />
+                      <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                        Transports
+                      </span>
+                    </label>
+                  </div>
+                )}
+
+                {/* Room Allocation Summary */}
+=======
                 {/* Guest List Specific Options */}
                 {reportState.reportType === 'guestList' && (
                   <div className="ml-6 border-l-2 border-gray-200 pl-3 space-y-4">
@@ -846,6 +1094,7 @@ export default function ReportsPage() {
                 )}
 
                 {/* --- ROOM ALLOCATION --- */}
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
                 <label className="flex items-center cursor-pointer group">
                   <input
                     type="radio"
@@ -883,12 +1132,15 @@ export default function ReportsPage() {
                     </span>
                   </label>
                   
+<<<<<<< HEAD
+=======
                   {/* Transportation Specific Options */}
                   {reportState.reportType === 'transportationSchedules' && (
                     <div className="ml-6 border-l-2 border-gray-200 pl-3">
                        {renderSideSelection()}
                     </div>
                   )}
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
                 </div>
 
                 

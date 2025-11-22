@@ -84,7 +84,7 @@ const WeddingEventDetails = () => {
 
   return (
     <div>
-  <EventlyNavbar />
+  
     
     <div className="min-h-screen bg-gray-50">
       {/* Header */}

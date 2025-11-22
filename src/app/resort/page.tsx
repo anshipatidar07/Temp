@@ -1,3 +1,8 @@
+<<<<<<< HEAD
+ 
+
+=======
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
 "use client";
 import React, { useEffect, useState } from "react";
 import { withAuth } from '../../components/withAuth';
@@ -56,7 +61,7 @@ const ResortSelector: React.FC = () => {
   const { data: session } = useSession();
   const { selectedEvent } = useSelector((state: RootState) => state.event);
   
-  const API_URL = process.env.NEXT_PUBLIC_API_URL || "";
+  const API_URL =   "http://localhost:5000";
 
   useEffect(() => {
     const fetchData = async () => {

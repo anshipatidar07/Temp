@@ -30,10 +30,10 @@ const EventlyNavbar = () => {
 
   const navItems: NavItem[] = [
     { label: "Dashboard", icon: Home, href: "/superAdmin/dashboard" },
-    { label: "Events", icon: Calendar, href: "/superAdmin/eventList" },
+    { label: "Events", icon: Calendar, href: "/superAdmin/eventlist" },
     { label: "Clients", icon: Users, href: "/superAdmin/userList" },
-    { label: "Vendors", icon: Building2, href: "/vendors" },
-    { label: "Reports", icon: FileText, href: "/reports" },
+    { label: "Resorts", icon: Building2, href: "/superAdmin/resort/display" },
+    // { label: "Reports", icon: FileText, href: "/reports" },
   ];
 
   const toggleMobileMenu = () => setIsMobileMenuOpen(!isMobileMenuOpen);

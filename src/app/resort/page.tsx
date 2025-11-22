@@ -1,5 +1,8 @@
+<<<<<<< HEAD
  
 
+=======
+>>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
 "use client";
 import React, { useEffect, useState } from "react";
 import { withAuth } from '../../components/withAuth';
@@ -10,7 +13,6 @@ import { RootState } from '../../lib/store';
 // The interface remains the same
 interface Resort {
   id: string; 
-  resort_id: string;
   resort_name: string;
   resort_description: string;
   location: {
@@ -284,7 +286,7 @@ const ResortSelector: React.FC = () => {
               <div style={{ background: "#fafafa", borderRadius: "12px", padding: "16px", boxShadow: "0 2px 6px rgba(0,0,0,0.05)" }}>
                 <h3 style={{ fontSize: "18px", fontWeight: "600", marginBottom: "8px" }}>📍 Location</h3>
                 <p style={{ fontSize: "14px", color: "#444", lineHeight: "1.6" }}>
-                  {modalResort.location?.address_line_1}, {modalResort.location?.city}, {modalResort.location?.state}, {modalResort.location?.country}
+                  {(modalResort.location as any)?.address || (modalResort.location as any)?.address_line_1}, {(modalResort.location as any)?.city}, {(modalResort.location as any)?.state}, {(modalResort.location as any)?.country} {(modalResort.location as any)?.zipcode ? `- ${(modalResort.location as any)?.zipcode}` : ''}
                 </p>
                 <h3 style={{ fontSize: "18px", fontWeight: "600", marginBottom: "8px", marginTop: "10px" }}>📍 Amenities</h3>
                 <p style={{ fontSize: "14px", color: "#444", lineHeight: "1.6" }}>
@@ -295,12 +297,9 @@ const ResortSelector: React.FC = () => {
               <div style={{ background: "#fafafa", borderRadius: "12px", padding: "16px", boxShadow: "0 2px 6px rgba(0,0,0,0.05)" }}>
                 <h3 style={{ fontSize: "18px", fontWeight: "600", marginBottom: "8px" }}>📝 Policies</h3>
                 <ul style={{ fontSize: "14px", color: "#444", paddingLeft: "20px", lineHeight: "1.6" }}>
-                  <li>Check-in: {modalResort.policies?.check_in_time}</li>
-                  <li>Check-out: {modalResort.policies?.check_out_time}</li>
-                  <li>Cancellation: {modalResort.policies?.cancellation_policy}</li>
-                  <li>Pets: {modalResort.policies?.pet_policy}</li>
-                  <li>Smoking: {modalResort.policies?.smoking_policy}</li>
-                  <li>Guest Policy: {modalResort.policies?.guest_policy}</li>
+                  {modalResort.policies && Object.entries(modalResort.policies).map(([k, v]) => (
+                    <li key={k}><strong>{k.replaceAll('_',' ')}</strong>: {String(v)}</li>
+                  ))}
                 </ul>
               </div>
             </div>

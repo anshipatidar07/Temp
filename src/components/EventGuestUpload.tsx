@@ -472,7 +472,7 @@ for (let i = 2; i <= 1000; i++) {
   try {
     setLoading(true);
 
-    const response = await fetch(`http://localhost:5000/api/eventguest/upload-guests/${selectedEvent?.id}`, {
+    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/upload-guests/${selectedEvent?.id}`, {
       method: "POST",
       headers: {
           'Content-Type': 'application/json',

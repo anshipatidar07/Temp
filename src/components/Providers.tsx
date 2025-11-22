@@ -17,7 +17,7 @@ export function Providers({ children, session }: ProvidersProps) {
   return (
     <NavbarProvider>
       <SessionProvider session={session}>  {/*  Provides auth session (user info) */}
-        <StoreProvider> {/* Provides Redux store (global state) */}
+        <StoreProvider session={session}> {/* Provides Redux store (global state) */}
       <Navbar />
           {children}
         </StoreProvider>

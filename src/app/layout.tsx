@@ -21,6 +21,8 @@
 //   );
 // }
 
+import "ag-grid-community/styles/ag-grid.css";
+import "ag-grid-community/styles/ag-theme-alpine.css";
 
 import './globals.css';
 import { ReactNode } from 'react';
@@ -29,7 +31,10 @@ import { NavbarProvider } from '../contexts/NavbarContext';
 import { SessionProvider } from 'next-auth/react';
 import { getServerSession } from 'next-auth/next';
 import { authOptions } from '../lib/auth'
-import { Providers } from '../components/Providers'; // Import the new client component
+import { Providers } from '../components/Providers'; 
+import "ag-grid-community/styles/ag-grid.css";
+import "ag-grid-community/styles/ag-theme-alpine.css";
+// Import the new client component
 
 
 export const metadata = {

@@ -1,5 +1,5 @@
 "use client"
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Typography,
   Button,
@@ -11,32 +11,88 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Paper
+  Paper,
+   CircularProgress // Add CircularProgress here
 } from '@mui/material';
 import { People, Business, AttachMoney } from '@mui/icons-material';
 import Navbar from "../navbar/page"
+import { useRouter } from 'next/navigation'; // Import useRouter
+
+interface Event {
+  id: string;
+  name: string;
+  startDate: string;
+  endDate: string;
+  venue: string;
+}
 
 const WeddingDashboard = () => {
-  const upcomingEvents = [
-    {
-      event: 'Ceremony',
-      date: '2024-09-14',
-      time: '14:00',
-      location: "St. Mary's Church"
-    },
-    {
-      event: 'Reception',
-      date: '2024-09-14',
-      time: '17:00',
-      location: 'Grand Ballroom'
-    },
-    {
-      event: 'Rehearsal Dinner',
-      date: '2024-09-13',
-      time: '19:00',
-      location: 'The Waterfront Restaurant'
-    }
-  ];
+   const router = useRouter(); // Initialize useRouter
+  const [upcomingEvents, setUpcomingEvents] = useState<Event[]>([]); // State for upcoming events
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const fetchAllEvents = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events/all`); // Assuming this endpoint exists for all events
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        const fetchedEvents: Event[] = data.events;
+
+        const currentDate = new Date();
+        const filteredEvents = fetchedEvents.filter(event => {
+          const eventEndDate = new Date(event.endDate);
+          return eventEndDate > currentDate;
+        });
+
+        // Sort events by start date, earliest first
+        filteredEvents.sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime());
+
+        setUpcomingEvents(filteredEvents);
+      }  catch (err: unknown) {
+  if (err instanceof Error) {
+    setError(`Failed to fetch events: ${err.message}`);
+    console.error('Error fetching all events:', err);
+  } else {
+    setError('An unknown error occurred while fetching events.');
+  }
+}finally {
+        setLoading(false);
+      }
+    };
+
+    fetchAllEvents();
+  }, []); // Empty dependency array means this runs once on mount
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex justify-center items-center">
+        <CircularProgress />
+        <Typography variant="h6" className="ml-4">Loading events...</Typography>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex justify-center items-center">
+        <Typography variant="h6" color="error">{error}</Typography>
+      </div>
+    );
+  }
+ 
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -48,9 +104,9 @@ const WeddingDashboard = () => {
           <Typography variant="h4" className="font-bold text-gray-800 mb-2">
             Dashboard
           </Typography>
-          <Typography variant="body1" className="text-gray-600">
+          {/* <Typography variant="body1" className="text-gray-600">
             Welcome back, Sarah!
-          </Typography>
+          </Typography> */}
         </div>
 
         {/* Stats Cards */}
@@ -129,7 +185,7 @@ const WeddingDashboard = () => {
         </div>
 
         {/* Upcoming Events Table */}
-        <div>
+         <div>
           <Typography variant="h5" className="font-bold text-gray-800 mb-4">
             Upcoming Events
           </Typography>
@@ -138,23 +194,41 @@ const WeddingDashboard = () => {
               <Table>
                 <TableHead>
                   <TableRow className="bg-gray-50">
-                    <TableCell className="font-semibold text-gray-700">Event</TableCell>
-                    <TableCell className="font-semibold text-gray-700">Date</TableCell>
-                    <TableCell className="font-semibold text-gray-700">Time</TableCell>
-                    <TableCell className="font-semibold text-gray-700">Location</TableCell>
+                    <TableCell className="font-semibold text-gray-700">Event Name</TableCell>
+                    <TableCell className="font-semibold text-gray-700">Start Date</TableCell>
+                    <TableCell className="font-semibold text-gray-700">End Date</TableCell>
+                    <TableCell className="font-semibold text-gray-700">Venue</TableCell>
+                    <TableCell className="font-semibold text-gray-700">Actions</TableCell> {/* New column for actions */}
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {upcomingEvents.map((event, index) => (
-                    <TableRow key={index} className="hover:bg-gray-50">
-                      <TableCell className="font-medium text-gray-800">
-                        {event.event}
+                  {upcomingEvents.length > 0 ? (
+                    upcomingEvents.map((event) => (
+                      <TableRow key={event.id} className="hover:bg-gray-50">
+                        <TableCell className="font-medium text-gray-800">
+                          {event.name}
+                        </TableCell>
+                        <TableCell className="text-gray-600">{formatDate(event.startDate)}</TableCell>
+                        <TableCell className="text-gray-600">{formatDate(event.endDate)}</TableCell>
+                        <TableCell className="text-gray-600">{event.venue || 'N/A'}</TableCell>
+                        <TableCell>
+                          <Button
+                            variant="outlined"
+                            size="small"
+                            onClick={() => router.push(`/superAdmin/eventList/${event.id}`)}
+                          >
+                            View Details
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  ) : (
+                    <TableRow>
+                      <TableCell colSpan={5} className="text-center text-gray-500 py-4">
+                        No upcoming events found.
                       </TableCell>
-                      <TableCell className="text-gray-600">{event.date}</TableCell>
-                      <TableCell className="text-gray-600">{event.time}</TableCell>
-                      <TableCell className="text-gray-600">{event.location}</TableCell>
                     </TableRow>
-                  ))}
+                  )}
                 </TableBody>
               </Table>
             </TableContainer>

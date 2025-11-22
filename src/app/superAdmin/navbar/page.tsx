@@ -31,7 +31,7 @@ const EventlyNavbar = () => {
   const navItems: NavItem[] = [
     { label: "Dashboard", icon: Home, href: "/superAdmin/dashboard" },
     { label: "Events", icon: Calendar, href: "/superAdmin/eventList" },
-    { label: "Clients", icon: Users, href: "/clients" },
+    { label: "Clients", icon: Users, href: "/superAdmin/userList" },
     { label: "Vendors", icon: Building2, href: "/vendors" },
     { label: "Reports", icon: FileText, href: "/reports" },
   ];
@@ -61,7 +61,7 @@ const EventlyNavbar = () => {
                   <Calendar className="w-5 h-5 text-white" />
                 </div>
                 <span className="ml-3 text-xl font-bold text-gray-900">
-                  Evently
+                  WedWorks
                 </span>
               </div>
             </div>

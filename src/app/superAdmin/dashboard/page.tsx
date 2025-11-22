@@ -36,7 +36,7 @@ const WeddingDashboard = () => {
     const fetchAllEvents = async () => {
       try {
         setLoading(true);
-        const response = await fetch('http://localhost:5000/api/events/all'); // Assuming this endpoint exists for all events
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events/all`); // Assuming this endpoint exists for all events
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }

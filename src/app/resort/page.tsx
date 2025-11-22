@@ -1,8 +1,5 @@
-<<<<<<< HEAD
  
 
-=======
->>>>>>> 5463430b97a246d1bcb8f114f6953e4d1eb3e333
 "use client";
 import React, { useEffect, useState } from "react";
 import { withAuth } from '../../components/withAuth';

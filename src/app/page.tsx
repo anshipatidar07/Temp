@@ -9,7 +9,7 @@ const Page = () => {
   // ✅ Hooks moved inside the component
   const [formData, setFormData] = useState({
     email: "",
-    role: "",
+     
     phone: "",
     message: "",
   });
@@ -42,7 +42,7 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
 
     if (data.success) {
       setSuccess(true);
-      setFormData({ email: "", role: "", phone: "", message: "" });
+      setFormData({ email: "", phone: "", message: "" });
 
       // ✅ Reset button text after 3 seconds
       setTimeout(() => {
@@ -281,12 +281,12 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         </div>
       </section>
 
-      {/* Contact Section */}
+      
      {/* Contact Section */}
 <section className="py-20 bg-white">
   <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
     <h1 className="text-4xl font-bold text-gray-900 text-center mb-12">
-      Contact
+      Request a demo
     </h1>
 
     <form onSubmit={handleSubmit} className="space-y-6 bg-white p-8 rounded-2xl shadow-sm border">
@@ -306,26 +306,6 @@ const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         />
       </div>
 
-      {/* Role */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">
-          Role <span className="text-pink-600">*</span>
-        </label>
-        <select
-          name="role"
-          value={formData.role}
-          onChange={handleChange}
-          className="w-full px-4 py-3 border border-gray-300 rounded-lg text-gray-700 bg-white focus:ring-2 focus:ring-pink-500 focus:border-pink-500 outline-none transition-colors"
-          required
-        >
-          <option value="">Select...</option>
-          <option value="Full Access">Full Access</option>
-          <option value="Edit Access">Edit Access</option>
-          <option value="Read Only Access">Read Only Access</option>
-          <option value="Event Team Access">Event Team Access</option>
-          <option value="Transport Team Access">Transport Team Access</option>
-        </select>
-      </div>
 
       {/* Phone Number */}
       <div>

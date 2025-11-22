@@ -1528,15 +1528,15 @@ const CreateResortPage: React.FC = () => {
           {/* Header */}
           <div className="flex justify-between items-center border-b pb-3 mb-4">
             <h2 className="text-xl font-semibold text-gray-800">
-              Create New Resort
+              Add New Resort
             </h2>
-            <button
+            {/* <button
               type="button"
               onClick={() => router.back()}
               className="text-gray-500 hover:text-gray-700"
             >
               ✕
-            </button>
+            </button> */}
           </div>
 
           {/* Form */}

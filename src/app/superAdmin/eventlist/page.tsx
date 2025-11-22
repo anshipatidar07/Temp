@@ -1026,7 +1026,7 @@ const EventsPage = () => {
 
 
   const handleViewClick = (eventId: string) => {
-    router.push(`/superAdmin/eventList/${eventId}`);
+    router.push(`/superAdmin/eventlist/${eventId}`);
   };
 
   const [searchTerm, setSearchTerm] = useState('');
@@ -1199,7 +1199,7 @@ const EventsPage = () => {
 
   return (
     <div>
-      <EventlyNavbar />
+    
       <div className="min-h-screen bg-gray-50 p-4 md:p-6 lg:p-8">
         <div className="max-w-7xl mx-auto">
           {/* Header */}

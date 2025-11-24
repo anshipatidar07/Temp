@@ -1,11 +1,10 @@
- 
-
 "use client";
 import React, { useEffect, useState } from "react";
 import { withAuth } from '../../components/withAuth';
 import { useSession } from 'next-auth/react';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../lib/store';
+import CustomSnackbar from '../../components/CustomSnackbar'; // ✅ Import CustomSnackbar
 
 // The interface remains the same
 interface Resort {
@@ -54,15 +53,24 @@ const ResortSelector: React.FC = () => {
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
 
-  // 1. Get session and event state from hooks
+  // ✅ Added Snackbar State
+  const [snackbar, setSnackbar] = useState<{
+    open: boolean;
+    message: string;
+    severity: "success" | "error" | "warning";
+  }>({
+    open: false,
+    message: "",
+    severity: "success",
+  });
+
   const { data: session } = useSession();
   const { selectedEvent } = useSelector((state: RootState) => state.event);
   
-  const API_URL =   "http://localhost:5000";
+  const API_URL = "http://localhost:5000";
 
   useEffect(() => {
     const fetchData = async () => {
-      // 2. Guard clause: Don't fetch if event or session is not ready
       if (!selectedEvent?.id || !session?.accessToken) {
         setIsLoading(false);
         return;
@@ -72,7 +80,6 @@ const ResortSelector: React.FC = () => {
       setIsLoading(true);
 
       try {
-        // 3. Add Authorization header to all fetch requests
         const authHeaders = {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${session.accessToken}`,
@@ -94,16 +101,21 @@ const ResortSelector: React.FC = () => {
         setSelectedResorts(Array.isArray(eventResorts) ? eventResorts : []);
 
       } catch (error) {
+        // ✅ Log error for dev, show friendly message via Snackbar if needed
         console.error("Error fetching data:", error);
         setResorts([]);
         setSelectedResorts([]);
+        setSnackbar({
+          open: true,
+          message: "Failed to load resort data. Please refresh the page.",
+          severity: "error"
+        });
       } finally {
         setIsLoading(false);
       }
     };
 
     fetchData();
-  // 4. Add selectedEvent and session to the dependency array
   }, [selectedEvent, session, API_URL]);
 
 
@@ -115,9 +127,13 @@ const ResortSelector: React.FC = () => {
   };
 
   const handleAddResortsToEvent = async () => {
-    // 5. Guard clause for the update function as well
     if (!selectedEvent?.id || !session?.accessToken) {
-        alert("Cannot update resorts. Event or user session is missing.");
+        // ✅ Replaced alert with Snackbar
+        setSnackbar({
+          open: true,
+          message: "Cannot update resorts. Event or user session is missing.",
+          severity: "error"
+        });
         return;
     }
 
@@ -126,7 +142,6 @@ const ResortSelector: React.FC = () => {
       
       const response = await fetch(`${API_URL}/api/resort/${selectedEvent.id}/add-resorts`, {
         method: 'POST',
-        // 6. Add Authorization header to the POST request
         headers: { 
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${session.accessToken}`,
@@ -141,10 +156,23 @@ const ResortSelector: React.FC = () => {
 
       const result = await response.json();
       console.log(result);
-      alert('Successfully updated resorts for the event!');
+      
+      // ✅ Replaced alert with Success Snackbar
+      setSnackbar({
+        open: true,
+        message: "Successfully updated resorts for the event!",
+        severity: "success"
+      });
+
     } catch (error) {
+      // ✅ Updated Catch Block: Log real error, show friendly message
       console.error("Error adding resorts to event:", error);
-      alert(`An error occurred: ${error}`);
+      
+      setSnackbar({
+        open: true,
+        message: "Sorry, something went wrong while updating resorts. Please try again.",
+        severity: "error"
+      });
     }
   };
 
@@ -255,7 +283,7 @@ const ResortSelector: React.FC = () => {
         </button>
       </div>
 
-      {/* Modal is unchanged... */}
+      {/* Modal */}
       {modalResort && (
         <div style={{ position: "fixed", top: 0, left: 0, width: "100%", height: "100%", background: "rgba(0,0,0,0.6)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 1000, padding: "20px" }}>
           <div style={{ background: "#fff", borderRadius: "16px", padding: "24px", width: "100%", maxWidth: "950px", maxHeight: "90%", overflowY: "auto", boxShadow: "0 10px 30px rgba(0,0,0,0.2)", position: "relative" }}>
@@ -318,9 +346,16 @@ const ResortSelector: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* ✅ CustomSnackbar Component */}
+      <CustomSnackbar
+        open={snackbar.open}
+        message={snackbar.message}
+        severity={snackbar.severity === "warning" ? "warning" : snackbar.severity === "error" ? "error" : "success"}
+        onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   );
 };
 
-// 7. Finally, wrap the export in the withAuth HOC
 export default withAuth(ResortSelector);

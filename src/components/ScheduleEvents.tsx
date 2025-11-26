@@ -1,13 +1,14 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { ArrowLeft, Utensils, Sun, Music } from "lucide-react";
+import { Utensils, Sun, Music } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Snackbar, Alert, CircularProgress } from '@mui/material';
+import { Snackbar, Alert, CircularProgress } from "@mui/material";
 import { format } from "date-fns";
-import { useSelector } from 'react-redux';
-import { RootState } from '../../src/lib/store'
+import { useSelector } from "react-redux";
+import { RootState } from "../../src/lib/store";
+import Image from "next/image";
 
 // Your existing component code
 interface SubEvent {
@@ -18,6 +19,7 @@ interface SubEvent {
     dressCode?: string;
     notes?: string;
     eventId: string;
+    image?: string;
 }
 
 const ScheduleEvents: React.FC = () => {
@@ -76,74 +78,105 @@ const ScheduleEvents: React.FC = () => {
         fetchSubEvents();
     }, [session, status, selectedEvent]);
 
-    const getIconForEvent = (eventName: string) => {
-        switch (eventName.toLowerCase()) {
-            case "welcome dinner":
-            case "dinner":
-                return <Utensils className="w-6 h-6 text-pink-500" />;
-            case "wedding ceremony":
-            case "ceremony":
-                return <Sun className="w-6 h-6 text-pink-500" />;
-            case "reception":
-                return <Music className="w-6 h-6 text-pink-500" />;
-            default:
-                return <span className="text-pink-500">✨</span>;
-        }
+    
+
+    const getSubEventImage = (event: SubEvent) => {
+        if (event.image) return event.image;
+        const source = event.id || event.name;
+        const hash = [...source].reduce((sum, char) => sum + char.charCodeAt(0), 0);
+        const imageIndex = (hash % 7) + 1;
+        return `/${imageIndex}.jpg`;
     };
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-gray-50 flex justify-center items-center">
+            <div className="min-h-screen bg-gray-50 flex justify-center items-center px-4">
                 <CircularProgress />
             </div>
         );
     }
 
     return (
-        <div className="min-h-screen bg-gray-50 flex justify-center items-start p-4 sm:p-6 md:p-8" style={{ paddingLeft: 'calc(var(--drawer-width, 0px) + 1rem)' }}>
-            <div className="w-full max-w-4xl bg-white rounded-xl shadow p-6 sm:p-8">
-                <div className="flex items-center gap-2 mb-6">
-                    <ArrowLeft className="w-6 h-6 text-gray-600" />
-                    <h2 className="text-2xl font-semibold text-gray-800">Schedule</h2>
+        <div
+            className="min-h-screen bg-gray-50 flex justify-start lg:justify-center items-start p-4 sm:p-6 md:p-8 lg:pl-[calc(var(--drawer-width,0px)+1rem)]"
+        >
+            <div className="w-full max-w-5xl bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8">
+                <div className="flex flex-col gap-2 mb-6">
+                    <h2 className="text-2xl font-semibold text-gray-800">Sub events Schedule</h2>
                 </div>
-                <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-2">
+                <div className="max-h-[70vh] overflow-y-auto pr-1 space-y-4">
                     {subEvents.length > 0 ? (
                         subEvents.map((event) => (
                             <div
                                 key={event.id}
-                                className="flex items-center gap-4 p-5 bg-gray-50 rounded-lg hover:bg-gray-100 transition"
+                                className="flex flex-col sm:flex-row gap-4 p-5 rounded-2xl border border-gray-100 bg-gray-50 hover:bg-white hover:shadow-md transition cursor-pointer"
                                 onClick={() => router.push(`/subEvent/${event.id}`)}
                             >
-                                <div className="flex items-center justify-center w-12 h-12 rounded-full bg-pink-100">
-                                    {getIconForEvent(event.name)}
+                                <div className="relative w-full sm:w-48 h-40 rounded-xl overflow-hidden bg-gray-200">
+                                    <Image
+                                        src={getSubEventImage(event)}
+                                        alt={`${event.name} cover`}
+                                        fill
+                                        className="object-cover"
+                                        sizes="(max-width: 640px) 100vw, 192px"
+                                    />
                                 </div>
-                                <div>
-                                    <h3 className="text-base font-semibold text-gray-800">
-                                        {event.name}
-                                    </h3>
-                                    <p className="text-sm text-gray-500">
-                                        {format(new Date(event.date), "EEEE, MMMM do")} at {event.time} - {event.dressCode}
-                                    </p>
+                                <div className="flex-1 flex flex-col gap-3">
+                                    <div>
+                                        <div className="flex items-center gap-3">
+                                                {/* <div className="flex items-center justify-center w-10 h-10 rounded-full bg-pink-100">
+                                                    {getIconForEvent(event.name)}
+                                                </div> */}
+                                            <h3 className="text-xl font-semibold text-gray-900">
+                                                {event.name}
+                                            </h3>
+                                        </div>
+                                        <p className="text-sm text-gray-500 mt-1">
+                                            {format(new Date(event.date), "EEEE, MMM d")} • {event.time || "TBD"}
+                                        </p>
+                                        <p className="text-sm text-gray-500 mt-2">
+                                            Dress code - {event.dressCode || "Not specified"}
+                                        </p>
+                                        
+                                    </div>
                                     {event.notes && (
-                                        <p className="text-xs text-gray-400 mt-1">Notes: {event.notes}</p>
+                                        <div className="bg-white rounded-xl p-3 text-xs text-gray-500 border border-gray-100">
+                                            <p className="font-semibold text-pink-400 mb-1">Notes</p>
+                                            <p className="leading-relaxed">{event.notes}</p>
+                                        </div>
                                     )}
                                 </div>
                             </div>
                         ))
                     ) : (
-                        <p className="text-gray-600 text-center">No sub-events scheduled yet.</p>
+                        <div className="flex flex-col items-center justify-center py-14 px-6 text-center border border-dashed border-gray-200 rounded-2xl bg-white">
+                            <div className="flex items-center justify-center w-14 h-14 rounded-full bg-pink-50 text-2xl text-pink-500 mb-4">
+                                ✨
+                            </div>
+                            <p className="text-gray-700 text-lg font-medium mb-2">No sub-events scheduled yet</p>
+                            <p className="text-gray-500 mb-4">Add your first sub event to build the timeline.</p>
+                            <button
+                                onClick={() => router.push('/subEvent/create')}
+                                className="inline-flex items-center gap-2 bg-pink-500 text-white px-5 py-2 rounded-full hover:bg-pink-600 transition"
+                            >
+                                <span className="text-xl leading-none">+</span>
+                                <span>Add first event</span>
+                            </button>
+                        </div>
                     )}
                 </div>
-                
-                <div className="flex justify-end mt-6">
-                    <button
-                        onClick={() => router.push('/subEvent/create')}
-                        className="flex items-center gap-2 bg-pink-200 hover:bg-pink-300 transition rounded-full px-5 py-2 text-gray-900 font-medium cursor-pointer"
-                    >
-                        <span className="text-xl">+</span>
-                        <span>Add Event</span>
-                    </button>
-                </div>
+
+                {subEvents.length > 0 && (
+                    <div className="flex justify-end mt-6">
+                        <button
+                            onClick={() => router.push('/subEvent/create')}
+                            className="flex items-center gap-2 bg-pink-500 hover:bg-pink-600 transition rounded-full px-6 py-2 text-white font-medium cursor-pointer"
+                        >
+                            <span className="text-xl">+</span>
+                            <span>Add Event</span>
+                        </button>
+                    </div>
+                )}
             </div>
             <Snackbar
                 open={snackbar.open}

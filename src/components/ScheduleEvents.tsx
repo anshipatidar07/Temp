@@ -46,7 +46,7 @@ const ScheduleEvents: React.FC = () => {
             }
 
             try {
-                const response = await fetch(`http://localhost:5000/api/subEvent/${eventId}`, {
+                const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subEvent/${eventId}`, {
                     method: 'GET',
                     headers: {
                         'Content-Type': 'application/json',

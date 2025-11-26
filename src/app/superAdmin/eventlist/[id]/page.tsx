@@ -1378,7 +1378,7 @@ const eventId = params?.id ?? null;
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <EventlyNavbar />
+      
       
       {/* Header */}
       <header className="bg-white border-b border-gray-200"> {/* Minimal shadow removed */}

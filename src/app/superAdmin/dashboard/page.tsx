@@ -96,7 +96,7 @@ const WeddingDashboard = () => {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <Navbar />
+
       
       <div className="p-4 md:p-8 max-w-7xl mx-auto">
         {/* Header */}
@@ -215,7 +215,7 @@ const WeddingDashboard = () => {
                           <Button
                             variant="outlined"
                             size="small"
-                            onClick={() => router.push(`/superAdmin/eventList/${event.id}`)}
+                            onClick={() => router.push(`/superAdmin/eventlist/${event.id}`)}
                           >
                             View Details
                           </Button>

@@ -1,4 +1,3 @@
- 
 "use client";
 import React, { useState, useEffect } from "react";
 import {
@@ -15,8 +14,6 @@ import {
   Chip,
   Autocomplete,
   CircularProgress,
-  Snackbar,
-  Alert,
 } from "@mui/material";
 import { withAuth } from "../components/withAuth";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
@@ -29,24 +26,23 @@ import {
   Train as TrainIcon,
   FlightTakeoff as FlightIcon,
   Person as PersonIcon,
-   Delete as DeleteIcon, 
+  Delete as DeleteIcon,
 } from "@mui/icons-material";
 import { format } from "date-fns";
 import { useSession } from "next-auth/react";
 import { useSelector } from "react-redux";
 import { RootState } from '../lib/store';
 import { useRouter } from "next/navigation";
-
+import CustomSnackbar from "../components/CustomSnackbar"; // ✅ Import CustomSnackbar
 
 // --- TYPE DEFINITIONS ---
 
-// Describes the guest data structure coming from the backend
 interface BackendGuest {
-    _id?: string;
-    id?: string;
-    first_name?: string;
-    last_name?: string;
-    email?: string;
+  _id?: string;
+  id?: string;
+  first_name?: string;
+  last_name?: string;
+  email?: string;
 }
 
 interface Member {
@@ -63,8 +59,8 @@ interface TransportRequirement {
   arrivalTime: string;
   date: Date | null;
   notes: string;
-  pickupPoint: string; // Add this line
-  dropPoint: string; 
+  pickupPoint: string;
+  dropPoint: string;
 }
 
 interface TransportFormData {
@@ -94,8 +90,8 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
         arrivalTime: "",
         date: new Date(),
         notes: "",
-          pickupPoint: "", 
-        dropPoint: "",   
+        pickupPoint: "",
+        dropPoint: "",
       },
     ],
   });
@@ -104,6 +100,7 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
   const [loadingMembers, setLoadingMembers] = useState(true);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
+  
   const [snackbar, setSnackbar] = useState<{
     open: boolean;
     message: string;
@@ -113,6 +110,7 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
     message: "",
     severity: "success",
   });
+
   const selectedEvent = useSelector(
     (state: RootState) => state.event.selectedEvent
   );
@@ -124,8 +122,8 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
   useEffect(() => {
     const fetchGuests = async () => {
       if (!selectedEvent?.id || !session?.accessToken) {
-          setLoadingMembers(false);
-          return;
+        setLoadingMembers(false);
+        return;
       }
       try {
         setLoadingMembers(true);
@@ -136,7 +134,7 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
             method: "GET",
             headers: {
               "Content-Type": "application/json",
-              Authorization: `Bearer ${session.accessToken}`,
+              "Authorization": `Bearer ${session.accessToken}`,
             },
           }
         );
@@ -145,7 +143,7 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
           const errorData = await res.json().catch(() => ({}));
           throw new Error(
             errorData.error ||
-              `Failed to fetch guests: ${res.status} ${res.statusText}`
+            `Failed to fetch guests: ${res.status} ${res.statusText}`
           );
         }
 
@@ -159,7 +157,6 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
           throw new Error("Invalid guests data format received from API");
         }
 
-        // FIX: Used the BackendGuest interface to avoid using 'any'
         const mapped: Member[] = guests.map((g: BackendGuest) => ({
           id: g._id || g.id || '',
           name: g.first_name || "Unknown Name",
@@ -176,7 +173,6 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
             severity: "warning",
           });
         }
-      // FIX: Use 'unknown' for type-safe error handling
       } catch (err: unknown) {
         const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
         console.error("Error fetching guests:", err);
@@ -192,7 +188,6 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
     };
 
     fetchGuests();
-  // FIX: Added missing dependencies to the dependency array
   }, [selectedEvent?.id, session?.accessToken]);
 
   const transportModes = [
@@ -216,12 +211,10 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
       }
     };
 
-  // FIX: Added correct type for the Autocomplete event
   const handleMembersChange = (event: React.SyntheticEvent, newValue: Member[]) => {
     setFormData((prev) => ({ ...prev, members: newValue }));
   };
 
-  // FIX: Typed the 'value' parameter to avoid using 'any'
   const handleTransportChange = (
     index: number,
     field: keyof TransportRequirement,
@@ -231,8 +224,6 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
       const updatedTransports = [...prev.transports];
       const transportToUpdate = updatedTransports[index];
       if (transportToUpdate) {
-        // The spread operator with a dynamic key can be tricky for TypeScript.
-        // A type assertion is a clean way to handle this known limitation.
         updatedTransports[index] = {
             ...transportToUpdate,
             [field]: value,
@@ -249,7 +240,6 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
     }));
     setErrors((prev) => {
       const newErrors = { ...prev };
-      // Remove errors associated with the deleted transport
       Object.keys(newErrors).forEach((key) => {
         if (key.endsWith(`-${index}`)) {
           delete newErrors[key];
@@ -276,10 +266,10 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
         newErrors[`departureTime-${i}`] = "Departure time is required";
       if (!t.arrivalTime)
         newErrors[`arrivalTime-${i}`] = "Arrival time is required";
-       if (!t.pickupPoint.trim()) // Add this line
-        newErrors[`pickupPoint-${i}`] = "Pickup Point is required"; // Add this line
-      if (!t.dropPoint.trim()) // Add this line
-        newErrors[`dropPoint-${i}`] = "Drop Point is required"; // Add this line
+       if (!t.pickupPoint.trim()) 
+        newErrors[`pickupPoint-${i}`] = "Pickup Point is required";
+      if (!t.dropPoint.trim()) 
+        newErrors[`dropPoint-${i}`] = "Drop Point is required";
     });
 
     setErrors(newErrors);
@@ -302,8 +292,8 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
             transportId: t.transportName,
             transportMode: t.modeOfTransport,
             title: data.title,
-            pickupPoint: t.pickupPoint, // Add this line
-            dropPoint: t.dropPoint,     // Add this line
+            pickupPoint: t.pickupPoint,
+            dropPoint: t.dropPoint,
             serviceType: "Pickup",
             notes: t.notes,
             guests: data.members.map((m) => m.id),
@@ -317,7 +307,7 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            Authorization: `Bearer ${session?.accessToken || ""}`,
+            "Authorization": `Bearer ${session?.accessToken || ""}`,
           },
           body: JSON.stringify(p),
         });
@@ -339,19 +329,18 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
         severity: "success",
       });
       if (!isDraft) {
-  setTimeout(() => {
-    router.push("/transport/list");
-  }, 750); // small delay to show snackbar
-
-}
-    // FIX: Use 'unknown' for type-safe error handling
+        setTimeout(() => {
+          router.push("/transport/list");
+        }, 750);
+      }
     } catch (e: unknown) {
-        const errorMessage = e instanceof Error ? e.message : 'An unknown error occurred';
-        console.error("Error submitting transport:", e);
+        // ✅ UPDATED: Log the real error for dev, show friendly message to user
+        console.error("Backend Error submitting transport:", e);
+        
         setSnackbar({
-        open: true,
-        message: errorMessage || "Something went wrong while creating transport.",
-        severity: "error",
+            open: true,
+            message: "Sorry, something went wrong. Please try again.",
+            severity: "error",
       });
     } finally {
       setSubmitting(false);
@@ -470,7 +459,7 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
                   <Typography variant="h6" color="text.primary">
                     Transport Requirement {index + 1}
                   </Typography>
-                  {index > 0 && ( // Conditionally render delete icon for subsequent transports
+                  {index > 0 && (
                     <Button
                       variant="outlined"
                       color="error"
@@ -518,7 +507,8 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
                     </Typography>
                   )}
                 </FormControl>
-  <TextField
+                
+                <TextField
                   fullWidth
                   sx={{ mt: 2 }}
                   placeholder="Enter Departure Point"
@@ -534,11 +524,10 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
                   helperText={errors[`pickupPoint-${index}`]}
                 />
 
-                {/* Drop Point */} {/* Add this entire block */}
                 <TextField
                   fullWidth
                   sx={{ mt: 2 }}
-                  placeholder="Enter Arrival  Point"
+                  placeholder="Enter Arrival Point"
                   value={transport.dropPoint}
                   onChange={(e) =>
                     handleTransportChange(
@@ -670,8 +659,8 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
                       arrivalTime: "",
                       date: new Date(),
                       notes: "",
-                      pickupPoint: "", // Add this line
-                      dropPoint: "", 
+                      pickupPoint: "",
+                      dropPoint: "",
                     },
                   ],
                 }))
@@ -686,21 +675,6 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
           <Box
             sx={{ display: "flex", justifyContent: "flex-end", gap: 2, mt: 4 }}
           >
-            {/* <Button
-              variant="outlined"
-              onClick={handleSaveAsDraft}
-              disabled={submitting || loadingMembers}
-            >
-              {submitting ? (
-                <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  <CircularProgress size={16} />
-                  Saving...
-                </Box>
-              ) : (
-                "Save as Draft"
-              )}
-            </Button> */}
-
             <Button
               variant="contained"
               onClick={handleCreate}
@@ -725,20 +699,13 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
         </CardContent>
       </Card>
 
-      <Snackbar
+      {/* ✅ Replaced standard Snackbar with CustomSnackbar */}
+      <CustomSnackbar
         open={snackbar.open}
-        autoHideDuration={6000}
+        message={snackbar.message}
+        severity={snackbar.severity === "warning" ? "warning" : snackbar.severity === "error" ? "error" : "success"}
         onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
-        anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
-      >
-        <Alert
-          severity={snackbar.severity}
-          onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
-          variant="filled"
-        >
-          {snackbar.message}
-        </Alert>
-      </Snackbar>
+      />
     </Container>
   );
 };

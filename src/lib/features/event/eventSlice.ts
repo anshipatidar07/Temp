@@ -7,7 +7,7 @@
 // Reducers: These are functions that take the current state and an action, and return a new state based on that action. For example, fetchEventsSuccess updates userEvents with the fetched data.
 // Actions: These are simple functions that return an object describing what happened. For example, fetchEventsStart() signals that an event fetch has begun.
 // It exports these actions (like fetchEventsStart, selectEvent) and the eventSlice.reducer to be used in the store.ts and in your components.
-import { createSlice, PayloadAction } from '@reduxjs/toolkit';
+import { createSlice, PayloadAction } from "@reduxjs/toolkit";
 
 // Define an interface for an Event (you might need to adjust this based on your actual event structure)
 export interface Event {
@@ -16,6 +16,7 @@ export interface Event {
   description?: string;
   startDate?: string;
   endDate?: string;
+
   // Add any other properties your event object has
 }
 
@@ -34,7 +35,7 @@ const initialState: EventState = {
 };
 
 const eventSlice = createSlice({
-  name: 'event',
+  name: "event",
   initialState,
   reducers: {
     // Action to set loading state when fetching events
@@ -62,9 +63,9 @@ fetchEventsSuccess: (state, action: PayloadAction<Event[]>) => {
         },
     // Action to handle errors during event fetch
     fetchEventsFailure: (state, action: PayloadAction<string>) => {
-       state.loading = false;
-       state.error = action.payload;
-       state.selectedEvent = null; 
+      state.loading = false;
+      state.error = action.payload;
+      state.selectedEvent = null;
     },
     // Action to select a single event
     selectEvent: (state, action: PayloadAction<Event>) => {
@@ -78,16 +79,46 @@ fetchEventsSuccess: (state, action: PayloadAction<Event[]>) => {
     addEvent: (state, action: PayloadAction<Event>) => {
       state.userEvents.push(action.payload);
     },
+
+
     // Action to update an existing event (optional, for edit functionality)
     updateEvent: (state, action: PayloadAction<Event>) => {
-      const index = state.userEvents.findIndex(event => event.id === action.payload.id);
+      // console.log("🔥 updateEvent reducer called!");
+      // console.log("➡ Payload received:", action.payload);
+      // console.log("➡ Current state.userEvents:", state.userEvents);
+
+      const index = state.userEvents.findIndex(
+        (event) => event.id === action.payload.id
+      );
+
+      if (index === -1) {
+        // console.log("❌ No matching event found for ID:", action.payload.id);
+      } else {
+        // console.log("✅ Event found at index:", index);
+        // console.log("📝 Before update:", state.userEvents[index]);
+      }
+
       if (index !== -1) {
         state.userEvents[index] = action.payload;
+        // console.log("🆕 After update:", state.userEvents[index]);
+      }
+
+      // console.log("🎯 selectedEvent before:", state.selectedEvent);
+
+      // 🔥🔥 MUST HAVE — This updates navbar immediately
+      if (state.selectedEvent?.id === action.payload.id) {
+        state.selectedEvent = action.payload;
+        // console.log("🎯 selectedEvent updated:", state.selectedEvent);
       }
     },
+
+
+
     // Action to remove an event (optional, for delete functionality)
     removeEvent: (state, action: PayloadAction<string>) => {
-      state.userEvents = state.userEvents.filter(event => event.id !== action.payload);
+      state.userEvents = state.userEvents.filter(
+        (event) => event.id !== action.payload
+      );
     },
   },
 });

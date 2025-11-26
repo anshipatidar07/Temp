@@ -4,11 +4,13 @@ import { useSelector } from 'react-redux';
 import { RootState } from '../../lib/store';
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-//reports page
+// ✅ Import CustomSnackbar
+import CustomSnackbar from '../../components/CustomSnackbar';
 
 interface ReportState {
   reportType: string;
   transportationDetail: string;
+  guestSideSelection: 'bride' | 'groom' | 'combined';
   exportOptions: {
     pdf: boolean;
     excel: boolean;
@@ -28,13 +30,13 @@ export default function ReportsPage() {
   const [reportState, setReportState] = useState<ReportState>({
     reportType: 'guestList',
     transportationDetail: 'concise',
+    guestSideSelection: 'combined',
     exportOptions: {
       pdf: true,
       excel: false,
       printFriendly: false,
       emailDelivery: false
     },
-    // Initialize new guest list column options
     guestListColumns: {
       rsvpStatus: true,
       gender: true,
@@ -43,7 +45,17 @@ export default function ReportsPage() {
     },
   });
   const [isDownloading, setIsDownloading] = useState(false);
-  const [message, setMessage] = useState('');
+  
+  // ✅ Replaced 'message' string state with 'snackbar' object state
+  const [snackbar, setSnackbar] = useState<{
+    open: boolean;
+    message: string;
+    severity: "success" | "error" | "warning";
+  }>({
+    open: false,
+    message: "",
+    severity: "success",
+  });
 
   const selectedEvent = useSelector((state: RootState) => state.event.selectedEvent);
   const { data: session } = useSession();
@@ -56,6 +68,13 @@ export default function ReportsPage() {
     }));
   };
 
+  const handleGuestSideChange = (value: 'bride' | 'groom' | 'combined') => {
+    setReportState(prev => ({
+      ...prev,
+      guestSideSelection: value
+    }));
+  };
+  
   const handleTransportationDetailChange = (value: string) => {
     setReportState(prev => ({
       ...prev,
@@ -89,44 +108,70 @@ export default function ReportsPage() {
 
   const getFileName = (reportType: string, exportOptions: ReportState['exportOptions']) => {
     let baseName = reportType.replace(/([A-Z])/g, '-$1').toLowerCase();
+    // Append side selection to filename
+    baseName = `${baseName}-${reportState.guestSideSelection}`;
+    
     if (exportOptions.pdf) return `${baseName}_report.pdf`;
     if (exportOptions.excel) return `${baseName}_report.xlsx`;
-    return `${baseName}_report.txt`; // Fallback for print-friendly or email if implemented as text
+    return `${baseName}_report.txt`;
   };
 
   const handleGenerateReport = async () => {
     setIsDownloading(true);
-    setMessage('');
 
     if (!selectedEvent?.id) {
-      setMessage("Error: No event selected to generate report.");
+      setSnackbar({
+        open: true,
+        message: "Error: No event selected to generate report.",
+        severity: "error"
+      });
       setIsDownloading(false);
-      setTimeout(() => setMessage(''), 5000);
       return;
     }
 
     if (!session?.accessToken) {
-      setMessage("Error: User not authenticated. Please log in.");
+      setSnackbar({
+        open: true,
+        message: "Error: User not authenticated. Please log in.",
+        severity: "error"
+      });
       setIsDownloading(false);
-      setTimeout(() => setMessage(''), 5000);
       return;
     }
 
     try {
-      const { reportType, exportOptions, guestListColumns } = reportState;
-      const baseParams = {
-        eventId: selectedEvent.id,
-        accessToken: session.accessToken,
-        reportType: reportType,
-        transportationDetail: reportState.transportationDetail,
-        ...(reportType === 'guestList' && {
-          showRsvpStatus: String(guestListColumns.rsvpStatus),
-          showGender: String(guestListColumns.gender),
-          showGuestSide: String(guestListColumns.guestSide),
-          showTransports: String(guestListColumns.transports),
-        }),
+      const { reportType, exportOptions, guestListColumns, guestSideSelection } = reportState;
+
+      // 1. DEFINE ENDPOINT MAPPING
+      const apiEndpoints: Record<string, string> = {
+        guestList: '/api/reports/guest-list',
+        transportationSchedules: '/api/reports/transport',
+        roomAllocation: '/api/reports/room-allocation',
       };
 
+      const currentEndpoint = apiEndpoints[reportType];
+
+      if (!currentEndpoint) {
+        throw new Error("Invalid report type selected");
+      }
+
+      // 2. CONSTRUCT PARAMETERS
+      const baseParams: any = {
+        eventId: selectedEvent.id,
+        accessToken: session.accessToken,
+        transportationDetail: reportState.transportationDetail,
+        guestSideSelection: guestSideSelection, 
+      };
+
+      // Add Guest List specific parameters
+      if (reportType === 'guestList') {
+        baseParams.showRsvpStatus = String(guestListColumns.rsvpStatus);
+        baseParams.showGender = String(guestListColumns.gender);
+        baseParams.showGuestSide = String(guestListColumns.guestSide);
+        baseParams.showTransports = String(guestListColumns.transports);
+      }
+
+      // 3. DOWNLOAD FUNCTION
       const downloadReport = async (exportPdf: boolean, exportExcel: boolean) => {
         const currentParams = new URLSearchParams({
           ...baseParams,
@@ -134,11 +179,11 @@ export default function ReportsPage() {
           exportExcel: String(exportExcel),
         }).toString();
 
-        const res = await fetch(`/api/report?${currentParams}`);
+        const res = await fetch(`${currentEndpoint}?${currentParams}`);
 
         if (!res.ok) {
           const errorText = await res.text();
-          throw new Error(`Failed to generate ${exportPdf ? 'PDF' : 'Excel'} report (${res.status} ${res.statusText}): ${errorText}`);
+          throw new Error(`Failed to generate ${exportPdf ? 'PDF' : 'Excel'} report (${res.status}): ${errorText}`);
         }
 
         const blob = await res.blob();
@@ -166,26 +211,89 @@ export default function ReportsPage() {
       }
 
       if (downloadPromises.length === 0) {
-        setMessage("Please select at least one export format (PDF or Excel).");
+        setSnackbar({
+          open: true,
+          message: "Please select at least one export format (PDF or Excel).",
+          severity: "warning"
+        });
         return;
       }
 
       await Promise.all(downloadPromises);
-
-      setMessage("Download successful!");
+      
+      // ✅ Success Message via Snackbar
+      setSnackbar({
+        open: true,
+        message: "Download successful!",
+        severity: "success"
+      });
 
     } catch (error: any) {
+      // ✅ Error Handling: Log specific error, show friendly message
       console.error("Download failed:", error);
-      setMessage(`An unexpected error occurred during download: ${error.message || ''}`);
+      
+      setSnackbar({
+        open: true,
+        message: "Sorry, something went wrong during the download. Please try again.",
+        severity: "error"
+      });
     } finally {
       setIsDownloading(false);
-      setTimeout(() => setMessage(''), 5000); 
     }
   };
 
   const goBack = () => {
     router.back();
   };
+
+  const renderSideSelection = () => (
+    <div className="space-y-2 mt-2 mb-2">
+      <p className="text-sm font-medium text-gray-700">Report For:</p>
+      <div className="space-y-2">
+        <label className="flex items-center cursor-pointer group">
+          <input
+            type="radio"
+            name="guestSideSelection"
+            value="bride"
+            checked={reportState.guestSideSelection === 'bride'}
+            onChange={() => handleGuestSideChange('bride')}
+            className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+          />
+          <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+            Bride Side
+          </span>
+        </label>
+
+        <label className="flex items-center cursor-pointer group">
+          <input
+            type="radio"
+            name="guestSideSelection"
+            value="groom"
+            checked={reportState.guestSideSelection === 'groom'}
+            onChange={() => handleGuestSideChange('groom')}
+            className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+          />
+          <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+            Groom Side
+          </span>
+        </label>
+
+        <label className="flex items-center cursor-pointer group">
+          <input
+            type="radio"
+            name="guestSideSelection"
+            value="combined"
+            checked={reportState.guestSideSelection === 'combined'}
+            onChange={() => handleGuestSideChange('combined')}
+            className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
+          />
+          <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+            Combined
+          </span>
+        </label>
+      </div>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -221,7 +329,8 @@ export default function ReportsPage() {
               </h2>
               
               <div className="space-y-3">
-                {/* Guest List */}
+                
+                {/* --- GUEST LIST --- */}
                 <label className="flex items-center cursor-pointer group">
                   <input
                     type="radio"
@@ -236,58 +345,55 @@ export default function ReportsPage() {
                   </span>
                 </label>
 
-                {/* Guest List Column Selection (only if reportType is guestList) */}
+                {/* Guest List Specific Options */}
                 {reportState.reportType === 'guestList' && (
-                  <div className="ml-6 border-l-2 border-gray-200 pl-3 space-y-2">
-                    <p className="text-sm font-medium text-gray-700">Include Columns:</p>
-                    <label className="flex items-center cursor-pointer group">
-                      <input
-                        type="checkbox"
-                        checked={reportState.guestListColumns.rsvpStatus}
-                        onChange={(e) => handleGuestListColumnChange('rsvpStatus')(e.target.checked)}
-                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                      />
-                      <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
-                        RSVP Status
-                      </span>
-                    </label>
-                    <label className="flex items-center cursor-pointer group">
-                      <input
-                        type="checkbox"
-                        checked={reportState.guestListColumns.gender}
-                        onChange={(e) => handleGuestListColumnChange('gender')(e.target.checked)}
-                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                      />
-                      <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
-                        Gender
-                      </span>
-                    </label>
-                    <label className="flex items-center cursor-pointer group">
-                      <input
-                        type="checkbox"
-                        checked={reportState.guestListColumns.guestSide}
-                        onChange={(e) => handleGuestListColumnChange('guestSide')(e.target.checked)}
-                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                      />
-                      <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
-                        Guest Side
-                      </span>
-                    </label>
-                    <label className="flex items-center cursor-pointer group">
-                      <input
-                        type="checkbox"
-                        checked={reportState.guestListColumns.transports}
-                        onChange={(e) => handleGuestListColumnChange('transports')(e.target.checked)}
-                        className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
-                      />
-                      <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
-                        Transports
-                      </span>
-                    </label>
+                  <div className="ml-6 border-l-2 border-gray-200 pl-3 space-y-4">
+                    
+                    {/* Side Selection */}
+                    {renderSideSelection()}
+
+                    {/* Include Columns Section */}
+                    <div className="space-y-2 pt-2">
+                        <p className="text-sm font-medium text-gray-700">Include Columns:</p>
+                        <label className="flex items-center cursor-pointer group">
+                        <input
+                            type="checkbox"
+                            checked={reportState.guestListColumns.rsvpStatus}
+                            onChange={(e) => handleGuestListColumnChange('rsvpStatus')(e.target.checked)}
+                            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                        />
+                        <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                            RSVP Status
+                        </span>
+                        </label>
+                        <label className="flex items-center cursor-pointer group">
+                        <input
+                            type="checkbox"
+                            checked={reportState.guestListColumns.gender}
+                            onChange={(e) => handleGuestListColumnChange('gender')(e.target.checked)}
+                            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                        />
+                        <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                            Gender
+                        </span>
+                        </label>
+                        
+                        <label className="flex items-center cursor-pointer group">
+                        <input
+                            type="checkbox"
+                            checked={reportState.guestListColumns.transports}
+                            onChange={(e) => handleGuestListColumnChange('transports')(e.target.checked)}
+                            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                        />
+                        <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                            Transports
+                        </span>
+                        </label>
+                    </div>
                   </div>
                 )}
 
-                {/* Room Allocation Summary */}
+                {/* --- ROOM ALLOCATION --- */}
                 <label className="flex items-center cursor-pointer group">
                   <input
                     type="radio"
@@ -302,7 +408,14 @@ export default function ReportsPage() {
                   </span>
                 </label>
 
-                {/* Transportation Schedules */}
+                {/* Room Allocation Specific Options */}
+                {reportState.reportType === 'roomAllocation' && (
+                    <div className="ml-6 border-l-2 border-gray-200 pl-3">
+                      {renderSideSelection()}
+                    </div>
+                )}
+
+                {/* --- TRANSPORTATION --- */}
                 <div>
                   <label className="flex items-center cursor-pointer group">
                     <input
@@ -318,6 +431,12 @@ export default function ReportsPage() {
                     </span>
                   </label>
                   
+                  {/* Transportation Specific Options */}
+                  {reportState.reportType === 'transportationSchedules' && (
+                    <div className="ml-6 border-l-2 border-gray-200 pl-3">
+                       {renderSideSelection()}
+                    </div>
+                  )}
                 </div>
 
                 
@@ -384,20 +503,16 @@ export default function ReportsPage() {
               )}
             </button>
           </div>
-          {message && (
-            <p className={`mt-4 p-3 rounded-lg text-sm text-center font-medium ${
-              message.startsWith('Error') ? 'bg-red-100 text-red-700' : 'bg-green-100 text-green-700'
-            }`}>
-              {message}
-            </p>
-          )}
-          {message.startsWith('Error') && (
-            <p className="mt-2 text-xs text-gray-500 text-center">
-              If the error persists, check your browser console and server logs.
-            </p>
-          )}
         </div>
       </div>
+
+      {/* ✅ Added CustomSnackbar */}
+      <CustomSnackbar
+        open={snackbar.open}
+        message={snackbar.message}
+        severity={snackbar.severity === "warning" ? "warning" : snackbar.severity === "error" ? "error" : "success"}
+        onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   );
 }

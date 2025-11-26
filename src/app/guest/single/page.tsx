@@ -1,11 +1,11 @@
 "use client";
 import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
-import { RootState } from '../../../lib/store'; // Corrected path
+import { RootState } from '../../../lib/store'; 
 import { ChevronLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-
+import CustomSnackbar from '../../../components/CustomSnackbar'; 
 
 interface GuestData {
   familyHeadName: string;
@@ -25,6 +25,7 @@ interface GuestData {
 const CreateSingleGuest: React.FC = () => {
   const router = useRouter();
   const selectedEvent = useSelector((state: RootState) => state.event.selectedEvent);
+  
   const [formData, setFormData] = useState<GuestData>({
     familyHeadName: '',
     firstName: '',
@@ -39,10 +40,15 @@ const CreateSingleGuest: React.FC = () => {
     guestCategory: '',
     accommodationStatus: 'NotRequired',
   });
+
   const [loading, setLoading] = useState<boolean>(false);
-  const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
   const { data: session } = useSession();
+
+  const [snackbar, setSnackbar] = useState<{
+    open: boolean;
+    message: string;
+    severity: "success" | "error";
+  }>({ open: false, message: "", severity: "success" });
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value, type } = e.target;
@@ -54,20 +60,26 @@ const CreateSingleGuest: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
     if (!selectedEvent || !selectedEvent.id) {
-      setError('No event selected. Please select an event first.');
+      setSnackbar({
+        open: true, 
+        message: 'No event selected. Please select an event first.', 
+        severity: 'error'
+      });
       return;
     }
     
-    // FIX 2: Added a check for the session and accessToken to prevent 'null' error.
     if (!session || !session.accessToken) {
-        setError('You are not authenticated. Please log in again.');
+        setSnackbar({
+            open: true, 
+            message: 'You are not authenticated. Please log in again.', 
+            severity: 'error'
+        });
         return;
     }
 
     setLoading(true);
-    setError(null);
-    setSuccess(null);
 
     try {
       const payload = {
@@ -101,8 +113,16 @@ const CreateSingleGuest: React.FC = () => {
       }
 
       const result = await response.json();
-      setSuccess(result.message || 'Guest created successfully!');
-      setFormData({ // Reset form
+      
+      // 1. Show Success Message
+      setSnackbar({
+        open: true,
+        message: result.message || 'Guest created successfully!',
+        severity: 'success'
+      });
+
+      // 2. Reset form
+      setFormData({
         familyHeadName: '',
         firstName: '',
         lastName: '',
@@ -116,13 +136,22 @@ const CreateSingleGuest: React.FC = () => {
         guestCategory: '',
         accommodationStatus: 'NotRequired',
       });
-    // FIX 1: Replaced 'any' with 'unknown' for type-safe error handling.
+
+      // ✅ 3. Navigate to /guest after 2 seconds
+      setTimeout(() => {
+        router.push('/guest');
+      }, 2000);
+
     } catch (err: unknown) {
-        if (err instanceof Error) {
-            setError(err.message);
-        } else {
-            setError('An unexpected error occurred.');
-        }
+        // Optional: Log the real error to the console for your own debugging
+        console.error("Error creating guest:", err);
+        
+        // ✅ User-friendly error message for the UI
+        setSnackbar({
+            open: true,
+            message: "Sorry, something went wrong. Please try again.",
+            severity: 'error'
+        });
     } finally {
       setLoading(false);
     }
@@ -141,9 +170,6 @@ const CreateSingleGuest: React.FC = () => {
         ) : (
           <p className="mb-4 text-red-600">Please select an event to add guests.</p>
         )}
-
-        {success && <div className="p-3 mb-4 bg-green-100 text-green-700 rounded">{success}</div>}
-        {error && <div className="p-3 mb-4 bg-red-100 text-red-700 rounded">{error}</div>}
 
         <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
@@ -223,6 +249,14 @@ const CreateSingleGuest: React.FC = () => {
             </button>
           </div>
         </form>
+
+        <CustomSnackbar
+          open={snackbar.open}
+          message={snackbar.message}
+          severity={snackbar.severity}
+          onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+        />
+
       </div>
     </div>
   );

@@ -74,10 +74,10 @@ const ResortDetailsPage: React.FC = () => {
   useEffect(() => {
     const fetchData = async () => {
       // Guard clause: Ensure all necessary data is available
-      if (!resortId || !session?.accessToken || !selectedEvent?.id) {
+      if (!resortId || !session?.accessToken ) {
         // Don't set loading to false here if resortId is still null, wait for it
-        if (resortId && (!session?.accessToken || !selectedEvent?.id)) {
-            setError("Session or selected event is missing.");
+        if (resortId && (!session?.accessToken)) {
+            setError("Session");
             setIsLoading(false);
         }
         return;
@@ -92,13 +92,13 @@ const ResortDetailsPage: React.FC = () => {
             // 'Authorization': `Bearer ${session.accessToken}`,
         };
 
-        const eventId = selectedEvent.id;
+        const eventId = selectedEvent?.id;
 
         // Fetch both resort details and rooms concurrently
         const [resortRes, roomsRes] = await Promise.all([
           fetch(`${API_URL}/api/resort/${resortId}`, { headers: authHeaders }),
           // Append eventId as a query parameter
-          fetch(`${API_URL}/api/room/by-resort/${resortId}?eventId=${eventId}`, { headers: authHeaders })
+          fetch(`${API_URL}/api/room/by-resort/${resortId}`, { headers: authHeaders })
         ]);
 
         // Check responses
@@ -136,7 +136,7 @@ const ResortDetailsPage: React.FC = () => {
         fetchData();
     }
   // Add selectedEvent to the dependency array
-  }, [resortId, session, selectedEvent, API_URL]);
+  }, [resortId, session, API_URL]);
 
 
   // --- Render Loading State ---
@@ -278,15 +278,7 @@ const ResortDetailsPage: React.FC = () => {
                   </p>
                 )}
                 {/* Display Occupants for the selected event */}
-                 {room.currentOccupants && room.currentOccupants.length > 0 ? (
-                    <p style={{ fontSize: "14px", color: "#388e3c", marginTop: '8px', fontWeight: 500 }}>
-                      Occupied by: {room.currentOccupants.map(o => o.name).join(', ')}
-                    </p>
-                  ) : (
-                     <p style={{ fontSize: "14px", color: "#777", marginTop: '8px' }}>
-                        Unoccupied for this event
-                     </p>
-                  )}
+                 
                 {/* Add more room details or buttons here if needed */}
               </div>
             ))

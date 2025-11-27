@@ -50,6 +50,10 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
   // State for controlling the Test Message Modal
   const [isTestModalOpen, setIsTestModalOpen] = useState(false);
 
+  // Subevent State
+  const [subEvents, setSubEvents] = useState<any[]>([]);
+  const [selectedSubEventId, setSelectedSubEventId] = useState<string>("");
+
   // ---------------------------
   // Fetch Templates
   // ---------------------------
@@ -66,10 +70,10 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
         const data = await res.json();
         const templatesArray = Array.isArray(data.templates)
           ? data.templates.map((t: any) => ({
-              id: t.id,
-              templateName: t.name,
-              templateContent: t.content,
-            }))
+            id: t.id,
+            templateName: t.name,
+            templateContent: t.content,
+          }))
           : [];
         templatesArray.push({
           id: "static-rsvp-template",
@@ -84,6 +88,14 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
           templateContent:
             "Dear {{guest_name}},\\nPlease provide your transport details for our event here: [TRANSPORT LINK will be added automatically]",
         });
+        // Add new static subevent template
+        templatesArray.push({
+          id: "static-subevent-template",
+          templateName: "Subevent Message 🎊",
+          templateContent:
+            "Hey {{guest_name}}! 🌟 We can't wait to see you at *{{subevent_name}}*! 💃🕺\n📅 Date: {{date}}\n📍 Venue: {{venue}}\n⏰ Time: {{time}}\n👗 Dress Code: {{dress_code}}\nIt's going to be amazing! 🥳"
+
+        });
         setTemplates(templatesArray);
       } catch (err) {
         console.error("Error fetching templates:", err);
@@ -93,6 +105,35 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
       }
     };
     fetchTemplates();
+  }, [session, eventId]);
+
+  // ---------------------------
+  // Fetch Subevents
+  // ---------------------------
+  useEffect(() => {
+    const fetchSubEvents = async () => {
+      if (!session?.accessToken || !eventId) return;
+      try {
+        const res = await fetch(
+          `${process.env.NEXT_PUBLIC_API_URL}/api/subEvent/${eventId}`,
+          { headers: { Authorization: `Bearer ${session.accessToken}` } }
+        );
+        if (!res.ok) throw new Error("Failed to fetch subevents");
+        const data = await res.json();
+        // Handle inconsistent API response (array vs object with subEvents property)
+        if (Array.isArray(data)) {
+          setSubEvents(data);
+        } else if (data.subEvents && Array.isArray(data.subEvents)) {
+          setSubEvents(data.subEvents);
+        } else {
+          setSubEvents([]);
+        }
+      } catch (err) {
+        console.error("Error fetching subevents:", err);
+        setSubEvents([]);
+      }
+    };
+    fetchSubEvents();
   }, [session, eventId]);
 
   // ---------------------------\
@@ -205,6 +246,11 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
       return;
     }
 
+    if (selectedTemplateId === "static-subevent-template" && !selectedSubEventId) {
+      alert("Please select a subevent.");
+      return;
+    }
+
     const numbers = await getRecipientNumbers();
     if (numbers.length === 0) {
       alert("No recipient numbers found.");
@@ -276,6 +322,24 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
               "[TRANSPORT LINK will be added automatically]",
               "[TRANSPORT LINK will be added automatically]"
             );
+          } else if (selectedTemplateId === "static-subevent-template") {
+            const subEvent = subEvents.find(se => se.id === selectedSubEventId);
+            if (subEvent) {
+              personalizedMessage = personalizedMessage
+                .replace("{{subevent_name}}", subEvent.name || "")
+                .replace("{{date}}", subEvent.date ? new Date(subEvent.date).toLocaleDateString() : "")
+                .replace("{{venue}}", subEvent.venue || "")
+                .replace("{{time}}", subEvent.time || "")
+                .replace("{{dress_code}}", subEvent.dressCode || "");
+            } else {
+              // Fallback if subevent not found (shouldn't happen due to validation)
+              personalizedMessage = personalizedMessage
+                .replace("{{subevent_name}}", "our event")
+                .replace("{{date}}", "")
+                .replace("{{venue}}", "")
+                .replace("{{time}}", "")
+                .replace("{{dress_code}}", "");
+            }
           }
           // No else needed here, as personalizedMessage already has guestName replaced and default message content
 
@@ -312,6 +376,7 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
       alert("Messages sent successfully!");
       setMessageContent("");
       setSelectedTemplateId("");
+      setSelectedSubEventId("");
     } catch (err: any) {
       console.error("Error sending messages:", err);
       alert("Failed to send messages: " + err.message);
@@ -357,11 +422,10 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
                 <div
                   key={r.name}
                   onClick={() => setSelectedRecipient(r.name)}
-                  className={`p-4 border rounded-lg cursor-pointer transition-all duration-200 ${
-                    selectedRecipient === r.name
+                  className={`p-4 border rounded-lg cursor-pointer transition-all duration-200 ${selectedRecipient === r.name
                       ? "border-pink-500 bg-pink-50 ring-2 ring-pink-200"
                       : "border-gray-200 hover:border-gray-400"
-                  }`}
+                    }`}
                 >
                   <p className="font-semibold text-gray-800">{r.name}</p>
                   <p className="text-sm text-gray-500">{r.count}</p>
@@ -400,6 +464,10 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
                 setSelectedTemplateId(templateId);
                 const t = templates.find((t) => t.id === templateId);
                 setMessageContent(t?.templateContent || "");
+                // Reset subevent selection when template changes
+                if (templateId !== "static-subevent-template") {
+                  setSelectedSubEventId("");
+                }
               }}
               disabled={isLoadingTemplates || !eventId}
               className="mt-3 w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-gray-900 focus:outline-none focus:ring-pink-500 focus:border-pink-500 sm:text-sm disabled:bg-gray-100"
@@ -408,8 +476,8 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
                 {isLoadingTemplates
                   ? "Loading..."
                   : !eventId
-                  ? "Select an event first"
-                  : "Select a template"}
+                    ? "Select an event first"
+                    : "Select a template"}
               </option>
               {templates.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -417,6 +485,27 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
                 </option>
               ))}
             </select>
+
+            {/* Subevent Dropdown */}
+            {selectedTemplateId === "static-subevent-template" && (
+              <div className="mt-3">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Select Subevent
+                </label>
+                <select
+                  value={selectedSubEventId}
+                  onChange={(e) => setSelectedSubEventId(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-gray-900 focus:outline-none focus:ring-pink-500 focus:border-pink-500 sm:text-sm"
+                >
+                  <option value="">Select a subevent...</option>
+                  {subEvents.map((se) => (
+                    <option key={se.id} value={se.id}>
+                      {se.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
           <div>
             <h3 className="text-md font-semibold text-gray-700 mb-3">
@@ -525,11 +614,10 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
               type="button"
               onClick={handleSendMessage}
               disabled={isSending}
-              className={`relative w-full px-6 py-3 border border-transparent rounded-lg shadow-sm font-medium text-white ${
-                isSending
+              className={`relative w-full px-6 py-3 border border-transparent rounded-lg shadow-sm font-medium text-white ${isSending
                   ? "bg-gray-400 cursor-not-allowed"
                   : "bg-pink-500 hover:bg-pink-600"
-              } focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pink-500 transition-colors overflow-hidden`}
+                } focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-pink-500 transition-colors overflow-hidden`}
             >
               {isSending ? (
                 <>
@@ -559,6 +647,7 @@ const SendMessage: React.FC<SendMessageProps> = ({ eventId }) => {
         eventId={eventId}
         session={session}
         isLoadingTemplates={isLoadingTemplates}
+        subEvents={subEvents}
       />
     </div>
   );

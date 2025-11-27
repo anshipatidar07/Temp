@@ -15,6 +15,7 @@ interface TestMessageModalProps {
   eventId?: string;
   session: Session | null;
   isLoadingTemplates: boolean;
+  subEvents?: any[]; // Added subEvents prop
 }
 
 const TestMessageModal: React.FC<TestMessageModalProps> = ({
@@ -24,12 +25,14 @@ const TestMessageModal: React.FC<TestMessageModalProps> = ({
   eventId,
   session,
   isLoadingTemplates,
+  subEvents = [], // Default to empty array
 }) => {
   const [testSelectedTemplateId, setTestSelectedTemplateId] = useState<string>("");
   const [testMessageContent, setTestMessageContent] = useState<string>("");
   const [testNumbersInput, setTestNumbersInput] = useState("");
   const [testChannels, setTestChannels] = useState({ whatsapp: true, sms: false });
   const [isSendingTest, setIsSendingTest] = useState(false);
+  const [testSelectedSubEventId, setTestSelectedSubEventId] = useState<string>("");
 
   useEffect(() => {
     if (!isOpen) {
@@ -39,6 +42,7 @@ const TestMessageModal: React.FC<TestMessageModalProps> = ({
       setTestNumbersInput("");
       setTestChannels({ whatsapp: true, sms: false });
       setIsSendingTest(false);
+      setTestSelectedSubEventId("");
     }
   }, [isOpen]);
 
@@ -49,6 +53,11 @@ const TestMessageModal: React.FC<TestMessageModalProps> = ({
     }
     if (!testNumbersInput.trim()) {
       alert("Please enter numbers for testing.");
+      return;
+    }
+
+    if (testSelectedTemplateId === "static-subevent-template" && !testSelectedSubEventId) {
+      alert("Please select a subevent for the test message.");
       return;
     }
 
@@ -68,6 +77,23 @@ const TestMessageModal: React.FC<TestMessageModalProps> = ({
 
     setIsSendingTest(true);
     try {
+      // Personalize message for subevent if selected
+      let personalizedMessage = testMessageContent;
+      if (testSelectedTemplateId === "static-subevent-template") {
+        const subEvent = subEvents.find((se) => se.id === testSelectedSubEventId);
+        if (subEvent) {
+          personalizedMessage = personalizedMessage
+            .replace("{{subevent_name}}", subEvent.name || "")
+            .replace("{{date}}", subEvent.date ? new Date(subEvent.date).toLocaleDateString() : "")
+            .replace("{{venue}}", subEvent.venue || "")
+            .replace("{{time}}", subEvent.time || "")
+            .replace("{{dress_code}}", subEvent.dressCode || "");
+        }
+      }
+
+      // Note: {{guest_name}} will still be a placeholder in test messages unless we want to mock it
+      personalizedMessage = personalizedMessage.replace("{{guest_name}}", "Guest (Test)");
+
       for (const type of types) {
         const res = await fetch(
           `${process.env.NEXT_PUBLIC_API_URL}/api/message/send`,
@@ -79,7 +105,7 @@ const TestMessageModal: React.FC<TestMessageModalProps> = ({
             },
             body: JSON.stringify({
               recipients: numbers,
-              message: testMessageContent,
+              message: personalizedMessage,
               type,
               templateId: testSelectedTemplateId,
               eventId,
@@ -106,7 +132,7 @@ const TestMessageModal: React.FC<TestMessageModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm">  
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm">
       <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-auto">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-bold text-gray-800">Test Message</h2>
@@ -127,6 +153,9 @@ const TestMessageModal: React.FC<TestMessageModalProps> = ({
                 setTestSelectedTemplateId(templateId);
                 const t = templates.find((t) => t.id === templateId);
                 setTestMessageContent(t?.templateContent || "");
+                if (templateId !== "static-subevent-template") {
+                  setTestSelectedSubEventId("");
+                }
               }}
               disabled={isLoadingTemplates || !eventId}
               className="w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-gray-900 focus:outline-none focus:ring-pink-500 focus:border-pink-500 sm:text-sm disabled:bg-gray-100"
@@ -135,8 +164,8 @@ const TestMessageModal: React.FC<TestMessageModalProps> = ({
                 {isLoadingTemplates
                   ? "Loading..."
                   : !eventId
-                  ? "Select an event first"
-                  : "Select a template"}
+                    ? "Select an event first"
+                    : "Select a template"}
               </option>
               {templates.map((t) => (
                 <option key={t.id} value={t.id}>
@@ -144,6 +173,27 @@ const TestMessageModal: React.FC<TestMessageModalProps> = ({
                 </option>
               ))}
             </select>
+
+            {/* Subevent Dropdown for Test Modal */}
+            {testSelectedTemplateId === "static-subevent-template" && (
+              <div className="mt-3">
+                <label className="block text-sm font-medium text-gray-700 mb-1">
+                  Select Subevent
+                </label>
+                <select
+                  value={testSelectedSubEventId}
+                  onChange={(e) => setTestSelectedSubEventId(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-gray-300 rounded-md shadow-sm text-gray-900 focus:outline-none focus:ring-pink-500 focus:border-pink-500 sm:text-sm"
+                >
+                  <option value="">Select a subevent...</option>
+                  {subEvents.map((se) => (
+                    <option key={se.id} value={se.id}>
+                      {se.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
           <div>
             <label htmlFor="test-modal-message-content" className="block text-sm font-medium text-gray-700 mb-1">
@@ -204,9 +254,8 @@ const TestMessageModal: React.FC<TestMessageModalProps> = ({
             type="button"
             onClick={handleSendTestMessage}
             disabled={isSendingTest}
-            className={`w-full px-6 py-3 border border-transparent rounded-lg shadow-sm font-medium text-white ${
-              isSendingTest ? "bg-gray-400 cursor-not-allowed" : "bg-blue-500 hover:bg-blue-600"
-            } focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors`}
+            className={`w-full px-6 py-3 border border-transparent rounded-lg shadow-sm font-medium text-white ${isSendingTest ? "bg-gray-400 cursor-not-allowed" : "bg-blue-500 hover:bg-blue-600"
+              } focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors`}
           >
             {isSendingTest ? "Sending Test..." : "Send Test Message"}
           </button>

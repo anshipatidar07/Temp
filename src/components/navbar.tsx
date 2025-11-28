@@ -323,7 +323,6 @@ export default function Navbar(props: Props) {
   const { data: session } = useSession();
   const { selectedEvent } = useSelector((state: RootState) => state.event);
   const [eventNameToDisplay, setEventNameToDisplay] = React.useState('');
-
   React.useEffect(() => {
     setEventNameToDisplay(selectedEvent?.name || '');
   }, [selectedEvent]);
@@ -368,26 +367,39 @@ export default function Navbar(props: Props) {
 
   const drawer = (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{
-        p: 2,
-        borderBottom: '1px solid #e0e0e0',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: drawerOpen ? 'space-between' : 'center',
-        flexDirection: 'column',
-      }}>
-        {drawerOpen && (
-          <> 
-            <h2 style={{ margin: 0, color: '#2D3748', fontSize: '20px', fontWeight: 600 }}>
-              {eventNameToDisplay}
-            </h2>
-            {session?.user?.name && (
-              <p style={{ margin: '5px 0 0 0', color: 'red', fontSize: '14px', textAlign: 'center' }}>
-                Welcome, {session.user.name}
-              </p>
-            )}
-          </>
+  <Box
+    sx={{
+      p: 2,
+      pl: 3, // 👈 This gives a small nudge to the left
+      borderBottom: '1px solid #e0e0e0',
+      display: 'flex',
+      alignItems: drawerOpen ? 'flex-start' : 'center',
+      justifyContent: drawerOpen ? 'center' : 'center',
+      flexDirection: 'column',
+    }}
+  >
+    {drawerOpen && (
+      <>
+        <h2
+          style={{
+            margin: 0,
+            color: '#2D3748',
+            fontSize: '20px',
+            fontWeight: 600,
+          }}
+        >
+          {eventNameToDisplay}
+        </h2>
+        
+        {session?.user?.name && (
+          <p style={{ margin: '5px 0 0 0', color: '#606060', fontSize: '14px', textAlign: 'left' }}>
+          Welcome, {session.user.name && session.user.name.length > 15
+            ? `${session.user.name.substring(0, 12)}...`
+            : session.user.name}
+        </p>
         )}
+      </>
+    )}
         <IconButton
           onClick={handleDesktopDrawerToggle}
           size="small"

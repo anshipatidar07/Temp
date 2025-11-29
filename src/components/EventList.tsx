@@ -17,6 +17,7 @@ import Image from "next/image";
 // MUI imports
 import Snackbar from "@mui/material/Snackbar";
 import MuiAlert, { AlertProps } from "@mui/material/Alert";
+import { EventListSkeleton } from "./ui/skeletons/event-list-skeleton";
 
 const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
   props,
@@ -165,14 +166,9 @@ const EventList: React.FC = () => {
     const imageIndex = (idHash % 7) + 1; // 1–10
     return `/${imageIndex}.jpg`;
   };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center ">
-        <div className="text-lg ">Loading events...</div>
-      </div>
-    );
-  }
+if (loading) {
+  return <EventListSkeleton />;
+}
 
   if (error) {
     return (

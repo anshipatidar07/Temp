@@ -1,5 +1,6 @@
 "use client";
 import React, { useState, useEffect, useMemo } from "react";
+import { DashboardSkeleton } from "../../components/ui/skeletons/dashboard-skeleton";
 import {
   Settings,
   Plus,
@@ -140,6 +141,11 @@ const Dashboard: React.FC = () => {
     { icon: FileText, label: "Reports", path: "/reports" },
     { icon: Send, label: "Send Invitation", path: "/communication" },
   ];
+
+    // ---------------- LOADING STATE ----------------
+if (loading) {
+  return <DashboardSkeleton />;
+}
 
   return (
     <div>

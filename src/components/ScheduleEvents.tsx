@@ -9,6 +9,8 @@ import { format } from "date-fns";
 import { useSelector } from "react-redux";
 import { RootState } from "../../src/lib/store";
 import Image from "next/image";
+import { ScheduleEventsSkeleton } from "./ui/skeletons/schedule-events-skeleton";
+ 
 
 // Your existing component code
 interface SubEvent {
@@ -88,13 +90,9 @@ const ScheduleEvents: React.FC = () => {
         return `/${imageIndex}.jpg`;
     };
 
-    if (loading) {
-        return (
-            <div className="min-h-screen bg-gray-50 flex justify-center items-center px-4">
-                <CircularProgress />
-            </div>
-        );
-    }
+   if (loading) {
+    return <ScheduleEventsSkeleton />;
+}
 
     return (
         <div

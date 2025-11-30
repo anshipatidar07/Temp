@@ -18,7 +18,7 @@ export function EventListSkeleton() {
           */}
           <button 
             disabled
-            className="h-10 w-40 rounded-lg bg-black text-white font-medium flex items-center justify-center opacity-70 cursor-not-allowed"
+            className="h-10 w-40 rounded-lg bg-pink-500 opacity-70 text-white font-medium flex items-center justify-center opacity-70 cursor-not-allowed"
           >
             Add New Event
           </button>

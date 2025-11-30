@@ -10,6 +10,7 @@ import { withAuth } from '../../components/withAuth';
 import { useSession } from 'next-auth/react';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../lib/store';
+import { GuestListSkeleton } from '@/components/ui/skeletons/guest-list';
 
 // Backend data types
 interface BackendGuest {
@@ -198,7 +199,9 @@ const GuestPage = () => {
 
     return matchesSearch && matchesAttending && matchesAll;
   });
-
+if (loading) {
+    return <GuestListSkeleton />;
+  }
   return (
     <div style={{ marginLeft: 'var(--drawer-width, 240px)' }}>
       <div className="p-6 bg-[#F4F6F8] min-h-screen relative">
@@ -335,10 +338,9 @@ const GuestPage = () => {
           </div>
 
          <div className="flex-1 overflow-y-auto">
+          
   {loading ? (
-    <div className="flex justify-center py-8">
-      <div className="h-6 w-6 animate-spin rounded-full border-2 border-gray-300 border-t-gray-500" />
-    </div>
+  < GuestListSkeleton />
   ) : error ? (
     <p className="text-red-600 text-center py-8">{error}</p>
   ) : guests.length === 0 ? (

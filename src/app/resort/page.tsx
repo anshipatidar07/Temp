@@ -5,6 +5,7 @@ import { useSession } from 'next-auth/react';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../lib/store';
 import CustomSnackbar from '../../components/CustomSnackbar'; // ✅ Import CustomSnackbar
+import ResortSelectorSkeleton from '../../components/ui/skeletons/ResortSelectorSkeleton'; 
 
 // The interface remains the same
 interface Resort {
@@ -181,11 +182,7 @@ const ResortSelector: React.FC = () => {
     : [modalResort?.images?.main_image || ""];
 
   if (isLoading) {
-    return (
-        <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', marginLeft: "var(--drawer-width, 240px)" }}>
-            <p style={{ fontSize: '18px', color: '#555' }}>Loading Resorts...</p>
-        </div>
-    );
+    return <ResortSelectorSkeleton />;
   }
 
   return (

@@ -1,6 +1,7 @@
 // wedworks-fe/src/components/TestMessageModal.tsx
 import React, { useState, useEffect } from "react";
 import { Session } from "next-auth";
+import CustomSnackbar from "./CustomSnackbar"; // ✅ Import CustomSnackbar
 
 interface Template {
   id: string;
@@ -15,7 +16,7 @@ interface TestMessageModalProps {
   eventId?: string;
   session: Session | null;
   isLoadingTemplates: boolean;
-  subEvents?: any[]; // Added subEvents prop
+  subEvents?: any[];
 }
 
 const TestMessageModal: React.FC<TestMessageModalProps> = ({
@@ -25,7 +26,7 @@ const TestMessageModal: React.FC<TestMessageModalProps> = ({
   eventId,
   session,
   isLoadingTemplates,
-  subEvents = [], // Default to empty array
+  subEvents = [],
 }) => {
   const [testSelectedTemplateId, setTestSelectedTemplateId] = useState<string>("");
   const [testMessageContent, setTestMessageContent] = useState<string>("");
@@ -33,6 +34,17 @@ const TestMessageModal: React.FC<TestMessageModalProps> = ({
   const [testChannels, setTestChannels] = useState({ whatsapp: true, sms: false });
   const [isSendingTest, setIsSendingTest] = useState(false);
   const [testSelectedSubEventId, setTestSelectedSubEventId] = useState<string>("");
+
+  // ✅ Snackbar State
+  const [snackbar, setSnackbar] = useState<{
+    open: boolean;
+    message: string;
+    severity: "success" | "error" | "warning";
+  }>({
+    open: false,
+    message: "",
+    severity: "success",
+  });
 
   useEffect(() => {
     if (!isOpen) {
@@ -43,27 +55,44 @@ const TestMessageModal: React.FC<TestMessageModalProps> = ({
       setTestChannels({ whatsapp: true, sms: false });
       setIsSendingTest(false);
       setTestSelectedSubEventId("");
+      setSnackbar((prev) => ({ ...prev, open: false })); // Close snackbar if modal closes
     }
   }, [isOpen]);
 
   const handleSendTestMessage = async () => {
     if (!testMessageContent.trim()) {
-      alert("Test message cannot be empty.");
+      setSnackbar({
+        open: true,
+        message: "Test message cannot be empty.",
+        severity: "warning",
+      });
       return;
     }
     if (!testNumbersInput.trim()) {
-      alert("Please enter numbers for testing.");
+      setSnackbar({
+        open: true,
+        message: "Please enter numbers for testing.",
+        severity: "warning",
+      });
       return;
     }
 
     if (testSelectedTemplateId === "static-subevent-template" && !testSelectedSubEventId) {
-      alert("Please select a subevent for the test message.");
+      setSnackbar({
+        open: true,
+        message: "Please select a subevent for the test message.",
+        severity: "warning",
+      });
       return;
     }
 
     const numbers = testNumbersInput.split(",").map((n) => n.trim()).filter(Boolean);
     if (numbers.length === 0) {
-      alert("No valid test numbers found.");
+      setSnackbar({
+        open: true,
+        message: "No valid test numbers found.",
+        severity: "warning",
+      });
       return;
     }
 
@@ -71,7 +100,11 @@ const TestMessageModal: React.FC<TestMessageModalProps> = ({
     if (testChannels.sms) types.push("sms");
     if (testChannels.whatsapp) types.push("whatsapp");
     if (types.length === 0) {
-      alert("Please select at least one channel (SMS or WhatsApp) for testing.");
+      setSnackbar({
+        open: true,
+        message: "Please select at least one channel (SMS or WhatsApp) for testing.",
+        severity: "warning",
+      });
       return;
     }
 
@@ -116,14 +149,20 @@ const TestMessageModal: React.FC<TestMessageModalProps> = ({
         const data = await res.json();
         if (!data.success) throw new Error(data.error || `Failed to send ${type} test message`);
       }
-      alert("Test messages sent successfully!");
-      // Optionally clear content or selected template after test send
-      // setTestMessageContent("");
-      // setTestSelectedTemplateId("");
-      // setTestNumbersInput(""); // Keep numbers for easy re-testing
+      
+      setSnackbar({
+        open: true,
+        message: "Test messages sent successfully!",
+        severity: "success",
+      });
+
     } catch (err: any) {
       console.error("Error sending test messages:", err);
-      alert("Failed to send test messages: " + err.message);
+      setSnackbar({
+        open: true,
+        message: "Failed to send test messages: " + err.message,
+        severity: "error",
+      });
     } finally {
       setIsSendingTest(false);
     }
@@ -133,7 +172,7 @@ const TestMessageModal: React.FC<TestMessageModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm">
-      <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-auto">
+      <div className="bg-white rounded-lg shadow-xl p-6 w-full max-w-md mx-auto relative">
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-xl font-bold text-gray-800">Test Message</h2>
           <button onClick={onClose} className="text-gray-500 hover:text-gray-700">
@@ -260,6 +299,14 @@ const TestMessageModal: React.FC<TestMessageModalProps> = ({
             {isSendingTest ? "Sending Test..." : "Send Test Message"}
           </button>
         </div>
+        
+        {/* ✅ CustomSnackbar rendered inside the modal container to ensure visibility */}
+        <CustomSnackbar
+          open={snackbar.open}
+          message={snackbar.message}
+          severity={snackbar.severity}
+          onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+        />
       </div>
     </div>
   );

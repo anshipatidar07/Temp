@@ -1,5 +1,6 @@
-// "use client";
+ 
 
+// "use client"
 // import React, { useState, useEffect } from "react";
 // import { LocalizationProvider, TimePicker, DatePicker } from "@mui/x-date-pickers";
 // import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
@@ -10,6 +11,12 @@
 // import { Snackbar, Alert, CircularProgress } from '@mui/material';
 // import { useSelector } from 'react-redux';
 // import { RootState } from '../../../lib/store';
+// import Dialog from '@mui/material/Dialog';
+// import DialogActions from '@mui/material/DialogActions';
+// import DialogContent from '@mui/material/DialogContent';
+// import DialogContentText from '@mui/material/DialogContentText';
+// import DialogTitle from '@mui/material/DialogTitle';
+// import Button from '@mui/material/Button';
 
 // interface SubEvent {
 //     id: string;
@@ -22,10 +29,11 @@
 //     notes: string;
 // }
 
-// const ViewEditSubEvent: React.FC = () => {
+// const ViewEditSubEvent: React.FC = () => {  
 //     const router = useRouter();
-//     const params = useParams();
-//     const { id } = params; // Get sub-event ID from URL
+//     const params = useParams<{ id: string }>();
+//     const id = params?.id;
+
 //     const { data: session } = useSession();
 //     const [subEvent, setSubEvent] = useState<SubEvent | null>(null);
 //     const [eventName, setEventName] = useState("");
@@ -57,7 +65,7 @@
 
 //         try {
 //             // console.log("hitting subevent id; ",id);
-//             const response = await fetch(`http://localhost:5000/api/subEvent/single/${id}`, {
+//             const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subEvent/single/${id}`, {
 //                 headers: {
 //                     'Authorization': `Bearer ${session.accessToken}`,
 //                 },
@@ -127,7 +135,7 @@
 //         };
 
 //         try {
-//             const response = await fetch(`http://localhost:5000/api/subEvent/single/update/${id}`, {
+//             const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subEvent/single/update/${id}`, {
 //                 method: 'PUT',
 //                 headers: {
 //                     'Content-Type': 'application/json',
@@ -158,7 +166,8 @@
 //             setSubmitting(false);
 //         }
 //     };
-//  const handleDelete = async () => {
+
+//     const handleDelete = async () => {
 //         setOpenConfirmDelete(false); // Close the confirmation dialog
 //         setSubmitting(true);
 
@@ -171,7 +180,7 @@
 //         }
 
 //         try {
-//             const response = await fetch(`http://localhost:5000/api/subEvent/${id}`, {
+//             const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subEvent/single/delete/${id}`, {
 //                 method: 'DELETE',
 //                 headers: {
 //                     'Authorization': `Bearer ${token}`,
@@ -198,7 +207,6 @@
 //             setSubmitting(false);
 //         }
 //     };
-
 
 //     const handleCloseSnackbar = () => {
 //         setSnackbar({ ...snackbar, open: false });
@@ -243,24 +251,14 @@
 //                         <div>
 //                             <label className="text-sm font-medium text-black">Event Name</label>
 //                             {isEditing ? (
-//                                <>
-//                                     <button
-//                                         type="button"
-//                                         onClick={() => setIsEditing(false)}
-//                                         className="px-4 py-2 rounded-md text-gray-700 border border-gray-300 bg-white
-//                                         hover:bg-gray-100 transition-colors duration-200 text-sm sm:text-base"
-//                                     >
-//                                         Cancel
-//                                     </button>
-//                                     <button
-//                                         type="submit"
-//                                         className="px-4 py-2 rounded-md text-white font-medium
-//                                         bg-pink-500 hover:bg-pink-600 transition-colors duration-200 text-sm sm:text-base"
-//                                         disabled={submitting}
-//                                     >
-//                                         {submitting ? <CircularProgress size={20} color="inherit" /> : "Save Changes"}
-//                                     </button>
-//                                 </>
+//                                 <input
+//                                     type="text"
+//                                     value={eventName}
+//                                     onChange={(e) => setEventName(e.target.value)}
+//                                     className="w-full px-3 py-2 mt-1 rounded-md bg-gray-100 text-[#4B5563]
+//                                     placeholder-gray-500 focus:outline-none focus:ring-2
+//                                     focus:ring-pink-500 focus:bg-white sm:text-base text-sm h-10 sm:h-auto"
+//                                 />
 //                             ) : (
 //                                 <p className="mt-1 p-2 bg-gray-100 rounded-md text-[#4B5563]">{subEvent?.name}</p>
 //                             )}
@@ -475,14 +473,25 @@
 //                                     </button>
 //                                 </>
 //                             ) : (
-//                                 <button
-//                                     type="button"
-//                                     onClick={() => setIsEditing(true)}
-//                                     className="px-4 py-2 rounded-md text-white font-medium
-//                                     bg-pink-500 hover:bg-pink-600 transition-colors duration-200 text-sm sm:text-base"
-//                                 >
-//                                     Edit Sub-Event
-//                                 </button>
+//                                 <>
+//                                     <button
+//                                         type="button"
+//                                         onClick={() => setOpenConfirmDelete(true)}
+//                                         className="px-4 py-2 rounded-md text-white font-medium
+//                                         bg-red-500 hover:bg-red-600 transition-colors duration-200 text-sm sm:text-base"
+//                                         disabled={submitting}
+//                                     >
+//                                         {submitting ? <CircularProgress size={20} color="inherit" /> : "Delete Sub-Event"}
+//                                     </button>
+//                                     <button
+//                                         type="button"
+//                                         onClick={() => setIsEditing(true)}
+//                                         className="px-4 py-2 rounded-md text-white font-medium
+//                                         bg-pink-500 hover:bg-pink-600 transition-colors duration-200 text-sm sm:text-base"
+//                                     >
+//                                         Edit Sub-Event
+//                                     </button>
+//                                 </>
 //                             )}
 //                         </div>
 //                     </form>
@@ -494,12 +503,31 @@
 //                     {snackbar.message}
 //                 </Alert>
 //             </Snackbar>
+
+//             <Dialog
+//                 open={openConfirmDelete}
+//                 onClose={() => setOpenConfirmDelete(false)}
+//                 aria-labelledby="alert-dialog-title"
+//                 aria-describedby="alert-dialog-description"
+//             >
+//                 <DialogTitle id="alert-dialog-title">{"Confirm Deletion"}</DialogTitle>
+//                 <DialogContent>
+//                     <DialogContentText id="alert-dialog-description">
+//                         Are you sure you want to delete this sub-event? This action cannot be undone.
+//                     </DialogContentText>
+//                 </DialogContent>
+//                 <DialogActions>
+//                     <Button onClick={() => setOpenConfirmDelete(false)}>Cancel</Button>
+//                     <Button onClick={handleDelete} autoFocus color="error">
+//                         Delete
+//                     </Button>
+//                 </DialogActions>
+//             </Dialog>
 //         </LocalizationProvider>
 //     );
 // };
 
 // export default ViewEditSubEvent;
-
 
 "use client"
 import React, { useState, useEffect } from "react";
@@ -509,7 +537,8 @@ import { format } from "date-fns";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import { useRouter, useParams } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Snackbar, Alert, CircularProgress } from '@mui/material';
+// Removed standard Snackbar/Alert, kept CircularProgress
+import { CircularProgress } from '@mui/material';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../../lib/store';
 import Dialog from '@mui/material/Dialog';
@@ -518,6 +547,8 @@ import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import Button from '@mui/material/Button';
+// Import your CustomSnackbar
+import CustomSnackbar from "../../../components/CustomSnackbar"; 
 
 interface SubEvent {
     id: string;
@@ -530,10 +561,10 @@ interface SubEvent {
     notes: string;
 }
 
-const ViewEditSubEvent: React.FC = () => {
+const ViewEditSubEvent: React.FC = () => {  
     const router = useRouter();
     const params = useParams<{ id: string }>();
-const id = params?.id;
+    const id = params?.id;
 
     const { data: session } = useSession();
     const [subEvent, setSubEvent] = useState<SubEvent | null>(null);
@@ -546,7 +577,18 @@ const id = params?.id;
     const [loading, setLoading] = useState(true);
     const [isEditing, setIsEditing] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({ open: false, message: '', severity: 'success' });
+    
+    // Updated Snackbar State to match CustomSnackbar props
+    const [snackbar, setSnackbar] = useState<{ 
+        open: boolean; 
+        message: string; 
+        severity: 'success' | 'error' | 'warning' | 'info' 
+    }>({ 
+        open: false, 
+        message: '', 
+        severity: 'success' 
+    });
+
     const { selectedEvent } = useSelector((state: RootState) => state.event);
     const [openConfirmDelete, setOpenConfirmDelete] = useState(false);
 
@@ -565,8 +607,7 @@ const id = params?.id;
         }
 
         try {
-            // console.log("hitting subevent id; ",id);
-            const response = await fetch(`http://localhost:5000/api/subEvent/single/${id}`, {
+            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subEvent/single/${id}`, {
                 headers: {
                     'Authorization': `Bearer ${session.accessToken}`,
                 },
@@ -636,7 +677,7 @@ const id = params?.id;
         };
 
         try {
-            const response = await fetch(`http://localhost:5000/api/subEvent/single/update/${id}`, {
+            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subEvent/single/update/${id}`, {
                 method: 'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -681,7 +722,7 @@ const id = params?.id;
         }
 
         try {
-            const response = await fetch(`http://localhost:5000/api/subEvent/single/delete/${id}`, {
+            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subEvent/single/delete/${id}`, {
                 method: 'DELETE',
                 headers: {
                     'Authorization': `Bearer ${token}`,
@@ -693,8 +734,14 @@ const id = params?.id;
                 throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
             }
 
+            // Show success message
             setSnackbar({ open: true, message: 'Sub-event deleted successfully!', severity: 'success' });
-            router.push('/subEvent/schedule'); // Redirect after deletion
+            
+            // ✅ DELAY Redirect so the user sees the snackbar
+            setTimeout(() => {
+                router.push('/subEvent/schedule'); 
+            }, 1000);
+
         } catch (e: unknown) {
             let errorMessage = 'An unexpected error occurred during deletion.';
             if (e instanceof Error) {
@@ -704,13 +751,8 @@ const id = params?.id;
             }
             console.error('Error deleting sub-event:', e);
             setSnackbar({ open: true, message: errorMessage, severity: 'error' });
-        } finally {
-            setSubmitting(false);
-        }
-    };
-
-    const handleCloseSnackbar = () => {
-        setSnackbar({ ...snackbar, open: false });
+            setSubmitting(false); // Only stop submitting on error, otherwise wait for redirect
+        } 
     };
 
     if (loading) {
@@ -724,7 +766,10 @@ const id = params?.id;
     if (!subEvent && !loading) {
         return (
             <div className="flex justify-center items-center min-h-screen">
-                <Alert severity="error">Sub-event not found or failed to load.</Alert>
+                {/* Manual alert since we removed MUI Alert import, or reuse CustomSnackbar logic here if preferred */}
+                <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative">
+                    Sub-event not found or failed to load.
+                </div>
             </div>
         );
     }
@@ -999,11 +1044,13 @@ const id = params?.id;
                 </div>
             </div>
 
-            <Snackbar open={snackbar.open} autoHideDuration={6000} onClose={handleCloseSnackbar}>
-                <Alert onClose={handleCloseSnackbar} severity={snackbar.severity} sx={{ width: '100%' }}>
-                    {snackbar.message}
-                </Alert>
-            </Snackbar>
+            {/* ✅ Replaced standard Snackbar with CustomSnackbar */}
+            <CustomSnackbar
+                open={snackbar.open}
+                message={snackbar.message}
+                severity={snackbar.severity}
+                onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+            />
 
             <Dialog
                 open={openConfirmDelete}

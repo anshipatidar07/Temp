@@ -1,8 +1,7 @@
- 
- 
 // 'use client';
 
-// import React from 'react';
+// import React, { useState, useEffect } from 'react';
+// import Link from 'next/link'; // Import Link for Prefetching
 // import {
 //   Drawer,
 //   List,
@@ -20,40 +19,33 @@
 //   BottomNavigationAction
 // } from '@mui/material';
 // import {
-//   Dashboard as DashboardIcon,
-//   People as PeopleIcon,
-//   Hotel as HotelIcon,
-//   DirectionsCar as DirectionsCarIcon,
+//   LayoutDashboard,
+//   Users,
+//   Hotel,
+//   Car,
+// } from "lucide-react";
+// import {
 //   Menu as MenuIcon,
 //   Settings as SettingsIcon,
 //   Logout as LogoutIcon,
-//   Event as EventIcon,
-//   AddCircle as AddCircleIcon,
-//   CalendarMonth as CalendarIcon   
 // } from '@mui/icons-material';
-// import { usePathname, useRouter } from 'next/navigation';
+
+// import { usePathname } from 'next/navigation';
 // import { useNavbar } from '../contexts/NavbarContext';
 // import { signOut, useSession } from 'next-auth/react';
 // import { useSelector } from 'react-redux';
 // import { RootState } from '../lib/store';
-
-// const handleSignOut = async () => {
-//   await signOut({ callbackUrl: "/" });
-// };
+// import NavbarSkeleton from './ui/skeletons/navbar-skeleton'; // Adjust path as needed
 
 // const drawerWidth = 240;
 // const miniDrawerWidth = 60;
 
-// // FIX: Removed the trailing comma that was creating an 'undefined' item in the array.
-// // This was the root cause of all the "'item' is possibly 'undefined'" errors.
+// // Defined outside component to avoid re-creation on every render
 // const defaultNavItems = [
-//   { text: 'Dashboard', icon: <DashboardIcon />, path: '/dashboard' },
-//   { text: 'Guests', icon: <PeopleIcon />, path: '/guest' },
-//   { text: 'Rooms', icon: <HotelIcon />, path: '/roomAllocation' },
-//   { text: 'Transport', icon: <DirectionsCarIcon />, path: '/transport/list' },
-//   { text: 'Event Selection', icon: <EventIcon />, path: '/event-selection' },
-//   { text: 'Create New Event', icon: <AddCircleIcon />, path: '/event/create' },
-//   { text: 'Sub Events Schedule', icon: <CalendarIcon   />, path: '/subEvent/schedule' },
+//   { text: "Dashboard", icon: <LayoutDashboard size={20} />, path: "/dashboard" },
+//   { text: "Guests", icon: <Users size={20} />, path: "/guest" },
+//   { text: "Rooms", icon: <Hotel size={20} />, path: "/roomAllocation" },
+//   { text: "Transport", icon: <Car size={20} />, path: "/transport/list" },
 // ];
 
 // interface Props {
@@ -62,69 +54,74 @@
 
 // export default function Navbar(props: Props) {
 //   const { window } = props;
-//   const { drawerOpen, setDrawerOpen, setIsMobile } = useNavbar(); 
+//   const { drawerOpen, setDrawerOpen, setIsMobile } = useNavbar();
 //   const pathname = usePathname();
-//   const router = useRouter();
 //   const theme = useTheme();
-//   const isMobileQuery = useMediaQuery(theme.breakpoints.down('md'));
-//   const [mobileOpen, setMobileOpen] = React.useState(false);
-//   const { data: session } = useSession();
+  
+//   // Use session hook to get loading status
+//   const { data: session, status } = useSession();
+  
+//   // Select data directly (No redundant useEffect needed)
 //   const { selectedEvent } = useSelector((state: RootState) => state.event);
-//   const [eventNameToDisplay, setEventNameToDisplay] = React.useState('');
+//   const eventNameToDisplay = selectedEvent?.name || '';
 
-//   React.useEffect(() => {
-//     setEventNameToDisplay(selectedEvent?.name || '');
-//   }, [selectedEvent]);
+//   const isMobileQuery = useMediaQuery(theme.breakpoints.down('md'));
+  
+//   // Hydration fix: Ensure component is mounted before rendering logic that differs on client
+//   const [isMounted, setIsMounted] = useState(false);
 
-//   React.useEffect(() => {
+//   useEffect(() => {
+//     setIsMounted(true);
 //     setIsMobile(isMobileQuery);
 //   }, [isMobileQuery, setIsMobile]);
 
-//   const handleDrawerToggle = () => {
-//     setMobileOpen(!mobileOpen);
-//   };
+//   // 1. PERFORMANCE: Show Skeleton if loading or not mounted yet
+//   if (!isMounted || status === 'loading') {
+//     return <NavbarSkeleton />;
+//   }
 
-//   const handleDesktopDrawerToggle = () => {
-//     setDrawerOpen(!drawerOpen); 
-//   };
-
-//   if (pathname === '/' || pathname === '/home' || pathname === '/event-selection') {
+//   // 2. LOGIC: Hide Navbar on specific pages
+//   if (
+//     pathname &&
+//     (pathname === '/' ||
+//       pathname === '/home' ||
+//       pathname === '/event-selection' ||
+//       pathname.startsWith('/superAdmin'))
+//   ) {
 //     return null;
 //   }
 
-//   const getNavItems = () => {
-//     return defaultNavItems;
+//   const handleSignOut = async () => {
+//     await signOut({ callbackUrl: "/" });
 //   };
 
-//   const getCurrentNavValue = () => {
-//     const navItems = getNavItems();
-//     // FIX: Added a check to ensure 'currentItem' is not undefined before accessing its properties.
-//     const currentItem = navItems.find(item => item && item.path === pathname);
-//     return currentItem ? pathname : (navItems[0]?.path || '/dashboard');
-//   };
-
-//   const handleNavChange = (event: React.SyntheticEvent, newValue: string) => {
-//     router.push(newValue);
+//   const handleDesktopDrawerToggle = () => {
+//     setDrawerOpen(!drawerOpen);
 //   };
 
 //   const drawer = (
 //     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-//       <Box sx={{
-//         p: 2,
-//         borderBottom: '1px solid #e0e0e0',
-//         display: 'flex',
-//         alignItems: 'center',
-//         justifyContent: drawerOpen ? 'space-between' : 'center',
-//         flexDirection: 'column',
-//       }}>
+//       <Box
+//         sx={{
+//           p: 2,
+//           pl: 3,
+//           borderBottom: '1px solid #e0e0e0',
+//           display: 'flex',
+//           flexDirection: 'column',
+//           alignItems: drawerOpen ? 'flex-start' : 'center',
+//           minHeight: 80, // Prevent layout jump when content loads
+//         }}
+//       >
 //         {drawerOpen && (
-//           <> 
+//           <>
 //             <h2 style={{ margin: 0, color: '#2D3748', fontSize: '20px', fontWeight: 600 }}>
 //               {eventNameToDisplay}
 //             </h2>
 //             {session?.user?.name && (
-//               <p style={{ margin: '5px 0 0 0', color: '#606060', fontSize: '14px', textAlign: 'center' }}>
-//                 Welcome, {session.user.name}
+//               <p style={{ margin: '5px 0 0 0', color: '#606060', fontSize: '14px' }}>
+//                 Welcome, {session.user.name.length > 15
+//                   ? `${session.user.name.substring(0, 12)}...`
+//                   : session.user.name}
 //               </p>
 //             )}
 //           </>
@@ -135,22 +132,36 @@
 //           sx={{
 //             color: '#2D3748',
 //             alignSelf: drawerOpen ? 'flex-end' : 'center',
-//             marginTop: drawerOpen ? '-40px' : '0px',
+//             marginTop: drawerOpen ? '-40px' : 'auto',
 //           }}
 //         >
 //           <MenuIcon />
 //         </IconButton>
 //       </Box>
+
+//       {/* Main Nav Items */}
 //       <List sx={{ flexGrow: 1, px: 1 }}>
-//         {/* FIX: Filter out any potential undefined items from the array before mapping. */}
-//         {getNavItems().filter(Boolean).map((item) => (
+//         {defaultNavItems.map((item) => (
 //           <ListItem key={item.text} disablePadding sx={{ mb: 0.5 }}>
+//             {/* 3. PERFORMANCE: 'component={Link}' enables Next.js Prefetching */}
 //             <ListItemButton
+//               component={Link}
+//               href={item.path}
 //               selected={pathname === item.path}
-//               onClick={() => router.push(item.path)}
-//               sx={{ minHeight: 48, justifyContent: drawerOpen ? 'initial' : 'center', px: 2.5, borderRadius: 1 }}
+//               sx={{
+//                 minHeight: 48,
+//                 justifyContent: drawerOpen ? 'initial' : 'center',
+//                 px: 2.5,
+//                 borderRadius: 1
+//               }}
 //             >
-//               <ListItemIcon sx={{ minWidth: 0, mr: drawerOpen ? 3 : 'auto', justifyContent: 'center' }}>
+//               <ListItemIcon
+//                 sx={{
+//                   minWidth: 0,
+//                   mr: drawerOpen ? 3 : 'auto',
+//                   justifyContent: 'center'
+//                 }}
+//               >
 //                 {item.icon}
 //               </ListItemIcon>
 //               {drawerOpen && <ListItemText primary={item.text} />}
@@ -158,29 +169,42 @@
 //           </ListItem>
 //         ))}
 //       </List>
+
+//       {/* Footer Nav Items */}
 //       <List sx={{ px: 1 }}>
 //         <ListItem disablePadding>
-//             <ListItemButton
-//                 selected={pathname === '/settings'}
-//                 onClick={() => router.push('/settings')}
-//                 sx={{ minHeight: 48, justifyContent: drawerOpen ? 'initial' : 'center', px: 2.5, borderRadius: 1 }}
-//             >
-//                 <ListItemIcon sx={{ minWidth: 0, mr: drawerOpen ? 3 : 'auto', justifyContent: 'center' }}>
-//                     <SettingsIcon />
-//                 </ListItemIcon>
-//                 {drawerOpen && <ListItemText primary="Settings" />}
-//             </ListItemButton>
+//           <ListItemButton
+//             component={Link}
+//             href="/settings"
+//             selected={pathname === '/settings'}
+//             sx={{
+//               minHeight: 48,
+//               justifyContent: drawerOpen ? 'initial' : 'center',
+//               px: 2.5,
+//               borderRadius: 1
+//             }}
+//           >
+//             <ListItemIcon sx={{ minWidth: 0, mr: drawerOpen ? 3 : 'auto', justifyContent: 'center' }}>
+//               <SettingsIcon />
+//             </ListItemIcon>
+//             {drawerOpen && <ListItemText primary="Settings" />}
+//           </ListItemButton>
 //         </ListItem>
 //         <ListItem disablePadding sx={{ mt: 0.5 }}>
-//             <ListItemButton
-//                 onClick={handleSignOut}
-//                 sx={{ minHeight: 48, justifyContent: drawerOpen ? 'initial' : 'center', px: 2.5, borderRadius: 1 }}
-//             >
-//                 <ListItemIcon sx={{ minWidth: 0, mr: drawerOpen ? 3 : 'auto', justifyContent: 'center', color: 'error.main' }}>
-//                     <LogoutIcon />
-//                 </ListItemIcon>
-//                 {drawerOpen && <ListItemText primary="Sign Out" sx={{ color: 'error.main' }} />}
-//             </ListItemButton>
+//           <ListItemButton
+//             onClick={handleSignOut}
+//             sx={{
+//               minHeight: 48,
+//               justifyContent: drawerOpen ? 'initial' : 'center',
+//               px: 2.5,
+//               borderRadius: 1
+//             }}
+//           >
+//             <ListItemIcon sx={{ minWidth: 0, mr: drawerOpen ? 3 : 'auto', justifyContent: 'center', color: 'error.main' }}>
+//               <LogoutIcon />
+//             </ListItemIcon>
+//             {drawerOpen && <ListItemText primary="Sign Out" sx={{ color: 'error.main' }} />}
+//           </ListItemButton>
 //         </ListItem>
 //       </List>
 //     </Box>
@@ -188,39 +212,52 @@
 
 //   const container = window !== undefined ? () => window().document.body : undefined;
 
-//   const mobileNavbar = (
-//     <>
-//       <style jsx global>{`body { padding-bottom: 64px; }`}</style>
-//       <Paper sx={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 1000 }} elevation={3}>
-//         <BottomNavigation value={getCurrentNavValue()} onChange={handleNavChange} showLabels sx={{ height: 64 }}>
-//           {getNavItems().filter(Boolean).map((item) => (
+//   // Mobile View
+//   if (isMobileQuery) {
+//     return (
+//       <>
+//         <style jsx global>{`body { padding-bottom: 64px; }`}</style>
+//         <Paper sx={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 1000 }} elevation={3}>
+//           <BottomNavigation
+//             value={pathname}
+//             showLabels
+//             sx={{ height: 64 }}
+//           >
+//             {defaultNavItems.map((item) => (
+//               <BottomNavigationAction
+//                 key={item.text}
+//                 label={item.text}
+//                 value={item.path}
+//                 icon={item.icon}
+//                 component={Link} // Enables prefetching on mobile too
+//                 href={item.path}
+//               />
+//             ))}
 //             <BottomNavigationAction
-//               key={item.text}
-//               label={item.text}
-//               value={item.path}
-//               icon={item.icon}
+//               label="Sign Out"
+//               icon={<LogoutIcon />}
+//               onClick={handleSignOut}
 //             />
-//           ))}
-//           <BottomNavigationAction key="Sign Out" label="Sign Out" icon={<LogoutIcon />} onClick={handleSignOut} />
-//         </BottomNavigation>
-//       </Paper>
-//     </>
-//   );
+//           </BottomNavigation>
+//         </Paper>
+//       </>
+//     );
+//   }
 
-//   const desktopNavbar = (
+//   // Desktop View
+//   return (
 //     <Box sx={{ display: 'flex' }}>
 //       <CssBaseline />
 //       <Drawer
 //         container={container}
 //         variant="permanent"
-//         anchor="left"
 //         open={drawerOpen}
 //         sx={{
 //           width: drawerOpen ? drawerWidth : miniDrawerWidth,
 //           flexShrink: 0,
 //           '& .MuiDrawer-paper': {
 //             width: drawerOpen ? drawerWidth : miniDrawerWidth,
-//             transition: (theme) => theme.transitions.create('width', {
+//             transition: theme.transitions.create('width', {
 //               easing: theme.transitions.easing.sharp,
 //               duration: theme.transitions.duration.enteringScreen,
 //             }),
@@ -232,194 +269,137 @@
 //       </Drawer>
 //     </Box>
 //   );
-
-//   return isMobileQuery ? mobileNavbar : desktopNavbar;
 // }
 
 
 'use client';
 
-import React from 'react';
-
+import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
-  Drawer,
-  List,
-  ListItem,
-  ListItemButton,
-  ListItemIcon,
-  ListItemText,
-  Box,
-  CssBaseline,
-  IconButton,
-  useMediaQuery,
-  useTheme,
-  Paper,
-  BottomNavigation,
-  BottomNavigationAction
+  Drawer, List, ListItem, ListItemButton, ListItemIcon, ListItemText,
+  Box, CssBaseline, IconButton, useMediaQuery, useTheme, Paper,
+  BottomNavigation, BottomNavigationAction, Skeleton
 } from '@mui/material';
-import {
-  LayoutDashboard,
-  Users,
-  Hotel,
-  Car,
-  Settings,
-  LogOut,
-  CalendarCheck,
-  BadgePlus,
-  FileText,
-  Send,
-} from "lucide-react";
-
-import {
-  Dashboard as DashboardIcon,
-  People as PeopleIcon,
-  Hotel as HotelIcon,
-  DirectionsCar as DirectionsCarIcon,
-  Menu as MenuIcon,
-  Settings as SettingsIcon,
-  Logout as LogoutIcon,
-  Event as EventIcon,
-  AddCircle as AddCircleIcon,
-  CalendarMonth as CalendarIcon   
-} from '@mui/icons-material';
-import { usePathname, useRouter } from 'next/navigation';
+import { LayoutDashboard, Users, Hotel, Car } from "lucide-react";
+import { Menu as MenuIcon, Settings as SettingsIcon, Logout as LogoutIcon } from '@mui/icons-material';
+import { usePathname } from 'next/navigation';
 import { useNavbar } from '../contexts/NavbarContext';
 import { signOut, useSession } from 'next-auth/react';
 import { useSelector } from 'react-redux';
 import { RootState } from '../lib/store';
 
-const handleSignOut = async () => {
-  await signOut({ callbackUrl: "/" });
-};
-
+// Define dimensions
 const drawerWidth = 240;
 const miniDrawerWidth = 60;
 
-// FIX: Removed the trailing comma that was creating an 'undefined' item in the array.
-// This was the root cause of all the "'item' is possibly 'undefined'" errors.
+// Static items - These do not need to wait for data!
 const defaultNavItems = [
   { text: "Dashboard", icon: <LayoutDashboard size={20} />, path: "/dashboard" },
   { text: "Guests", icon: <Users size={20} />, path: "/guest" },
   { text: "Rooms", icon: <Hotel size={20} />, path: "/roomAllocation" },
   { text: "Transport", icon: <Car size={20} />, path: "/transport/list" },
-  // { text: "Sub Events", icon: <CalendarCheck size={20} />, path: "/subEvent/schedule" },
-  // { text: "Reports", icon: <FileText size={20} />, path: "/reports" },
-  // { text: "Create Event", icon: <BadgePlus size={20} />, path: "/event/create" },
-  // { text: "Invitations", icon: <Send size={20} />, path: "/invitations/send" },
 ];
 
-interface Props {
-  window?: () => Window;
-}
-
-export default function Navbar(props: Props) {
+export default function Navbar(props: any) {
   const { window } = props;
-  const { drawerOpen, setDrawerOpen, setIsMobile } = useNavbar(); 
+  const { drawerOpen, setDrawerOpen, setIsMobile } = useNavbar();
   const pathname = usePathname();
-  const router = useRouter();
   const theme = useTheme();
-  const isMobileQuery = useMediaQuery(theme.breakpoints.down('md'));
-  const [mobileOpen, setMobileOpen] = React.useState(false);
-  const { data: session } = useSession();
+  
+  // Data Hooks
+  const { data: session, status } = useSession();
   const { selectedEvent } = useSelector((state: RootState) => state.event);
-  const [eventNameToDisplay, setEventNameToDisplay] = React.useState('');
-  React.useEffect(() => {
-    setEventNameToDisplay(selectedEvent?.name || '');
-  }, [selectedEvent]);
+  
+  const isMobileQuery = useMediaQuery(theme.breakpoints.down('md'));
+  const [isMounted, setIsMounted] = useState(false);
 
-  React.useEffect(() => {
+  useEffect(() => {
+    setIsMounted(true);
     setIsMobile(isMobileQuery);
   }, [isMobileQuery, setIsMobile]);
 
-  const handleDrawerToggle = () => {
-    setMobileOpen(!mobileOpen);
-  };
+  // 1. ELIMINATE THE GLOBAL LOADING RETURN
+  // We removed the "if (!isMounted) return <Skeleton>" block. 
+  // We want the sidebar to paint immediately.
 
-  const handleDesktopDrawerToggle = () => {
-    setDrawerOpen(!drawerOpen); 
-  };
-
-  if (
-    pathname &&
-    (pathname === '/' ||
-      pathname === '/home' ||
-      pathname === '/event-selection' ||
-      pathname.startsWith('/superAdmin'))
-  ) {
+  // Logic to hide navbar on specific pages
+  if (pathname && (pathname === '/' || pathname === '/home' || pathname === '/event-selection' || pathname.startsWith('/superAdmin'))) {
     return null;
   }
-  
 
-  const getNavItems = () => {
-    return defaultNavItems;
+  const handleSignOut = async () => {
+    await signOut({ callbackUrl: "/" });
   };
 
-  const getCurrentNavValue = () => {
-    const navItems = getNavItems();
-    // FIX: Added a check to ensure 'currentItem' is not undefined before accessing its properties.
-    const currentItem = navItems.find(item => item && item.path === pathname);
-    return currentItem ? pathname : (navItems[0]?.path || '/dashboard');
-  };
+  // Helper to determine if we are still waiting for data
+  const isLoading = status === 'loading' || !isMounted;
 
-  const handleNavChange = (event: React.SyntheticEvent, newValue: string) => {
-    router.push(newValue);
-  };
-
+  // --- DRAWER CONTENT ---
   const drawer = (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-  <Box
-    sx={{
-      p: 2,
-      pl: 3, // 👈 This gives a small nudge to the left
-      borderBottom: '1px solid #e0e0e0',
-      display: 'flex',
-      alignItems: drawerOpen ? 'flex-start' : 'center',
-      justifyContent: drawerOpen ? 'center' : 'center',
-      flexDirection: 'column',
-    }}
-  >
-    {drawerOpen && (
-      <>
-        <h2
-          style={{
-            margin: 0,
-            color: '#2D3748',
-            fontSize: '20px',
-            fontWeight: 600,
-          }}
-        >
-          {eventNameToDisplay}
-        </h2>
-        
-        {session?.user?.name && (
-          <p style={{ margin: '5px 0 0 0', color: '#606060', fontSize: '14px', textAlign: 'left' }}>
-          Welcome, {session.user.name && session.user.name.length > 15
-            ? `${session.user.name.substring(0, 12)}...`
-            : session.user.name}
-        </p>
-        )}
-      </>
-    )}
+      
+      {/* HEADER SECTION - This is the only part that needs to wait for data */}
+      <Box
+        sx={{
+          p: 2, pl: 3, borderBottom: '1px solid #e0e0e0',
+          display: 'flex', flexDirection: 'column',
+          alignItems: drawerOpen ? 'flex-start' : 'center',
+          minHeight: 80, 
+          transition: 'all 0.2s', // Smooth transition
+        }}
+      >
+        {drawerOpen ? (
+          <>
+            {/* Event Name - Show Skeleton if loading */}
+            {isLoading ? (
+               <Skeleton variant="text" width={120} height={30} />
+            ) : (
+               <h2 style={{ margin: 0, color: '#2D3748', fontSize: '20px', fontWeight: 600 }}>
+                 {selectedEvent?.name || 'My Event'} 
+               </h2>
+            )}
+
+            {/* User Name - Show Skeleton if loading */}
+            {isLoading ? (
+               <Skeleton variant="text" width={80} height={20} sx={{ mt: 1 }} />
+            ) : (
+               session?.user?.name && (
+                <p style={{ margin: '5px 0 0 0', color: '#606060', fontSize: '14px' }}>
+                  Welcome, {session.user.name.length > 15 ? `${session.user.name.substring(0, 12)}...` : session.user.name}
+                </p>
+               )
+            )}
+          </>
+        ) : null}
+
         <IconButton
-          onClick={handleDesktopDrawerToggle}
+          onClick={() => setDrawerOpen(!drawerOpen)}
           size="small"
           sx={{
             color: '#2D3748',
             alignSelf: drawerOpen ? 'flex-end' : 'center',
-            marginTop: drawerOpen ? '-40px' : '0px',
+            marginTop: drawerOpen ? '-40px' : 'auto',
           }}
         >
           <MenuIcon />
         </IconButton>
       </Box>
+
+      {/* NAVIGATION LINKS - These render INSTANTLY now */}
       <List sx={{ flexGrow: 1, px: 1 }}>
-        {/* FIX: Filter out any potential undefined items from the array before mapping. */}
-        {getNavItems().filter(Boolean).map((item) => (
+        {defaultNavItems.map((item) => (
           <ListItem key={item.text} disablePadding sx={{ mb: 0.5 }}>
             <ListItemButton
+              component={Link}
+              href={item.path}
               selected={pathname === item.path}
-              onClick={() => router.push(item.path)}
-              sx={{ minHeight: 48, justifyContent: drawerOpen ? 'initial' : 'center', px: 2.5, borderRadius: 1 }}
+              sx={{
+                minHeight: 48,
+                justifyContent: drawerOpen ? 'initial' : 'center',
+                px: 2.5,
+                borderRadius: 1
+              }}
             >
               <ListItemIcon sx={{ minWidth: 0, mr: drawerOpen ? 3 : 'auto', justifyContent: 'center' }}>
                 {item.icon}
@@ -429,29 +409,20 @@ export default function Navbar(props: Props) {
           </ListItem>
         ))}
       </List>
+
+      {/* FOOTER */}
       <List sx={{ px: 1 }}>
         <ListItem disablePadding>
-            <ListItemButton
-                selected={pathname === '/settings'}
-                onClick={() => router.push('/settings')}
-                sx={{ minHeight: 48, justifyContent: drawerOpen ? 'initial' : 'center', px: 2.5, borderRadius: 1 }}
-            >
-                <ListItemIcon sx={{ minWidth: 0, mr: drawerOpen ? 3 : 'auto', justifyContent: 'center' }}>
-                    <SettingsIcon />
-                </ListItemIcon>
-                {drawerOpen && <ListItemText primary="Settings" />}
-            </ListItemButton>
+          <ListItemButton component={Link} href="/settings" selected={pathname === '/settings'} sx={{ borderRadius: 1, minHeight: 48, justifyContent: drawerOpen ? 'initial' : 'center', px: 2.5 }}>
+            <ListItemIcon sx={{ minWidth: 0, mr: drawerOpen ? 3 : 'auto', justifyContent: 'center' }}> <SettingsIcon /> </ListItemIcon>
+            {drawerOpen && <ListItemText primary="Settings" />}
+          </ListItemButton>
         </ListItem>
         <ListItem disablePadding sx={{ mt: 0.5 }}>
-            <ListItemButton
-                onClick={handleSignOut}
-                sx={{ minHeight: 48, justifyContent: drawerOpen ? 'initial' : 'center', px: 2.5, borderRadius: 1 }}
-            >
-                <ListItemIcon sx={{ minWidth: 0, mr: drawerOpen ? 3 : 'auto', justifyContent: 'center', color: 'error.main' }}>
-                    <LogoutIcon />
-                </ListItemIcon>
-                {drawerOpen && <ListItemText primary="Sign Out" sx={{ color: 'error.main' }} />}
-            </ListItemButton>
+          <ListItemButton onClick={handleSignOut} sx={{ borderRadius: 1, minHeight: 48, justifyContent: drawerOpen ? 'initial' : 'center', px: 2.5 }}>
+            <ListItemIcon sx={{ minWidth: 0, mr: drawerOpen ? 3 : 'auto', justifyContent: 'center', color: 'error.main' }}> <LogoutIcon /> </ListItemIcon>
+            {drawerOpen && <ListItemText primary="Sign Out" sx={{ color: 'error.main' }} />}
+          </ListItemButton>
         </ListItem>
       </List>
     </Box>
@@ -459,50 +430,60 @@ export default function Navbar(props: Props) {
 
   const container = window !== undefined ? () => window().document.body : undefined;
 
-  const mobileNavbar = (
-    <>
-      <style jsx global>{`body { padding-bottom: 64px; }`}</style>
-      <Paper sx={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 1000 }} elevation={3}>
-        <BottomNavigation value={getCurrentNavValue()} onChange={handleNavChange} showLabels sx={{ height: 64 }}>
-          {getNavItems().filter(Boolean).map((item) => (
-            <BottomNavigationAction
-              key={item.text}
-              label={item.text}
-              value={item.path}
-              icon={item.icon}
-            />
-          ))}
-          <BottomNavigationAction key="Sign Out" label="Sign Out" icon={<LogoutIcon />} onClick={handleSignOut} />
-        </BottomNavigation>
-      </Paper>
-    </>
-  );
+  // --- MOBILE RENDER ---
+  // Using pure CSS logic where possible to avoid hydration mismatch lag
+  if (isMounted && isMobileQuery) {
+    return (
+      <>
+        <style jsx global>{`body { padding-bottom: 64px; }`}</style>
+        <Paper sx={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 1000 }} elevation={3}>
+          <BottomNavigation value={pathname} showLabels sx={{ height: 64 }}>
+            {defaultNavItems.map((item) => (
+              <BottomNavigationAction
+                key={item.text}
+                label={item.text}
+                value={item.path}
+                icon={item.icon}
+                component={Link}
+                href={item.path}
+              />
+            ))}
+            <BottomNavigationAction label="Sign Out" icon={<LogoutIcon />} onClick={handleSignOut} />
+          </BottomNavigation>
+        </Paper>
+      </>
+    );
+  }
 
-  const desktopNavbar = (
-    <Box sx={{ display: 'flex' }}>
-      <CssBaseline />
-      <Drawer
-        container={container}
-        variant="permanent"
-        anchor="left"
-        open={drawerOpen}
-        sx={{
-          width: drawerOpen ? drawerWidth : miniDrawerWidth,
-          flexShrink: 0,
-          '& .MuiDrawer-paper': {
-            width: drawerOpen ? drawerWidth : miniDrawerWidth,
-            transition: (theme) => theme.transitions.create('width', {
-              easing: theme.transitions.easing.sharp,
-              duration: theme.transitions.duration.enteringScreen,
-            }),
-            overflowX: 'hidden',
-          },
-        }}
-      >
-        {drawer}
-      </Drawer>
-    </Box>
-  );
+  // --- DESKTOP RENDER ---
+  // If not mounted yet, default to Desktop Drawer to prevent CLS (Content Layout Shift)
+  // or checks strictly if not mobile
+  if (!isMounted || !isMobileQuery) {
+     return (
+        <Box sx={{ display: 'flex' }}>
+          <CssBaseline />
+          <Drawer
+            container={container}
+            variant="permanent"
+            open={drawerOpen}
+            sx={{
+              width: drawerOpen ? drawerWidth : miniDrawerWidth,
+              flexShrink: 0,
+              '& .MuiDrawer-paper': {
+                width: drawerOpen ? drawerWidth : miniDrawerWidth,
+                transition: theme.transitions.create('width', {
+                  easing: theme.transitions.easing.sharp,
+                  duration: theme.transitions.duration.enteringScreen,
+                }),
+                overflowX: 'hidden',
+              },
+            }}
+          >
+            {drawer}
+          </Drawer>
+        </Box>
+      );
+  }
 
-  return isMobileQuery ? mobileNavbar : desktopNavbar;
+  return null;
 }

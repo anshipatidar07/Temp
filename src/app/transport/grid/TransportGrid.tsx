@@ -2,6 +2,7 @@
 
 "use client";
 import React, { useEffect, useState } from "react";
+import TransportGridSkeleton from "./../../../components/ui/skeletons/transport-grid-skeleton"
 import {
   useReactTable,
   getCoreRowModel,
@@ -369,7 +370,9 @@ export default function TransportGrid() {
     }
   });
 
-  if (loading) return <p>Loading transports...</p>;
+  if (loading) {
+    return <TransportGridSkeleton />;
+  }
 
   return (
     <>

@@ -6,6 +6,8 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 // ✅ Import CustomSnackbar
 import CustomSnackbar from '../../components/CustomSnackbar';
+import ReportsPageSkeleton from '../../components/ui/skeletons/ReportsPageSkeleton';
+
 
 interface ReportState {
   reportType: string;
@@ -45,6 +47,8 @@ export default function ReportsPage() {
     },
   });
   const [isDownloading, setIsDownloading] = useState(false);
+  // ... inside your component
+const [isLoading, setIsLoading] = useState(false);
   
   // ✅ Replaced 'message' string state with 'snackbar' object state
   const [snackbar, setSnackbar] = useState<{
@@ -294,6 +298,10 @@ export default function ReportsPage() {
       </div>
     </div>
   );
+
+  if (isLoading) {
+  return <ReportsPageSkeleton />;
+}
 
   return (
     <div className="min-h-screen bg-gray-50">

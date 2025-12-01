@@ -1413,6 +1413,7 @@ import { withAuth } from '../../components/withAuth';
 import { useSession } from 'next-auth/react';
 import { useSelector } from 'react-redux';
 import { RootState } from '../../lib/store';
+import { GuestListSkeleton } from '@/components/ui/skeletons/guest-list';
 
 // Backend data types
 interface BackendGuest {
@@ -1569,6 +1570,11 @@ const GuestPage = () => {
   const paginate = (pageNumber: number) => setCurrentPage(pageNumber);
 
 
+    return matchesSearch && matchesAttending && matchesAll;
+  });
+if (loading) {
+    return <GuestListSkeleton />;
+  }
   return (
     <div style={{ marginLeft: 'var(--drawer-width, 240px)' }}>
       <div className="p-6 bg-[#F4F6F8] min-h-screen relative">
@@ -1667,6 +1673,43 @@ const GuestPage = () => {
             <span className="font-bold" style={{ flex: 1 }}>Side</span>
             <span className="font-bold" style={{ flex: 0.7 }}>RSVP</span>
             <span className="font-bold" style={{ flex: 0.6, textAlign: 'right' }}>Actions</span>
+         <div className="flex-1 overflow-y-auto">
+          
+  {loading ? (
+  < GuestListSkeleton />
+  ) : error ? (
+    <p className="text-red-600 text-center py-8">{error}</p>
+  ) : guests.length === 0 ? (
+    /* --- SCENARIO 1: NO GUESTS EXIST AT ALL --- */
+    <div className="flex flex-col items-center justify-center py-12 text-gray-500">
+      <p className="text-lg font-medium mb-4">No guests found for this event.</p>
+      <button
+        className="inline-flex items-center gap-2 bg-[#2D3748] hover:bg-[#1A202C] text-white px-6 py-2.5 rounded-md transition-colors shadow-sm"
+        type="button"
+        onClick={() => router.push('/guest/single')}
+      >
+        <AddIcon sx={{ fontSize: 20 }} />
+        <span>Add Your First Guest</span>
+      </button>
+    </div>
+  ) : filteredGuests.length === 0 ? (
+    /* --- SCENARIO 2: SEARCH/FILTER HID EVERYONE --- */
+    <div className="text-center py-12 text-gray-500">
+      <p>No guests match your current search or filters.</p>
+    </div>
+  ) : (
+    /* --- SCENARIO 3: SHOW LIST --- */
+    <ul className="m-0 p-0 list-none">
+      {filteredGuests.map((guest) => (
+        <li
+          key={guest.id}
+          className="flex justify-between items-center p-4 border-b border-[#E2E8F0] last:border-b-0"
+        >
+          <div className="flex items-center" style={{ flex: 1.5 }}>
+            <span className="text-[16px]">{guest.name}</span>
+          </div>
+          <div style={{ flex: 1 }}>
+            <span className="text-gray-500">{guest.side}</span>
           </div>
 
           <div className="flex-1 overflow-y-auto">

@@ -11,12 +11,14 @@ import {
   Event,
 } from "../lib/features/event/eventSlice";
 import { useRouter } from "next/navigation";
+import Link from "next/link"; // Changed: Added Link for prefetching
 import { useSession } from "next-auth/react";
 import Image from "next/image";
 
 // MUI imports
 import Snackbar from "@mui/material/Snackbar";
 import MuiAlert, { AlertProps } from "@mui/material/Alert";
+import { EventListSkeleton } from "./ui/skeletons/event-list-skeleton";
 
 const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
   props,
@@ -24,7 +26,6 @@ const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
 ) {
   return <MuiAlert elevation={6} ref={ref} variant="filled" {...props} />;
 });
-
 
 const EventList: React.FC = () => {
   const dispatch: AppDispatch = useDispatch();
@@ -37,8 +38,11 @@ const EventList: React.FC = () => {
   // Snackbar state
   const [openSnackbar, setOpenSnackbar] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  
+  // NEW: State to track which specific card is currently navigating
+  const [navigatingId, setNavigatingId] = useState<string | null>(null);
 
-  //useeffect to fetch all the events of that particular user
+  // Fetch all events for the user
   useEffect(() => {
     const fetchUserEvents = async () => {
       if (!session?.accessToken || !session.user.adminId) {
@@ -66,7 +70,6 @@ const EventList: React.FC = () => {
         }
 
         const data = await response.json();
-        console.log("Event data is ", data);
         dispatch(fetchEventsSuccess(data.events));
       } catch (err: unknown) {
         const errorMessage =
@@ -80,6 +83,7 @@ const EventList: React.FC = () => {
     }
   }, [dispatch, session]);
 
+  // Handle empty state redirect or default selection
   useEffect(() => {
     if (!loading && userEvents.length === 0) {
       const timer = setTimeout(() => {
@@ -92,9 +96,6 @@ const EventList: React.FC = () => {
     }
   }, [loading, userEvents, selectedEvent, dispatch, router]);
 
-  
-
-
   const handleSnackbarClose = (
     _event: React.SyntheticEvent | globalThis.Event,
     reason?: string
@@ -104,60 +105,46 @@ const EventList: React.FC = () => {
     router.push("/event/create");
   };
 
-  const handleSelectEvent = async (event: Event) => {
-    dispatch(selectEvent(event));
-    console.log("The event name: ", event.name);
-    router.push("/dashboard");
+  // NEW: Optimized Handler
+  // We don't use router.push here anymore. We just update state.
+  // The <Link> wrapper handles the actual navigation.
+  const handleCardClick = (event: Event) => {
+    setNavigatingId(event.id); // Trigger loading spinner immediately
+    dispatch(selectEvent(event)); // Update Redux
   };
 
   const handleAddNewWedding = () => {
     router.push("/event/create");
   };
 
-
-  //function to decide the color of the small card 
   const getEventStatusColor = (event: Event) => {
-  const now = new Date();
+    const now = new Date();
+    if (!event.startDate) return "bg-gray-400";
 
-  // If startDate is missing, treat as future (or pick your own logic)
-  if (!event.startDate) return "bg-gray-400";
+    const start = new Date(event.startDate);
+    const end = event.endDate ? new Date(event.endDate) : null;
 
-  const start = new Date(event.startDate);
-  const end = event.endDate ? new Date(event.endDate) : null;
+    if (end && now > end) return "bg-red-500"; // past
+    if (now >= start && (!end || now <= end)) return "bg-green-500"; // current
+    if (now < start) return "bg-yellow-500"; // future
 
-  if (end && now > end) {
-    return "bg-red-500"; // past
-  }
-  if (now >= start && (!end || now <= end)) {
-    return "bg-green-500"; // current
-  }
-  if (now < start) {
-    return "bg-yellow-500"; // future
-  }
-
-  return "bg-gray-400";
-};
-
+    return "bg-gray-400";
+  };
 
   // Filter events based on search query
   const filteredEvents = userEvents.filter(
     (event) =>
-   event.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-(event.description &&
-  event.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
-(event.startDate &&
-  new Date(event.startDate)
-    .toLocaleDateString()
-    .toLowerCase()
-    .includes(searchQuery.toLowerCase()))
+      event.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (event.description &&
+        event.description.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (event.startDate &&
+        new Date(event.startDate)
+          .toLocaleDateString()
+          .toLowerCase()
+          .includes(searchQuery.toLowerCase()))
   );
 
-  // Default image if no image is provided
   const getEventImage = (event: Event) => {
-    //if in future we give user to select the event icon
-    // if (event.image) return event.image;
-
-    // Convert event ID into a number to pick a fixed image
     const idHash = [...event.id].reduce(
       (sum, char) => sum + char.charCodeAt(0),
       0
@@ -167,16 +154,12 @@ const EventList: React.FC = () => {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center ">
-        <div className="text-lg ">Loading events...</div>
-      </div>
-    );
+    return <EventListSkeleton />;
   }
 
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center  ">
+      <div className="min-h-screen flex items-center justify-center">
         <div className="text-lg text-red-600">Error: {error}</div>
       </div>
     );
@@ -190,8 +173,7 @@ const EventList: React.FC = () => {
           <h1 className="text-3xl font-bold text-gray-900">My Events</h1>
           <button
             onClick={handleAddNewWedding}
-            className=" bg-pink-500 hover:bg-pink-600 text-white    flex items-center gap-2 transition-colors text-sm md:text-base lg:text-lg px-3 md:px-4 lg:px-6 py-1.5 md:py-2 rounded-lg
-  "
+            className="bg-pink-500 hover:bg-pink-600 text-white flex items-center gap-2 transition-colors text-sm md:text-base lg:text-lg px-3 md:px-4 lg:px-6 py-1.5 md:py-2 rounded-lg"
           >
             <span className="text-lg md:text-xl">+</span>
             <span className="hidden sm:inline">Add New Event</span>
@@ -236,14 +218,32 @@ const EventList: React.FC = () => {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredEvents.map((event) => (
-              <div
+              /* CHANGED: Use Link instead of div + onClick + router.push 
+                 Link automatically prefetches the /dashboard route 
+              */
+              <Link
                 key={event.id}
-                onClick={() => handleSelectEvent(event)}
-               className={`bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden h-full ${
-    selectedEvent?.id === event.id ? "ring-2 ring-blue-500" : ""
-  }`}
+                href="/dashboard"
+                onClick={() => handleCardClick(event)}
+                className={`relative block bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden h-full 
+                  ${selectedEvent?.id === event.id ? "ring-2 ring-blue-500" : ""}
+                  ${navigatingId === event.id ? "pointer-events-none scale-[0.99]" : ""} 
+                `}
               >
-                <div className="flex items-center p-4 gap-4 h-full">
+                {/* 1. Loading Spinner Overlay (Only shows on the clicked card) */}
+                {navigatingId === event.id && (
+                  <div className="absolute inset-0 z-50 bg-white/60 backdrop-blur-[1px] flex items-center justify-center">
+                    <div className="flex flex-col items-center">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-pink-500"></div>
+                    </div>
+                  </div>
+                )}
+
+                <div
+                  className={`flex items-center p-4 gap-4 h-full ${
+                    navigatingId === event.id ? "opacity-50" : ""
+                  }`}
+                >
                   {/* Event Image */}
                   <div className="relative w-20 h-20 flex-shrink-0 rounded-lg overflow-hidden bg-gray-200">
                     <Image
@@ -263,31 +263,33 @@ const EventList: React.FC = () => {
                       </h3>
                       {/* Active Indicator */}
                       <div
-  className={`w-2 h-2 rounded-full flex-shrink-0 mt-1.5 ${getEventStatusColor(event)}`}
-></div>
+                        className={`w-2 h-2 rounded-full flex-shrink-0 mt-1.5 ${getEventStatusColor(
+                          event
+                        )}`}
+                      ></div>
                     </div>
-                   <p className="text-sm text-gray-500 mt-1">
-  {event.startDate
-    ? new Date(event.startDate).toLocaleDateString("en-GB")
-    : "Date not set"}
-</p>
+                    <p className="text-sm text-gray-500 mt-1">
+                      {event.startDate
+                        ? new Date(event.startDate).toLocaleDateString("en-GB")
+                        : "Date not set"}
+                    </p>
                   </div>
                 </div>
-              </div>
+              </Link>
             ))}
 
-            {/* Add New Event Card */}
-          <div
-  onClick={handleAddNewWedding}
-  className="bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden h-full border-2 border-dashed border-gray-300 hover:border-gray-400"
->
-  <div className="flex flex-col items-center justify-center p-4 h-full">
-    <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3">
-      <span className="text-2xl text-gray-600">+</span>
-    </div>
-    <p className="text-gray-600 font-medium">Add New Event</p>
-  </div>
-</div>
+            {/* Add New Event Card (Also converted to Link for speed) */}
+            <Link
+              href="/event/create"
+              className="block bg-white rounded-xl shadow-md hover:shadow-xl transition-all duration-300 cursor-pointer overflow-hidden h-full border-2 border-dashed border-gray-300 hover:border-gray-400 group"
+            >
+              <div className="flex flex-col items-center justify-center p-4 h-full">
+                <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3 group-hover:bg-gray-200 transition-colors">
+                  <span className="text-2xl text-gray-600">+</span>
+                </div>
+                <p className="text-gray-600 font-medium">Add New Event</p>
+              </div>
+            </Link>
           </div>
         )}
       </div>

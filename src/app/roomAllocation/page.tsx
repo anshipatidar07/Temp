@@ -350,7 +350,7 @@ const RoomAllocationPage = () => {
     try {
       await allocateGuestToRoom(room.id, guest.id);
     } catch (e) {
-      console.error(e);
+      // console.error(e);
       rollback();
       alert("Failed to allocate guest. Reverting.");
     }
@@ -404,7 +404,7 @@ const RoomAllocationPage = () => {
     try {
       await allocateGuestToRoom(roomId, guestId);
     } catch (e) {
-      console.error(e);
+      // console.error(e);
       rollback();
       alert("Failed to allocate guest. Reverting.");
     }
@@ -418,7 +418,7 @@ const RoomAllocationPage = () => {
     try {
       await removeGuestFromRoom(selectedRoom.id, occupant.id);
     } catch (e) {
-      console.error(e);
+      // console.error(e);
       rollback();
       alert("Failed to remove guest. Reverting.");
     }
@@ -434,7 +434,7 @@ const RoomAllocationPage = () => {
     try {
       await addGuestsToRoom(selectedRoom.id, chosenGuests.map(g => g.id));
     } catch (e: unknown) { // FIX: Use unknown for type safety
-      console.error(e);
+      // console.error(e);
       rollback();
       alert((await extractErrorMessage(e)) || "Failed to add guests. Reverting.");
     }
@@ -460,7 +460,7 @@ const RoomAllocationPage = () => {
       try {
         await setKeysProvider(selectedRoom.id, personName);
       } catch (e) {
-        console.error(e);
+        // console.error(e);
         rollback();
         alert("Failed to set keys provider. Reverting.");
       }
@@ -505,7 +505,7 @@ const RoomAllocationPage = () => {
       }
 
     } catch (e) {
-      console.error(e);
+      // console.error(e);
       rollback();
       alert("Failed to save unlisted guest. Reverting.");
       return;
@@ -582,7 +582,7 @@ const RoomAllocationPage = () => {
                 throw new Error("Server failed to verify ID.");
             }
         } catch (err) {
-            console.error(err);
+            // console.error(err);
             setSelectedRoom(prevSelected);
             setRooms(prevRooms);
             alert('Failed to verify ID. Reverting.');

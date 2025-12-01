@@ -1,4 +1,3 @@
- 
 "use client";
 import React, { useState, useEffect } from "react";
 import { RootState } from "../../../lib/store";
@@ -21,6 +20,8 @@ import { useNavbar } from "../../../contexts/NavbarContext";
 import { withAuth } from "../../../components/withAuth";
 import { useSession } from "next-auth/react"; // Import useSession
 import { useSelector } from "react-redux";
+import Link from "next/link"; // Add this import
+import { TransportListSkeleton } from "@/components/ui/skeletons/transport-list-skeleton";
 
 const API_BASE_URL = "http://localhost:5000";
 
@@ -36,7 +37,7 @@ interface TransportData {
   date: string;
   transportId?: string; // flight/train/bus id
   transportMode: string; // matches schema
-  pickupAt      :Date;
+  pickupAt: Date;
   title: string;
   pickupPoint: string;
   dropPoint: string;
@@ -61,14 +62,10 @@ interface GroupedTransport {
 const TransportList: React.FC = () => {
   const router = useRouter();
   const { drawerOpen, isMobile } = useNavbar();
-  const selectedEvent = useSelector(
+ const selectedEvent = useSelector(
     (state: RootState) => state.event.selectedEvent
   );
   const { data: session } = useSession(); // Get session data
-
-  const handleCardClick = (id: string) => {
-    router.push(`/transport/${id}`);
-  };
 
   const [transports, setTransports] = useState<TransportData[]>([]);
   const [groupedTransports, setGroupedTransports] = useState<
@@ -82,7 +79,6 @@ const TransportList: React.FC = () => {
   // Function to group transports by title
   const groupTransportsByTitle = (
     transports: TransportData[]
-    
   ): GroupedTransport[] => {
     // console.log("🚚 Incoming transports:", transports);
     const grouped = transports.reduce((acc, transport) => {
@@ -107,7 +103,9 @@ const TransportList: React.FC = () => {
 
       // Add unique members (avoid duplicates)
       transport.guests.forEach((guest) => {
-        if (!acc[title].uniqueMembers.find((member) => member.id === guest.id)) {
+        if (
+          !acc[title].uniqueMembers.find((member) => member.id === guest.id)
+        ) {
           acc[title].uniqueMembers.push(guest);
           // console.log(`✅ Added guest ${guest.first_name} (${guest.id}) to ${title}`);
         }
@@ -265,16 +263,7 @@ const TransportList: React.FC = () => {
 
   //-----------------------LOADING SCREEN ------------------------------------
   if (loading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="flex items-center space-x-3">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-          <span className="text-gray-600 font-medium">
-            Loading transports...
-          </span>
-        </div>
-      </div>
-    );
+    return <TransportListSkeleton />;
   }
 
   return (
@@ -288,20 +277,21 @@ const TransportList: React.FC = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="py-8">
             <div className="flex items-center gap-x-4">
-              <button
-                onClick={() => router.push("/transport/create")}
+              <Link
+                href="/transport/create"
                 className="bg-pink-500 hover:bg-pink-600 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center space-x-2"
               >
                 <span>New Transport</span>
                 <ChevronRight className="w-4 h-4" />
-              </button>
-               <button
-                onClick={() => router.push("/transport/grid")}
+              </Link>
+
+              <Link
+                href="/transport/grid"
                 className="bg-pink-500 hover:bg-pink-600 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center space-x-2"
               >
                 <span>Edit Bulk Transport</span>
                 <ChevronRight className="w-4 h-4" />
-              </button>
+              </Link>
             </div>
 
             {/* Search and Filter */}
@@ -387,9 +377,7 @@ const TransportList: React.FC = () => {
         <div className="bg-white p-6 rounded-xl border border-gray-200">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-medium text-gray-600">
-                Total Members
-              </p>
+              <p className="text-sm font-medium text-gray-600">Total Members</p>
               <p className="text-2xl font-bold text-gray-900">
                 {groupedTransports.reduce(
                   (total, group) => total + group.uniqueMembers.length,
@@ -576,12 +564,12 @@ const TransportList: React.FC = () => {
                           }`}
                         />
                       </button>
-                      <button
+                      {/* <button
                         onClick={(e) => e.stopPropagation()}
                         className="p-2 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors duration-200"
                       >
                         <MoreVertical className="w-5 h-5" />
-                      </button>
+                      </button> */}
                     </div>
                   </div>
 
@@ -660,15 +648,13 @@ const TransportList: React.FC = () => {
                                   )}
                                 </div>
 
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    handleCardClick(transport.id);
-                                  }}
+                                <Link
+                                  href={`/transport/${transport.id}`}
+                                  onClick={(e) => e.stopPropagation()} // Prevents clicking the link from triggering any parent click events
                                   className="ml-4 px-3 py-1 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition-colors duration-200"
                                 >
                                   View Details
-                                </button>
+                                </Link>
                               </div>
                             </div>
                           ))}
@@ -678,7 +664,7 @@ const TransportList: React.FC = () => {
                       {/* All Total Members */}
                       <div>
                         <h4 className="text-sm font-medium text-gray-900 mb-3">
-                        Total Members ({group.uniqueMembers.length})
+                          Total Members ({group.uniqueMembers.length})
                         </h4>
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                           {group.uniqueMembers.map((member) => (

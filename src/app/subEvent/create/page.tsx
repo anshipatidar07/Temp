@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import React, { useState, useEffect } from "react";
@@ -9,27 +7,29 @@ import { format } from "date-fns";
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Snackbar, Alert, CircularProgress } from '@mui/material';
+// Removed standard Snackbar/Alert imports to keep code clean
+import { CircularProgress } from '@mui/material'; 
 import { useSelector } from 'react-redux';
 import { RootState } from '../../../lib/store';
+// Import your CustomSnackbar (Adjust path if necessary based on your folder structure)
+import CustomSnackbar from "../../../components/CustomSnackbar"; 
 
 interface EventDetails {
   id: string;
   name: string;
   description: string | null;
-  startDate: string; // ISO date string (e.g., '2024-12-31T00:00:00.000Z')
-  endDate: string; // ISO date string
+  startDate: string; 
+  endDate: string; 
   contactPerson: string;
   contactNo: string;
   checkInTime: string | null;
   checkOutTime: string | null;
 }
- 
 
 const NewEventForm: React.FC = () => {
     const router = useRouter();
     const { data: session } = useSession();
-   
+    
     const [date, setDate] = useState<Date | null>(null);
     const [time, setTime] = useState<Date | null>(null);
     const [eventName, setEventName] = useState("");
@@ -38,7 +38,18 @@ const NewEventForm: React.FC = () => {
     const [notes, setNotes] = useState("");
     const [isMobile, setIsMobile] = useState(false);
     const [submitting, setSubmitting] = useState(false);
-    const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' }>({ open: false, message: '', severity: 'success' });
+    
+    // State for CustomSnackbar
+    const [snackbar, setSnackbar] = useState<{ 
+        open: boolean; 
+        message: string; 
+        severity: 'success' | 'error' | 'warning' | 'info' 
+    }>({ 
+        open: false, 
+        message: '', 
+        severity: 'success' 
+    });
+    
     const { selectedEvent } = useSelector((state: RootState) => state.event);
 
     // New state to hold the placeholder date string
@@ -74,22 +85,21 @@ const NewEventForm: React.FC = () => {
                         throw new Error(errorData.message || 'Failed to fetch event details');
                     }
 
-                 const data: EventDetails = await response.json();
-                  
-                     
-    const utcDate = new Date(data.startDate);
-                const localDate = new Date(
-                    utcDate.getUTCFullYear(),
-                    utcDate.getUTCMonth(),
-                    utcDate.getUTCDate(),
-                    utcDate.getUTCHours(),
-                    utcDate.getUTCMinutes(),
-                    utcDate.getUTCSeconds()
-                );
+                    const data: EventDetails = await response.json();
+                    
+                    const utcDate = new Date(data.startDate);
+                    const localDate = new Date(
+                        utcDate.getUTCFullYear(),
+                        utcDate.getUTCMonth(),
+                        utcDate.getUTCDate(),
+                        utcDate.getUTCHours(),
+                        utcDate.getUTCMinutes(),
+                        utcDate.getUTCSeconds()
+                    );
 
-                // ✅ Set both placeholder and picker date
-                setPlaceholderDateString(format(localDate, "MM/dd/yyyy"));
-                setDate(localDate);
+                    // ✅ Set both placeholder and picker date
+                    setPlaceholderDateString(format(localDate, "MM/dd/yyyy"));
+                    setDate(localDate);
  
                 } catch (error) {
                     console.error("Error fetching event details:", error);
@@ -99,76 +109,81 @@ const NewEventForm: React.FC = () => {
         };
 
         fetchEventDetails();
-    }, [selectedEvent, session]); // Re-run when selectedEvent or session changes
+    }, [selectedEvent, session]); 
 
     const handleSubmit = async (e: React.FormEvent) => {
         if (!eventName || !date || !time) {
-    setSnackbar({ open: true, message: "Please fill in all required fields.", severity: "error" });
-    setSubmitting(false);
-    return;
-}
-  e.preventDefault();
-  setSubmitting(true);
+            setSnackbar({ open: true, message: "Please fill in all required fields.", severity: "error" });
+            setSubmitting(false);
+            return;
+        }
+        e.preventDefault();
+        setSubmitting(true);
 
-  const token = session?.accessToken;
-  const eventId = selectedEvent?.id
+        const token = session?.accessToken;
+        const eventId = selectedEvent?.id
 
-  if (!token) {
-    setSnackbar({ open: true, message: 'Authentication token not found. Please log in again.', severity: 'error' });
-    setSubmitting(false);
-    return;
-  }
+        if (!token) {
+            setSnackbar({ open: true, message: 'Authentication token not found. Please log in again.', severity: 'error' });
+            setSubmitting(false);
+            return;
+        }
 
-  if (!eventId) {
-    setSnackbar({ open: true, message: 'Event ID not found in session. Cannot create sub-event.', severity: 'error' });
-    setSubmitting(false);
-    return;
-  }
+        if (!eventId) {
+            setSnackbar({ open: true, message: 'Event ID not found in session. Cannot create sub-event.', severity: 'error' });
+            setSubmitting(false);
+            return;
+        }
 
-  const formattedTime = time ? format(time, "HH:mm") : "";
-  const formattedDate = date ? format(date, "yyyy-MM-dd") : "";
+        const formattedTime = time ? format(time, "HH:mm") : "";
+        const formattedDate = date ? format(date, "yyyy-MM-dd") : "";
 
-  const payload = {
-    eventId,
-    name: eventName,
-    venue,
-    date: formattedDate,
-    time: formattedTime,
-    dressCode,
-    notes,
-  };
+        const payload = {
+            eventId,
+            name: eventName,
+            venue,
+            date: formattedDate,
+            time: formattedTime,
+            dressCode,
+            notes,
+        };
 
-  try {
-    const response = await fetch('http://localhost:5000/api/subEvent/create', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
-      },
-      body: JSON.stringify(payload),
-    });
+        try {
+            const response = await fetch('http://localhost:5000/api/subEvent/create', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`,
+                },
+                body: JSON.stringify(payload),
+            });
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
-    }
+            if (!response.ok) {
+                const errorData = await response.json().catch(() => ({}));
+                throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+            }
 
-    const result = await response.json();
-    setSnackbar({ open: true, message: 'Sub-event created successfully!', severity: 'success' });
-    router.push('/subEvent/schedule');
-  } catch (e: unknown) {
-    let errorMessage = 'An unexpected error occurred.';
-    if (e instanceof Error) {
-      errorMessage = e.message;
-    } else if (typeof e === 'string') {
-      errorMessage = e;
-    }
-    console.error('Error creating sub-event:', e);
-    setSnackbar({ open: true, message: errorMessage, severity: 'error' });
-  } finally {
-    setSubmitting(false);
-  }
-};
+            // ✅ Success Handling
+            setSnackbar({ open: true, message: 'Sub-event created successfully!', severity: 'success' });
+            
+            // Optional: Delay redirect slightly so user can see the snackbar
+            setTimeout(() => {
+                router.push('/subEvent/schedule');
+            }, 1000);
+
+        } catch (e: unknown) {
+            let errorMessage = 'An unexpected error occurred.';
+            if (e instanceof Error) {
+                errorMessage = e.message;
+            } else if (typeof e === 'string') {
+                errorMessage = e;
+            }
+            console.error('Error creating sub-event:', e);
+            setSnackbar({ open: true, message: errorMessage, severity: 'error' });
+        } finally {
+            setSubmitting(false);
+        }
+    };
 
     return (
         <LocalizationProvider dateAdapter={AdapterDateFns}>
@@ -197,13 +212,13 @@ const NewEventForm: React.FC = () => {
                                 </label>
                                 <input
                                     type="text"
-                                     placeholder="Sub Event Name"
-                                      required
+                                    placeholder="Sub Event Name"
+                                    required
                                     value={eventName}
                                     onChange={(e) => setEventName(e.target.value)}
                                     className="w-full px-3 py-2 sm:py-2.5 mt-1 rounded-md bg-gray-100 text-[#4B5563]
-                  placeholder-gray-500 focus:outline-none focus:ring-2
-                  focus:ring-pink-500 focus:bg-white text-sm sm:text-base h-10 sm:h-11 md:h-auto"
+                                    placeholder-gray-500 focus:outline-none focus:ring-2
+                                    focus:ring-pink-500 focus:bg-white text-sm sm:text-base h-10 sm:h-11 md:h-auto"
                                 />
                             </div>
                             <div>
@@ -214,8 +229,8 @@ const NewEventForm: React.FC = () => {
                                     value={venue}
                                     onChange={(e) => setVenue(e.target.value)}
                                     className="w-full px-3 py-2 sm:py-2.5 mt-1 rounded-md bg-gray-100 text-[#4B5563]
-                  placeholder-gray-500 focus:outline-none focus:ring-2
-                  focus:ring-pink-500 focus:bg-white text-sm sm:text-base h-10 sm:h-11 md:h-auto"
+                                    placeholder-gray-500 focus:outline-none focus:ring-2
+                                    focus:ring-pink-500 focus:bg-white text-sm sm:text-base h-10 sm:h-11 md:h-auto"
                                 />
                             </div>
                         </div>
@@ -227,17 +242,13 @@ const NewEventForm: React.FC = () => {
                                 <label className="text-xs sm:text-sm font-medium text-black">Date</label>
                                 <div className="relative mt-1 w-full">
                                     <DatePicker
-                                        value={date} // Keep this null initially
+                                        value={date} 
                                         onChange={(newValue) => setDate(newValue)}
                                         format="MM/dd/yyyy"
                                         sx={{
                                             width: '100%',
-                                            '& .MuiInputBase-root': {
-                                                width: '100%'
-                                            },
-                                            '& .MuiFormControl-root': {
-                                                width: '100%'
-                                            }
+                                            '& .MuiInputBase-root': { width: '100%' },
+                                            '& .MuiFormControl-root': { width: '100%' }
                                         }}
                                         slots={{
                                             openPickerIcon: () => (
@@ -253,18 +264,13 @@ const NewEventForm: React.FC = () => {
                                             textField: {
                                                 fullWidth: true,
                                                 variant: "standard",
-                                                // Add the placeholder here
                                                 placeholder: placeholderDateString || "MM/dd/yyyy", 
                                                 sx: {
                                                     '& .MuiInput-root': {
                                                         borderRadius: '0.375rem',
                                                         backgroundColor: '#f3f4f6',
-                                                        '&:before, &:after': {
-                                                            display: 'none', // remove underline completely
-                                                        },
-                                                        '&:hover:before, &:hover:after': {
-                                                            display: 'none', // remove underline on hover
-                                                        },
+                                                        '&:before, &:after': { display: 'none' },
+                                                        '&:hover:before, &:hover:after': { display: 'none' },
                                                         '&.Mui-focused': {
                                                             backgroundColor: 'white',
                                                             outline: '2px solid #ec4899',
@@ -303,20 +309,15 @@ const NewEventForm: React.FC = () => {
                                 </div>
                             </div>
 
-                            {/* Time (styled same as Date) */}
+                            {/* Time */}
                             <div>
                                 <label className="text-xs sm:text-sm font-medium text-black">Time</label>
                                 <div className="relative mt-1 w-full">
                                     <TimePicker 
-                          
                                         sx={{
                                             width: '100%',
-                                            '& .MuiInputBase-root': {
-                                                width: '100%'
-                                            },
-                                            '& .MuiFormControl-root': {
-                                                width: '100%'
-                                            }
+                                            '& .MuiInputBase-root': { width: '100%' },
+                                            '& .MuiFormControl-root': { width: '100%' }
                                         }}
                                         ampm
                                         value={time}
@@ -324,26 +325,20 @@ const NewEventForm: React.FC = () => {
                                         format="hh:mm aa"
                                         slots={{
                                             openPickerIcon: () => (
-                                                <AccessTimeIcon
-                                                    sx={{ fontSize: 22, color: "#6b7280" }}
-                                                />
+                                                <AccessTimeIcon sx={{ fontSize: 22, color: "#6b7280" }} />
                                             ),
                                         }}
                                         slotProps={{
                                             textField: {
                                                 fullWidth: true,
-                                                placeholder: "hh:mm aa", // Existing placeholder
+                                                placeholder: "hh:mm aa",
                                                 variant: "standard",
                                                 sx: {
                                                     '& .MuiInput-root': {
                                                         borderRadius: '0.375rem',
                                                         backgroundColor: '#f3f4f6',
-                                                        '&:before, &:after': {
-                                                            display: 'none', // remove underline completely
-                                                        },
-                                                        '&:hover:before, &:hover:after': {
-                                                            display: 'none', // remove underline on hover
-                                                        },
+                                                        '&:before, &:after': { display: 'none' },
+                                                        '&:hover:before, &:hover:after': { display: 'none' },
                                                         '&.Mui-focused': {
                                                             backgroundColor: 'white',
                                                             outline: '2px solid #ec4899',
@@ -352,16 +347,16 @@ const NewEventForm: React.FC = () => {
                                                     },
                                                 },
                                                 InputProps: {
-                                                    disableUnderline: true, // disable the underline
+                                                    disableUnderline: true,
                                                     sx: {
-                                                        backgroundColor: "#f3f4f6", // match other inputs' bg-gray-100
+                                                        backgroundColor: "#f3f4f6",
                                                         height: isMobile ? "40px" : "42px",
                                                         minHeight: "40px",
                                                         px: "12px",
                                                         width: "100%",
                                                         fontSize: isMobile ? "0.875rem" : "1rem",
                                                         borderRadius: '0.375rem',
-                                                        color: "#4B5563", // text-gray-600 equivalent
+                                                        color: "#4B5563",
                                                         "@media (min-width: 768px)": {
                                                             height: "auto",
                                                             minHeight: "42px",
@@ -372,7 +367,7 @@ const NewEventForm: React.FC = () => {
                                                             display: "flex",
                                                             alignItems: "center",
                                                             fontSize: isMobile ? "0.875rem" : "1rem",
-                                                            color: "#4B5563", // text-gray-600 equivalent
+                                                            color: "#4B5563",
                                                         },
                                                     },
                                                 },
@@ -388,12 +383,12 @@ const NewEventForm: React.FC = () => {
                             <label className="text-xs sm:text-sm font-medium text-black">Dress Code</label>
                             <input
                                 type="text"
-                                 placeholder="Dress Code"
+                                placeholder="Dress Code"
                                 value={dressCode}
                                 onChange={(e) => setDressCode(e.target.value)}
                                 className="w-full px-3 py-2 sm:py-2.5 mt-1 rounded-md bg-gray-100 text-[#4B5563]
-                placeholder-gray-500 focus:outline-none focus:ring-2
-                focus:ring-pink-500 focus:bg-white text-sm sm:text-base h-10 sm:h-11 md:h-auto"
+                                placeholder-gray-500 focus:outline-none focus:ring-2
+                                focus:ring-pink-500 focus:bg-white text-sm sm:text-base h-10 sm:h-11 md:h-auto"
                             />
                         </div>
 
@@ -407,21 +402,36 @@ const NewEventForm: React.FC = () => {
                                 value={notes}
                                 onChange={(e) => setNotes(e.target.value)}
                                 className="w-full px-3 py-2 sm:py-2.5 mt-1 rounded-md bg-gray-100 text-[#4B5563]
-                placeholder-gray-500 focus:outline-none focus:ring-2
-                focus:ring-pink-500 focus:bg-white h-20 sm:h-24 md:h-28 resize-none text-sm sm:text-base"
+                                placeholder-gray-500 focus:outline-none focus:ring-2
+                                focus:ring-pink-500 focus:bg-white h-20 sm:h-24 md:h-28 resize-none text-sm sm:text-base"
                             />
                         </div>
 
                         {/* Button */}
                         <button
                             type="submit"
-                            className="w-full py-2.5 sm:py-3 md:py-3.5 rounded-md text-white font-medium
-              bg-pink-500 hover:bg-pink-600 transition-colors duration-200 text-sm sm:text-base md:text-lg mt-2 sm:mt-3"
+                            disabled={submitting}
+                            className={`w-full py-2.5 sm:py-3 md:py-3.5 rounded-md text-white font-medium
+                            transition-colors duration-200 text-sm sm:text-base md:text-lg mt-2 sm:mt-3
+                            ${submitting ? 'bg-pink-400 cursor-not-allowed' : 'bg-pink-500 hover:bg-pink-600'}`}
                         >
-                            Create Sub Event
+                            {submitting ? (
+                                <div className="flex items-center justify-center gap-2">
+                                    <CircularProgress size={20} color="inherit" />
+                                    Creating...
+                                </div>
+                            ) : "Create Sub Event"}
                         </button>
                     </form>
                 </div>
+                
+                {/* ✅ Added CustomSnackbar here, just inside the main layout div */}
+                <CustomSnackbar
+                    open={snackbar.open}
+                    message={snackbar.message}
+                    severity={snackbar.severity}
+                    onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
+                />
             </div>
         </LocalizationProvider>
     );

@@ -74,7 +74,7 @@ const NewEventForm: React.FC = () => {
         const fetchEventDetails = async () => {
             if (selectedEvent?.id && session?.accessToken) {
                 try {
-                    const response = await fetch(`http://localhost:5000/api/events/single/${selectedEvent.id}`, {
+                    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events/single/${selectedEvent.id}`, {
                         headers: {
                             Authorization: `Bearer ${session.accessToken}`,
                         },
@@ -149,7 +149,7 @@ const NewEventForm: React.FC = () => {
         };
 
         try {
-            const response = await fetch('http://localhost:5000/api/subEvent/create', {
+            const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/subEvent/create`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',

@@ -1,857 +1,3 @@
-// // "use client";
-// // import React, { useState } from 'react';
-// // import { useSelector } from 'react-redux';
-// // import { RootState } from '../../../lib/store'; 
-// // import { ChevronLeft } from 'lucide-react';
-// // import { useRouter } from 'next/navigation';
-// // import { useSession } from 'next-auth/react';
-// // import CustomSnackbar from '../../../components/CustomSnackbar'; 
-
-// // interface GuestData {
-// //   familyHeadName: string;
-// //   firstName: string;
-// //   lastName: string;
-// //   gender: string;
-// //   side: string;
-// //   phoneNumber: string;
-// //   whatsappNumber: string;
-// //   isFamilyHead: boolean;
-// //   numberOfKids: number;
-// //   rsvpStatus: string;
-// //   guestCategory: string;
-// //   accommodationStatus: string;
-// // }
-
-// // const CreateSingleGuest: React.FC = () => {
-// //   const router = useRouter();
-// //   const selectedEvent = useSelector((state: RootState) => state.event.selectedEvent);
-  
-// //   const [formData, setFormData] = useState<GuestData>({
-// //     familyHeadName: '',
-// //     firstName: '',
-// //     lastName: '',
-// //     gender: '',
-// //     side: '',
-// //     phoneNumber: '',
-// //     whatsappNumber: '',
-// //     isFamilyHead: false,
-// //     numberOfKids: 0,
-// //     rsvpStatus: 'Pending',
-// //     guestCategory: '',
-// //     accommodationStatus: 'NotRequired',
-// //   });
-
-// //   const [loading, setLoading] = useState<boolean>(false);
-// //   const { data: session } = useSession();
-
-// //   const [snackbar, setSnackbar] = useState<{
-// //     open: boolean;
-// //     message: string;
-// //     severity: "success" | "error";
-// //   }>({ open: false, message: "", severity: "success" });
-
-// //   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-// //     const { name, value, type } = e.target;
-// //     setFormData((prevData) => ({
-// //       ...prevData,
-// //       [name]: type === 'checkbox' ? (e.target as HTMLInputElement).checked : value,
-// //     }));
-// //   };
-
-// //   const handleSubmit = async (e: React.FormEvent) => {
-// //     e.preventDefault();
-    
-// //     if (!selectedEvent || !selectedEvent.id) {
-// //       setSnackbar({
-// //         open: true, 
-// //         message: 'No event selected. Please select an event first.', 
-// //         severity: 'error'
-// //       });
-// //       return;
-// //     }
-    
-// //     if (!session || !session.accessToken) {
-// //         setSnackbar({
-// //             open: true, 
-// //             message: 'You are not authenticated. Please log in again.', 
-// //             severity: 'error'
-// //         });
-// //         return;
-// //     }
-
-// //     setLoading(true);
-
-// //     try {
-// //       const payload = {
-// //         family_head_name: formData.familyHeadName,
-// //         first_name: formData.firstName,
-// //         last_name: formData.lastName,
-// //         gender: formData.gender,
-// //         side: formData.side,
-// //         phoneNo: formData.phoneNumber,
-// //         whatsappNo: formData.whatsappNumber,
-// //         is_family_head: formData.isFamilyHead,
-// //         guest_category: formData.guestCategory,
-// //         number_of_kids: Number(formData.numberOfKids),
-// //         rsvpStatus: formData.rsvpStatus,
-// //         accomodation_status: formData.accommodationStatus,
-// //         events: [{ id: selectedEvent.id }],
-// //       };
-
-// //       const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/create/${selectedEvent?.id}`, {
-// //         method: 'POST',
-// //         headers: {
-// //           'Content-Type': 'application/json',
-// //           'Authorization': `Bearer ${session.accessToken}`,
-// //         },
-// //         body: JSON.stringify(payload),
-// //       });
-
-// //       if (!response.ok) {
-// //         const errorData = await response.json();
-// //         throw new Error(errorData.error || 'Failed to create guest');
-// //       }
-
-// //       const result = await response.json();
-      
-// //       // 1. Show Success Message
-// //       setSnackbar({
-// //         open: true,
-// //         message: result.message || 'Guest created successfully!',
-// //         severity: 'success'
-// //       });
-
-// //       // 2. Reset form
-// //       setFormData({
-// //         familyHeadName: '',
-// //         firstName: '',
-// //         lastName: '',
-// //         gender: '',
-// //         side: '',
-// //         phoneNumber: '',
-// //         whatsappNumber: '',
-// //         isFamilyHead: false,
-// //         numberOfKids: 0,
-// //         rsvpStatus: 'Pending',
-// //         guestCategory: '',
-// //         accommodationStatus: 'NotRequired',
-// //       });
-
-// //       // ✅ 3. Navigate to /guest after 2 seconds
-// //       setTimeout(() => {
-// //         router.push('/guest');
-// //       }, 2000);
-
-// //     } catch (err: unknown) {
-// //         // Optional: Log the real error to the console for your own debugging
-// //         console.error("Error creating guest:", err);
-        
-// //         // ✅ User-friendly error message for the UI
-// //         setSnackbar({
-// //             open: true,
-// //             message: "Sorry, something went wrong. Please try again.",
-// //             severity: 'error'
-// //         });
-// //     } finally {
-// //       setLoading(false);
-// //     }
-// //   };
-
-// //   return (
-// //     <div className="min-h-screen bg-gray-50 p-4">
-// //       <div className="max-w-4xl mx-auto bg-white rounded-lg shadow-md p-6">
-// //         <div className="flex items-center gap-3 mb-6">
-// //           <ChevronLeft className="h-6 w-6 text-gray-600 cursor-pointer hover:text-gray-800" onClick={() => router.back()} />
-// //           <h1 className="text-2xl font-bold text-gray-900">Add New Guest</h1>
-// //         </div>
-
-// //         {selectedEvent ? (
-// //           <p className="mb-4 text-gray-700">Adding guest for event: <span className="font-semibold">{selectedEvent.name}</span></p>
-// //         ) : (
-// //           <p className="mb-4 text-red-600">Please select an event to add guests.</p>
-// //         )}
-
-// //         <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-// //           <div>
-// //             <label htmlFor="familyHeadName" className="block text-sm font-medium text-gray-700">Family Head Name</label>
-// //             <input type="text" name="familyHeadName" id="familyHeadName" value={formData.familyHeadName} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
-// //           </div>
-// //           <div>
-// //             <label htmlFor="firstName" className="block text-sm font-medium text-gray-700">First Name</label>
-// //             <input type="text" name="firstName" id="firstName" value={formData.firstName} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
-// //           </div>
-// //           <div>
-// //             <label htmlFor="lastName" className="block text-sm font-medium text-gray-700">Last Name</label>
-// //             <input type="text" name="lastName" id="lastName" value={formData.lastName} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
-// //           </div>
-// //           <div>
-// //             <label htmlFor="gender" className="block text-sm font-medium text-gray-700">Gender</label>
-// //             <select name="gender" id="gender" value={formData.gender} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-// //               <option value="">Select Gender</option>
-// //               <option value="Male">Male</option>
-// //               <option value="Female">Female</option>
-// //               <option value="Other">Other</option>
-// //             </select>
-// //           </div>
-// //           <div>
-// //             <label htmlFor="side" className="block text-sm font-medium text-gray-700">Side</label>
-// //             <select name="side" id="side" value={formData.side} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-// //               <option value="">Select Side</option>
-// //               <option value="Bride">Bride</option>
-// //               <option value="Groom">Groom</option>
-// //             </select>
-// //           </div>
-// //           <div>
-// //             <label htmlFor="phoneNumber" className="block text-sm font-medium text-gray-700">Phone Number</label>
-// //             <input type="text" name="phoneNumber" id="phoneNumber" value={formData.phoneNumber} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
-// //           </div>
-// //           <div>
-// //             <label htmlFor="whatsappNumber" className="block text-sm font-medium text-gray-700">WhatsApp Number</label>
-// //             <input type="text" name="whatsappNumber" id="whatsappNumber" value={formData.whatsappNumber} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
-// //           </div>
-// //           <div className="flex items-center">
-// //             <input type="checkbox" name="isFamilyHead" id="isFamilyHead" checked={formData.isFamilyHead} onChange={handleChange} className="h-4 w-4 text-blue-600 border-gray-300 rounded" />
-// //             <label htmlFor="isFamilyHead" className="ml-2 block text-sm font-medium text-gray-700">Is Family Head</label>
-// //           </div>
-// //           <div>
-// //             <label htmlFor="numberOfKids" className="block text-sm font-medium text-gray-700">Number of Kids</label>
-// //             <input type="number" name="numberOfKids" id="numberOfKids" value={formData.numberOfKids} onChange={handleChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
-// //           </div>
-// //           <div>
-// //             <label htmlFor="rsvpStatus" className="block text-sm font-medium text-gray-700">RSVP Status</label>
-// //             <select name="rsvpStatus" id="rsvpStatus" value={formData.rsvpStatus} onChange={handleChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-// //               <option value="Pending">Pending</option>
-// //               <option value="Confirmed">Confirmed</option>
-// //               <option value="Declined">Declined</option>
-// //             </select>
-// //           </div>
-// //           <div>
-// //             <label htmlFor="guestCategory" className="block text-sm font-medium text-gray-700">Guest Category</label>
-// //             <select name="guestCategory" id="guestCategory" value={formData.guestCategory} onChange={handleChange} required className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-// //               <option value="">Select Category</option>
-// //               <option value="Family">Family</option>
-// //               <option value="Friends">Friends</option>
-// //               <option value="Colleagues">Colleagues</option>
-// //               <option value="Relatives">Relatives</option>
-// //             </select>
-// //           </div>
-// //           <div>
-// //             <label htmlFor="accommodationStatus" className="block text-sm font-medium text-gray-700">Accommodation Status</label>
-// //             <select name="accommodationStatus" id="accommodationStatus" value={formData.accommodationStatus} onChange={handleChange} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2">
-// //               <option value="NotRequired">NotRequired</option>
-// //               <option value="Required">Required</option>
-// //               <option value="Pending">Pending</option>
-// //             </select>
-// //           </div>
-// //           <div className="col-span-1 md:col-span-2">
-// //             <button type="submit" disabled={loading || !selectedEvent} className="w-full py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed">
-// //               {loading ? 'Adding Guest...' : 'Add Guest'}
-// //             </button>
-// //           </div>
-// //         </form>
-
-// //         <CustomSnackbar
-// //           open={snackbar.open}
-// //           message={snackbar.message}
-// //           severity={snackbar.severity}
-// //           onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
-// //         />
-
-// //       </div>
-// //     </div>
-// //   );
-// // };
-
-// // export default CreateSingleGuest;
-
-// // "use client";
-// // import React, { useState, useEffect } from 'react';
-// // import { useSelector } from 'react-redux';
-// // import { useRouter, useParams } from 'next/navigation';
-// // import { ChevronLeft } from 'lucide-react';
-// // import { RootState } from '../../../lib/store';
-// // import { useSession } from 'next-auth/react';
-// // import CustomSnackbar from '../../../components/CustomSnackbar';
-
-// // interface GuestData {
-// //   familyHeadName: string;
-// //   firstName: string;
-// //   lastName: string;
-// //   gender: string;
-// //   side: string;
-// //   phoneNumber: string;
-// //   whatsappNumber: string;
-// //   isFamilyHead: boolean;
-// //   numberOfKids: number;
-// //   rsvpStatus: string;
-// //   guestCategory: string;
-// //   accommodationStatus: string;
-// // }
-
-// // const CreateSingleGuest: React.FC = () => {
-// //   const router = useRouter();
-// //   const params = useParams() as { id?: string };
-// //   const guestId = params?.id; // If available → Edit mode
-
-// //   const selectedEvent = useSelector((state: RootState) => state.event.selectedEvent);
-// //   const { data: session } = useSession();
-
-// //   const [loading, setLoading] = useState<boolean>(false);
-// //   const [formData, setFormData] = useState<GuestData>({
-// //     familyHeadName: '',
-// //     firstName: '',
-// //     lastName: '',
-// //     gender: '',
-// //     side: '',
-// //     phoneNumber: '',
-// //     whatsappNumber: '',
-// //     isFamilyHead: false,
-// //     numberOfKids: 0,
-// //     rsvpStatus: 'Pending',
-// //     guestCategory: '',
-// //     accommodationStatus: 'Pending',
-// //   });
-
-// //   const [snackbar, setSnackbar] = useState({
-// //     open: false,
-// //     message: "",
-// //     severity: "success" as "success" | "error"
-// //   });
-
-// //   const isEditMode = Boolean(guestId);
-
-// //   // Fetch Guest Data if Editing
-// //   useEffect(() => {
-// //     if (!isEditMode || !guestId) return;
-// //     if (!session?.accessToken) return;
-
-// //     const fetchGuest = async () => {
-// //       try {
-// //         const res = await fetch(
-// //           `${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/${guestId}`,
-// //           { headers: { Authorization: `Bearer ${session.accessToken}` } }
-// //         );
-
-// //         if (!res.ok) throw new Error("Failed to fetch guest");
-// //         const data = await res.json();
-
-// //         setFormData({
-// //           familyHeadName: data.family_head_name,
-// //           firstName: data.first_name,
-// //           lastName: data.last_name,
-// //           gender: data.gender,
-// //           side: data.side,
-// //           phoneNumber: data.phoneNo,
-// //           whatsappNumber: data.whatsappNo,
-// //           isFamilyHead: data.is_family_head,
-// //           numberOfKids: data.number_of_kids,
-// //           rsvpStatus: data.rsvpStatus,
-// //           guestCategory: data.guest_category,
-// //           accommodationStatus: data.accomodation_status,
-// //         });
-// //       } catch (err) {
-// //         console.error(err);
-// //       }
-// //     };
-
-// //     fetchGuest();
-// //   }, [guestId, isEditMode, session]);
-
-
-// //   // Unified Submit Handler
-// //   const handleSubmit = async (e: React.FormEvent) => {
-// //     e.preventDefault();
-
-// //     if (!session?.accessToken) {
-// //       setSnackbar({ open: true, message: "Authentication error", severity: "error" });
-// //       return;
-// //     }
-
-// //     setLoading(true);
-
-// //     const payload = {
-// //       family_head_name: formData.familyHeadName,
-// //       first_name: formData.firstName,
-// //       last_name: formData.lastName,
-// //       gender: formData.gender,
-// //       side: formData.side,
-// //       phoneNo: formData.phoneNumber,
-// //       whatsappNo: formData.whatsappNumber,
-// //       is_family_head: formData.isFamilyHead,
-// //       guest_category: formData.guestCategory,
-// //       number_of_kids: Number(formData.numberOfKids),
-// //       rsvpStatus: formData.rsvpStatus,
-// //       accomodation_status: formData.accommodationStatus,
-// //       events: selectedEvent ? [{ id: selectedEvent.id }] : undefined,
-// //     };
-
-// //     try {
-// //       const url = isEditMode
-// //         ? `${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/update/${guestId}`
-// //         : `${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/create/${selectedEvent?.id}`;
-
-// //       const method = isEditMode ? "PUT" : "POST";
-
-// //       const res = await fetch(url, {
-// //         method,
-// //         headers: {
-// //           "Content-Type": "application/json",
-// //           Authorization: `Bearer ${session.accessToken}`
-// //         },
-// //         body: JSON.stringify(payload),
-// //       });
-
-// //       if (!res.ok) throw new Error("API failed");
-
-// //       setSnackbar({
-// //         open: true,
-// //         message: isEditMode ? "Guest updated successfully!" : "Guest created successfully!",
-// //         severity: "success"
-// //       });
-
-// //       setTimeout(() => router.push('/guest'), 800);
-      
-// //     } catch (err) {
-// //       console.error(err);
-// //       setSnackbar({
-// //         open: true,
-// //         message: "Something went wrong!",
-// //         severity: "error"
-// //       });
-// //     } finally {
-// //       setLoading(false);
-// //     }
-// //   };
-
-
-// //   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-// //     const { name, type, value } = e.target;
-// //     setFormData(prev => ({
-// //       ...prev,
-// //       [name]: type === "checkbox" ? (e.target as HTMLInputElement).checked : value,
-// //     }));
-// //   };
-
-
-// //   return (
-// //     <div className="min-h-screen bg-gray-50 p-4">
-// //       <div className="max-w-4xl mx-auto bg-white rounded-lg shadow-md p-6">
-// //         <div className="flex items-center gap-3 mb-6">
-// //           <ChevronLeft className="h-6 w-6 cursor-pointer" onClick={() => router.back()} />
-// //           <h1 className="text-2xl font-bold">
-// //             {isEditMode ? "Edit Guest" : "Add New Guest"}
-// //           </h1>
-// //         </div>
-
-// //         <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-// //           {/* Same fields maintained */}
-// //           {/** You already have all labels and input boxes, no UI change */}
-// //           {/* I am keeping your exact form fields, only updated their values */}
-          
-// //           <div>
-// //             <label>Family Head Name</label>
-// //             <input name="familyHeadName" value={formData.familyHeadName} onChange={handleChange}
-// //               className="w-full border rounded-md p-2" required />
-// //           </div>
-// //           <div>
-// //             <label>First Name</label>
-// //             <input name="firstName" value={formData.firstName} onChange={handleChange}
-// //               className="w-full border rounded-md p-2" required />
-// //           </div>
-// //           <div>
-// //             <label>Last Name</label>
-// //             <input name="lastName" value={formData.lastName} onChange={handleChange}
-// //               className="w-full border rounded-md p-2" required />
-// //           </div>
-// //           <div>
-// //             <label>Gender</label>
-// //             <select name="gender" value={formData.gender} onChange={handleChange}
-// //               className="w-full border rounded-md p-2" required >
-// //               <option value="">Select</option>
-// //               <option>Male</option><option>Female</option><option>Other</option>
-// //             </select>
-// //           </div>
-// //           <div>
-// //             <label>Side</label>
-// //             <select name="side" value={formData.side} onChange={handleChange}
-// //               className="w-full border rounded-md p-2" required >
-// //               <option value="">Select</option>
-// //               <option>Bride</option><option>Groom</option>
-// //             </select>
-// //           </div>
-// //           <div>
-// //             <label>Phone Number</label>
-// //             <input name="phoneNumber" value={formData.phoneNumber}
-// //               onChange={handleChange} className="w-full border rounded-md p-2" required />
-// //           </div>
-// //           <div>
-// //             <label>Whatsapp Number</label>
-// //             <input name="whatsappNumber" value={formData.whatsappNumber}
-// //               onChange={handleChange} className="w-full border rounded-md p-2" required />
-// //           </div>
-// //           <div className="flex gap-2 items-center">
-// //             <input type="checkbox" name="isFamilyHead" checked={formData.isFamilyHead}
-// //               onChange={handleChange} />
-// //             <label>Is Family Head</label>
-// //           </div>
-// //           <div>
-// //             <label>Number Of Kids</label>
-// //             <input type="number" name="numberOfKids" value={formData.numberOfKids}
-// //               onChange={handleChange} className="w-full border rounded-md p-2" />
-// //           </div>
-// //           <div>
-// //             <label>RSVP</label>
-// //             <select name="rsvpStatus" value={formData.rsvpStatus}
-// //               onChange={handleChange} className="w-full border rounded-md p-2">
-// //               <option>Pending</option><option>Confirmed</option><option>Declined</option>
-// //             </select>
-// //           </div>
-// //           <div>
-// //             <label>Guest Category</label>
-// //             <select name="guestCategory" value={formData.guestCategory}
-// //               onChange={handleChange} className="w-full border rounded-md p-2" required >
-// //               <option value="">Select</option>
-// //               <option>Family</option><option>Friends</option>
-// //               <option>Colleagues</option><option>Relatives</option>
-// //             </select>
-// //           </div>
-// //           <div>
-// //             <label>Accommodation Status</label>
-// //             <select name="accommodationStatus" value={formData.accommodationStatus}
-// //               onChange={handleChange} className="w-full border rounded-md p-2">
-// //               <option>NotRequired</option><option>Pending</option><option>Required</option>
-// //             </select>
-// //           </div>
-
-// //           <button
-// //             type="submit"
-// //             disabled={loading}
-// //             className="col-span-2 bg-blue-600 text-white p-3 rounded-md"
-// //           >
-// //             {loading ? "Saving..." : isEditMode ? "Update Guest" : "Add Guest"}
-// //           </button>
-// //         </form>
-
-// //         <CustomSnackbar
-// //           open={snackbar.open}
-// //           message={snackbar.message}
-// //           severity={snackbar.severity}
-// //           onClose={() => setSnackbar({ ...snackbar, open: false })}
-// //         />
-// //       </div>
-// //     </div>
-// //   );
-// // };
-
-// // export default CreateSingleGuest;
-// "use client";
-
-// import React, { useState, useEffect } from 'react';
-// import { useSelector } from 'react-redux';
-// import { useRouter, useSearchParams } from 'next/navigation';
-// import { ChevronLeft } from 'lucide-react';
-// import { RootState } from '../../../lib/store';
-// import { useSession } from 'next-auth/react';
-// import CustomSnackbar from '../../../components/CustomSnackbar';
-
-// interface GuestData {
-//   familyHeadName: string;
-//   firstName: string;
-//   lastName: string;
-//   gender: string;
-//   side: string;
-//   phoneNumber: string;
-//   whatsappNumber: string;
-//   isFamilyHead: boolean;
-//   numberOfKids: number;
-//   rsvpStatus: string;
-//   guestCategory: string;
-//   accommodationStatus: string;
-// }
-
-// const CreateSingleGuest: React.FC = () => {
-//   const router = useRouter();
-//   const searchParams = useSearchParams();
-//   const guestId = searchParams?.get("id");  // <-- Works Now!
-
-//   const isEditMode = Boolean(guestId);
-
-//   const selectedEvent = useSelector((state: RootState) => state.event.selectedEvent);
-//   const { data: session } = useSession();
-
-//   const [fetchLoading, setFetchLoading] = useState(false);
-//   const [loading, setLoading] = useState<boolean>(false);
-
-//   const [formData, setFormData] = useState<GuestData>({
-//     familyHeadName: '',
-//     firstName: '',
-//     lastName: '',
-//     gender: '',
-//     side: '',
-//     phoneNumber: '',
-//     whatsappNumber: '',
-//     isFamilyHead: false,
-//     numberOfKids: 0,
-//     rsvpStatus: 'Pending',
-//     guestCategory: '',
-//     accommodationStatus: 'Pending',
-//   });
-
-//   const [snackbar, setSnackbar] = useState({
-//     open: false,
-//     message: "",
-//     severity: "success" as "success" | "error"
-//   });
-
-//   // Fetch Data on Edit Mode
-//   useEffect(() => {
-//     if (!isEditMode || !guestId || !session?.accessToken) return;
-
-//     const fetchGuest = async () => {
-//       setFetchLoading(true);
-//       try {
-//         const res = await fetch(
-//           `${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/${guestId}`,
-//           { headers: { Authorization: `Bearer ${session.accessToken}` } }
-//         );
-
-//         if (!res.ok) throw new Error("Failed to fetch guest data");
-
-//         const data = await res.json();
-
-//         setFormData({
-//           familyHeadName: data.family_head_name,
-//           firstName: data.first_name,
-//           lastName: data.last_name,
-//           gender: data.gender,
-//           side: data.side,
-//           phoneNumber: data.phoneNo,
-//           whatsappNumber: data.whatsappNo,
-//           isFamilyHead: data.is_family_head,
-//           numberOfKids: data.number_of_kids,
-//           rsvpStatus: data.rsvpStatus,
-//           guestCategory: data.guest_category,
-//           accommodationStatus: data.accomodation_status,
-//         });
-
-//       } catch (err) {
-//         console.error(err);
-//         setSnackbar({ open: true, message: "Failed to load guest data", severity: "error" });
-//       } finally {
-//         setFetchLoading(false);
-//       }
-//     };
-
-//     fetchGuest();
-//   }, [guestId, isEditMode, session]);
-
-//   // Submit Handler
-//   const handleSubmit = async (e: React.FormEvent) => {
-//     e.preventDefault();
-
-//     if (!session?.accessToken) {
-//       setSnackbar({ open: true, message: "Authentication error", severity: "error" });
-//       return;
-//     }
-
-//     if (!isEditMode && !selectedEvent?.id) {
-//       setSnackbar({
-//         open: true,
-//         message: "Please select an event first",
-//         severity: "error",
-//       });
-//       return;
-//     }
-
-//     setLoading(true);
-
-//     const payload: any = {
-//       family_head_name: formData.familyHeadName,
-//       first_name: formData.firstName,
-//       last_name: formData.lastName,
-//       gender: formData.gender,
-//       side: formData.side,
-//       phoneNo: formData.phoneNumber,
-//       whatsappNo: formData.whatsappNumber,
-//       is_family_head: formData.isFamilyHead,
-//       guest_category: formData.guestCategory,
-//       number_of_kids: Number(formData.numberOfKids),
-//       rsvpStatus: formData.rsvpStatus,
-//       accomodation_status: formData.accommodationStatus,
-//     };
-
-//     if (!isEditMode) {
-//       payload.events = [{ id: selectedEvent?.id }];
-//     }
-
-//     try {
-//       const url = isEditMode
-//         ? `${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/update/${guestId}`
-//         : `${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/create/${selectedEvent?.id}`;
-
-//       const method = isEditMode ? "PUT" : "POST";
-
-//       const res = await fetch(url, {
-//         method,
-//         headers: {
-//           "Content-Type": "application/json",
-//           Authorization: `Bearer ${session.accessToken}`,
-//         },
-//         body: JSON.stringify(payload),
-//       });
-
-//       if (!res.ok) throw new Error("API error");
-
-//       setSnackbar({
-//         open: true,
-//         message: isEditMode ? "Guest updated successfully!" : "Guest created successfully!",
-//         severity: "success",
-//       });
-
-//       setTimeout(() => router.push("/guest"), 900);
-
-//     } catch (err) {
-//       console.error(err);
-//       setSnackbar({ open: true, message: "Failed to save changes", severity: "error" });
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-//     const { name, type, value } = e.target;
-//     setFormData(prev => ({
-//       ...prev,
-//       [name]: type === "checkbox" ? (e.target as HTMLInputElement).checked : value,
-//     }));
-//   };
-
-//   return (
-//     <div className="min-h-screen bg-gray-50 p-4">
-//       <div className="max-w-4xl mx-auto bg-white rounded-lg shadow-md p-6">
-
-//         <div className="flex items-center gap-3 mb-6">
-//           <ChevronLeft className="h-6 w-6 cursor-pointer hover:text-gray-700" onClick={() => router.back()} />
-//           <h1 className="text-2xl font-semibold text-gray-800">
-//             {isEditMode ? "Edit Guest" : "Add New Guest"}
-//           </h1>
-//         </div>
-
-//         {fetchLoading ? (
-//           <p className="text-gray-500 text-center py-4">Loading guest details...</p>
-//         ) : (
-//           <form onSubmit={handleSubmit} className="grid grid-cols-1 md:grid-cols-2 gap-4">
-
-//             {/* Form Inputs */}
-//             {[
-//               ["Family Head Name", "familyHeadName"],
-//               ["First Name", "firstName"],
-//               ["Last Name", "lastName"],
-//               ["Phone Number", "phoneNumber"],
-//               ["Whatsapp Number", "whatsappNumber"],
-//             ].map(([label, name]) => (
-//               <div key={name}>
-//                 <label className="block text-sm font-medium mb-1">{label}</label>
-//                 <input
-//                   type="text"
-//                   name={name}
-//                   value={(formData as any)[name]}
-//                   onChange={handleChange}
-//                   className="w-full border rounded-md p-2"
-//                   required
-//                 />
-//               </div>
-//             ))}
-
-//             {/* Gender */}
-//             <div>
-//               <label>Gender</label>
-//               <select name="gender" value={formData.gender} onChange={handleChange} required className="w-full border p-2 rounded-md">
-//                 <option value="">Select</option>
-//                 <option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option>
-//               </select>
-//             </div>
-
-//             {/* Side */}
-//             <div>
-//               <label>Side</label>
-//               <select name="side" value={formData.side} onChange={handleChange} required className="w-full border p-2 rounded-md">
-//                 <option value="">Select</option>
-//                 <option value="Bride">Bride</option><option value="Groom">Groom</option>
-//               </select>
-//             </div>
-
-//             {/* Kids */}
-//             <div>
-//               <label>Number Of Kids</label>
-//               <input type="number" name="numberOfKids" value={formData.numberOfKids} onChange={handleChange} className="w-full border p-2 rounded-md" />
-//             </div>
-
-//             {/* RSVP */}
-//             <div>
-//               <label>RSVP</label>
-//               <select name="rsvpStatus" value={formData.rsvpStatus} onChange={handleChange} className="w-full border p-2 rounded-md">
-//                 <option value="Pending">Pending</option>
-//                 <option value="Confirmed">Confirmed</option>
-//                 <option value="Declined">Declined</option>
-//               </select>
-//             </div>
-
-//             {/* Category */}
-//             <div>
-//               <label>Guest Category</label>
-//               <select name="guestCategory" value={formData.guestCategory} onChange={handleChange} required className="w-full border p-2 rounded-md">
-//                 <option value="">Select</option>
-//                 <option value="Family">Family</option>
-//                 <option value="Friends">Friends</option>
-//                 <option value="Colleagues">Colleagues</option>
-//                 <option value="Relatives">Relatives</option>
-//               </select>
-//             </div>
-
-//             {/* Accommodation */}
-//             <div>
-//               <label>Accommodation Status</label>
-//               <select name="accommodationStatus" value={formData.accommodationStatus} onChange={handleChange} className="w-full border p-2 rounded-md">
-//                 <option value="Pending">Pending</option>
-//                 <option value="Required">Required</option>
-//                 <option value="NotRequired">NotRequired</option>
-//               </select>
-//             </div>
-
-//             {/* Family Head Checkbox */}
-//             <div className="flex gap-2 items-center">
-//               <input type="checkbox" name="isFamilyHead" checked={formData.isFamilyHead} onChange={handleChange} />
-//               <label className="text-sm">Is Group Head</label>
-//             </div>
-
-//             {/* Submit Button */}
-//             <div className="col-span-2">
-//               <button
-//                 type="submit"
-//                 disabled={loading}
-//                 className="w-full py-2 bg-pink-600 text-white rounded-md hover:bg-pink-700 disabled:opacity-50"
-//               >
-//                 {loading ? "Saving..." : isEditMode ? "Update Guest" : "Add Guest"}
-//               </button>
-//             </div>
-
-//           </form>
-//         )}
-
-//         <CustomSnackbar
-//           open={snackbar.open}
-//           message={snackbar.message}
-//           severity={snackbar.severity}
-//           onClose={() => setSnackbar({ ...snackbar, open: false })}
-//         />
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default CreateSingleGuest;
 "use client";
 
 import React, { useState, useEffect } from 'react';
@@ -861,6 +7,13 @@ import { ChevronLeft } from 'lucide-react';
 import { RootState } from '../../../lib/store';
 import { useSession } from 'next-auth/react';
 import CustomSnackbar from '../../../components/CustomSnackbar';
+import { 
+  useTheme, 
+  useMediaQuery, 
+  TextField, // Imported TextField
+  MenuItem,  // Imported MenuItem
+  Box        // Imported Box
+} from '@mui/material';
 
 interface GuestData {
   familyHeadName: string;
@@ -869,21 +22,57 @@ interface GuestData {
   gender: string;
   side: string;
   phoneNumber: string;
+  phoneCountryCode: string;
   whatsappNumber: string;
+  whatsappCountryCode: string;
   isFamilyHead: boolean;
-  numberOfKids: number;
+  numberOfKids: number | string;
   rsvpStatus: string;
   guestCategory: string;
   accommodationStatus: string;
 }
 
+const countryCodes = [
+  { code: "+91", label: "India (IN) +91" },
+  { code: "+1", label: "United States (US) +1" },
+  { code: "+86", label: "China (CN) +86" },
+  { code: "+62", label: "Indonesia (ID) +62" },
+  { code: "+92", label: "Pakistan (PK) +92" },
+  { code: "+55", label: "Brazil (BR) +55" },
+  { code: "+234", label: "Nigeria (NG) +234" },
+  { code: "+880", label: "Bangladesh (BD) +880" },
+  { code: "+7", label: "Russia (RU) +7" },
+  { code: "+52", label: "Mexico (MX) +52" },
+  { code: "+81", label: "Japan (JP) +81" },
+  { code: "+63", label: "Philippines (PH) +63" },
+  { code: "+20", label: "Egypt (EG) +20" },
+  { code: "+84", label: "Vietnam (VN) +84" },
+  { code: "+90", label: "Turkey (TR) +90" },
+  { code: "+49", label: "Germany (DE) +49" },
+  { code: "+44", label: "United Kingdom (GB) +44" },
+  { code: "+33", label: "France (FR) +33" },
+  { code: "+66", label: "Thailand (TH) +66" },
+  { code: "+27", label: "South Africa (ZA) +27" },
+  { code: "+82", label: "South Korea (KR) +82" },
+  { code: "+34", label: "Spain (ES) +34" },
+  { code: "+254", label: "Kenya (KE) +254" },
+  { code: "+39", label: "Italy (IT) +39" },
+  { code: "+98", label: "Iran (IR) +98" },
+  { code: "+48", label: "Poland (PL) +48" },
+  { code: "+60", label: "Malaysia (MY) +60" },
+  { code: "+61", label: "Australia (AU) +61" },
+  { code: "+966", label: "Saudi Arabia (SA) +966" },
+  { code: "+51", label: "Peru (PE) +51" },
+  { code: "+233", label: "Ghana (GH) +233" },
+];  
+
 const CreateSingleGuest: React.FC = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   const guestId = searchParams?.get("id");
-  const isViewMode = searchParams?.get("view") === "true"; // New: Check for view mode
+  const isViewMode = searchParams?.get("view") === "true";
 
-  const isEditMode = Boolean(guestId) && !isViewMode; // Modify: Edit mode if ID exists and not in view mode
+  const isEditMode = Boolean(guestId) && !isViewMode;
 
   const selectedEvent = useSelector((state: RootState) => state.event.selectedEvent);
   const { data: session } = useSession();
@@ -898,7 +87,9 @@ const CreateSingleGuest: React.FC = () => {
     gender: '',
     side: '',
     phoneNumber: '',
+    phoneCountryCode: '+91', 
     whatsappNumber: '',
+    whatsappCountryCode: '+91', 
     isFamilyHead: false,
     numberOfKids: 0,
     rsvpStatus: 'Pending',
@@ -912,7 +103,20 @@ const CreateSingleGuest: React.FC = () => {
     severity: "success" as "success" | "error"
   });
 
-  // Fetch Data on Edit Mode or View Mode
+  const theme = useTheme();
+  const isMobileView = useMediaQuery(theme.breakpoints.down('md'));
+
+  const splitPhoneNumber = (fullNumber: string | null | undefined) => {
+    if (!fullNumber) return { code: '+91', number: '' }; 
+    
+    for (const country of countryCodes) {
+      if (fullNumber.startsWith(country.code)) {
+        return { code: country.code, number: fullNumber.substring(country.code.length) };
+      }
+    }
+    return { code: '+91', number: fullNumber };
+  };
+
   useEffect(() => {
     if ((!isEditMode && !isViewMode) || !guestId || !session?.accessToken) return;
 
@@ -927,6 +131,9 @@ const CreateSingleGuest: React.FC = () => {
         if (!res.ok) throw new Error("Failed to fetch guest data");
 
         const data = await res.json();
+        
+        const { code: phoneCC, number: phoneNum } = splitPhoneNumber(data.phoneNo);
+        const { code: whatsappCC, number: whatsappNum } = splitPhoneNumber(data.whatsappNo);
 
         setFormData({
           familyHeadName: data.family_head_name,
@@ -934,8 +141,10 @@ const CreateSingleGuest: React.FC = () => {
           lastName: data.last_name,
           gender: data.gender,
           side: data.side,
-          phoneNumber: data.phoneNo,
-          whatsappNumber: data.whatsappNo,
+          phoneNumber: phoneNum,
+          phoneCountryCode: phoneCC,
+          whatsappNumber: whatsappNum,
+          whatsappCountryCode: whatsappCC,
           isFamilyHead: data.is_family_head,
           numberOfKids: data.number_of_kids,
           rsvpStatus: data.rsvpStatus,
@@ -952,13 +161,42 @@ const CreateSingleGuest: React.FC = () => {
     };
 
     fetchGuest();
-  }, [guestId, isEditMode, isViewMode, session]); // Added isViewMode to dependencies
+  }, [guestId, isEditMode, isViewMode, session]);
 
-  // Submit Handler
+  const validateForm = (): boolean => {
+    if (Number(formData.numberOfKids) < 0) {
+      setSnackbar({ open: true, message: "Number of kids cannot be negative", severity: "error" });
+      return false;
+    }
+
+    if (formData.isFamilyHead) {
+      if (!formData.phoneNumber || formData.phoneNumber.length !== 10) {
+        setSnackbar({ open: true, message: "Group Head requires a valid 10-digit Phone Number", severity: "error" });
+        return false;
+      }
+      if (!formData.whatsappNumber || formData.whatsappNumber.length !== 10) {
+        setSnackbar({ open: true, message: "Group Head requires a valid 10-digit WhatsApp Number", severity: "error" });
+        return false;
+      }
+    } else {
+      if (formData.phoneNumber && formData.phoneNumber.length !== 10) {
+        setSnackbar({ open: true, message: "Phone Number must be 10 digits", severity: "error" });
+        return false;
+      }
+      if (formData.whatsappNumber && formData.whatsappNumber.length !== 10) {
+        setSnackbar({ open: true, message: "WhatsApp Number must be 10 digits", severity: "error" });
+        return false;
+      }
+    }
+
+    return true;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (isViewMode) return; // Prevent submission in view mode
+    if (isViewMode) return;
+    if (!validateForm()) return;
 
     if (!session?.accessToken) {
       setSnackbar({ open: true, message: "Authentication error", severity: "error" });
@@ -966,11 +204,7 @@ const CreateSingleGuest: React.FC = () => {
     }
 
     if (!isEditMode && !selectedEvent?.id) {
-      setSnackbar({
-        open: true,
-        message: "Please select an event first",
-        severity: "error",
-      });
+      setSnackbar({ open: true, message: "Please select an event first", severity: "error" });
       return;
     }
 
@@ -979,11 +213,11 @@ const CreateSingleGuest: React.FC = () => {
     const payload: any = {
       family_head_name: formData.familyHeadName,
       first_name: formData.firstName,
-      last_name: formData.lastName,
+      last_name: formData.lastName, // Fixed camelCase to snake_case
       gender: formData.gender,
       side: formData.side,
-      phoneNo: formData.phoneNumber,
-      whatsappNo: formData.whatsappNumber,
+      phoneNo: formData.phoneCountryCode + formData.phoneNumber,
+      whatsappNo: formData.whatsappCountryCode + formData.whatsappNumber,
       is_family_head: formData.isFamilyHead,
       guest_category: formData.guestCategory,
       number_of_kids: Number(formData.numberOfKids),
@@ -1029,22 +263,59 @@ const CreateSingleGuest: React.FC = () => {
     }
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
-    if (isViewMode) return; // Prevent changes in view mode
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement> | { target: { name: string; value: any; type?: string } }) => {
+    if (isViewMode) return;
 
-    const { name, type, value } = e.target;
+    const { name, value, type } = e.target;
+    let newValue: any = value;
+
+    // --- Strict Input Handling ---
+    if (name === 'phoneNumber' || name === 'whatsappNumber') {
+      newValue = value.replace(/\D/g, ''); 
+      if (newValue.length > 10) return; 
+    }
+
+    if (name === 'numberOfKids') {
+      if (value === '') {
+        newValue = ''; 
+      } else {
+        const num = parseInt(value);
+        if (isNaN(num) || num < 0) return;
+        newValue = num;
+      }
+    }
+
     setFormData(prev => ({
       ...prev,
-      [name]: type === "checkbox" ? (e.target as HTMLInputElement).checked : value,
+      [name]: type === "checkbox" ? (e.target as any).checked : newValue,
     }));
   };
 
+  // Helper to determine if a field is required
+  const isFieldRequired = (name: string) => {
+    if (name === 'phoneNumber' || name === 'whatsappNumber') {
+      return formData.isFamilyHead;
+    }
+    return ['firstName', 'lastName', 'familyHeadName', 'gender', 'side', 'guestCategory'].includes(name);
+  };
+
+  // Common styling for text fields to match
+  const textFieldStyle = {
+    "& .MuiOutlinedInput-root": {
+      backgroundColor: "#fff", // or #f5f5f5 to match exactly
+      borderRadius: 1.5, // slightly less rounded than 2 to match other inputs better
+      "& fieldset": { borderColor: "#e5e7eb" }, // Tailwind gray-200
+      "&:hover fieldset": { borderColor: "#d1d5db" }, // Tailwind gray-300
+      "&.Mui-focused fieldset": { borderColor: "#db2777" }, // Tailwind pink-600
+    },
+  };
+
   return (
-    <div className="min-h-screen bg-gray-50 p-4">
+    <div className={`min-h-screen bg-gray-50 p-4 ${!isMobileView ? 'ml-[var(--drawer-width,240px)]' : ''}`}>
       <div className="max-w-4xl mx-auto bg-white rounded-lg shadow-md p-6">
 
         <div className="flex items-center gap-3 mb-6">
-          <ChevronLeft className="h-6 w-6 cursor-pointer hover:text-gray-700" onClick={() => router.back()} />
+          {/* <ChevronLeft className="h-6 w-6 cursor-pointer hover:text-gray-700" onClick={() => router.back()} /> */}
           <h1 className="text-2xl font-semibold text-gray-800">
             {isViewMode ? "Guest Details" : (isEditMode ? "Edit Guest" : "Add New Guest")}
           </h1>
@@ -1057,30 +328,126 @@ const CreateSingleGuest: React.FC = () => {
 
             {/* Form Inputs */}
             {[
-              ["Family Head Name", "familyHeadName"],
+              ["Group Head Name", "familyHeadName"],
               ["First Name", "firstName"],
               ["Last Name", "lastName"],
-              ["Phone Number", "phoneNumber"],
-              ["Whatsapp Number", "whatsappNumber"],
             ].map(([label, name]) => (
               <div key={name}>
-                <label className="block text-sm font-medium mb-1">{label}</label>
+                <label className="block text-sm font-medium mb-1">
+                  {label} {isFieldRequired(name) && <span className="text-red-500">*</span>}
+                </label>
                 <input
                   type="text"
                   name={name}
                   value={(formData as any)[name]}
-                  onChange={handleChange}
+                  onChange={handleChange as any}
                   className="w-full border rounded-md p-2"
-                  required
-                  readOnly={isViewMode} // Make input read-only in view mode
+                  required={isFieldRequired(name)}
+                  readOnly={isViewMode}
                 />
               </div>
             ))}
 
+            {/* --- PHONE NUMBER WITH MUI DROPDOWN --- */}
+            <div>
+              <label className="block text-sm font-medium mb-1">
+                Phone Number {isFieldRequired('phoneNumber') && <span className="text-red-500">*</span>}
+              </label>
+              <Box sx={{ display: "flex", gap: 1 }}>
+                {/* Country Code Dropdown */}
+                <TextField
+                  select
+                  name="phoneCountryCode"
+                  value={formData.phoneCountryCode}
+                  onChange={handleChange as any}
+                  variant="outlined"
+                  size="small"
+                  disabled={isViewMode}
+                  // ✅ FIX: Force the input to display the value (+91) instead of the label
+                  SelectProps={{
+                    renderValue: (value) => value as string,
+                  }}
+                  sx={{
+                    width: "100px",
+                    ...textFieldStyle
+                  }}
+                >
+                  {countryCodes.map((option) => (
+                    <MenuItem key={option.code} value={option.code}>
+                      {option.label}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                {/* Phone Number Input (Using TextField for consistency or keep native input styled similarly) */}
+                <TextField
+                  fullWidth
+                  name="phoneNumber"
+                  placeholder="10 digits (0-9)"
+                  value={formData.phoneNumber}
+                  onChange={handleChange as any}
+                  error={formData.isFamilyHead && (!formData.phoneNumber || formData.phoneNumber.length !== 10)}
+                  variant="outlined"
+                  size="small"
+                  required={isFieldRequired('phoneNumber')}
+                  disabled={isViewMode}
+                  sx={textFieldStyle}
+                />
+              </Box>
+            </div>
+
+            {/* --- WHATSAPP NUMBER WITH MUI DROPDOWN --- */}
+            <div>
+              <label className="block text-sm font-medium mb-1">
+                Whatsapp Number {isFieldRequired('whatsappNumber') && <span className="text-red-500">*</span>}
+              </label>
+              <Box sx={{ display: "flex", gap: 1 }}>
+                {/* Country Code Dropdown */}
+                <TextField
+                  select
+                  name="whatsappCountryCode"
+                  value={formData.whatsappCountryCode}
+                  onChange={handleChange as any}
+                  variant="outlined"
+                  size="small"
+                  disabled={isViewMode}
+                  // ✅ FIX: Force the input to display the value (+91) instead of the label
+                  SelectProps={{
+                    renderValue: (value) => value as string,
+                  }}
+                  sx={{
+                    width: "100px",
+                    ...textFieldStyle
+                  }}
+                >
+                  {countryCodes.map((option) => (
+                    <MenuItem key={option.code} value={option.code}>
+                      {option.label}
+                    </MenuItem>
+                  ))}
+                </TextField>
+
+                {/* WhatsApp Number Input */}
+                <TextField
+                  fullWidth
+                  name="whatsappNumber"
+                  placeholder="10 digits (0-9)"
+                  value={formData.whatsappNumber}
+                  onChange={handleChange as any}
+                  error={formData.isFamilyHead && (!formData.whatsappNumber || formData.whatsappNumber.length !== 10)}
+                  variant="outlined"
+                  size="small"
+                  required={isFieldRequired('whatsappNumber')}
+                  disabled={isViewMode}
+                  sx={textFieldStyle}
+                />
+              </Box>
+            </div>
+
             {/* Gender */}
             <div>
-              <label>Gender</label>
-              <select name="gender" value={formData.gender} onChange={handleChange} required className="w-full border p-2 rounded-md" disabled={isViewMode}>
+              <label className="block text-sm font-medium mb-1">Gender <span className="text-red-500">*</span></label>
+              <select name="gender" value={formData.gender} onChange={handleChange as any} required className="w-full border p-2 rounded-md" disabled={isViewMode}>
                 <option value="">Select</option>
                 <option value="Male">Male</option><option value="Female">Female</option><option value="Other">Other</option>
               </select>
@@ -1088,8 +455,8 @@ const CreateSingleGuest: React.FC = () => {
 
             {/* Side */}
             <div>
-              <label>Side</label>
-              <select name="side" value={formData.side} onChange={handleChange} required className="w-full border p-2 rounded-md" disabled={isViewMode}>
+              <label className="block text-sm font-medium mb-1">Side <span className="text-red-500">*</span></label>
+              <select name="side" value={formData.side} onChange={handleChange as any} required className="w-full border p-2 rounded-md" disabled={isViewMode}>
                 <option value="">Select</option>
                 <option value="Bride">Bride</option><option value="Groom">Groom</option>
               </select>
@@ -1097,14 +464,27 @@ const CreateSingleGuest: React.FC = () => {
 
             {/* Kids */}
             <div>
-              <label>Number Of Kids</label>
-              <input type="number" name="numberOfKids" value={formData.numberOfKids} onChange={handleChange} className="w-full border p-2 rounded-md" readOnly={isViewMode} />
+              <label className="block text-sm font-medium mb-1">Number Of Kids</label>
+              <input 
+                type="number" 
+                name="numberOfKids" 
+                value={formData.numberOfKids} 
+                onChange={handleChange as any} 
+                className="w-full border p-2 rounded-md" 
+                readOnly={isViewMode} 
+                min="0" 
+                onKeyDown={(e) => {
+                   if (['e', 'E', '+', '-', '.'].includes(e.key)) {
+                     e.preventDefault();
+                   }
+                }}
+              />
             </div>
 
             {/* RSVP */}
             <div>
-              <label>RSVP</label>
-              <select name="rsvpStatus" value={formData.rsvpStatus} onChange={handleChange} className="w-full border p-2 rounded-md" disabled={isViewMode}>
+              <label className="block text-sm font-medium mb-1">RSVP</label>
+              <select name="rsvpStatus" value={formData.rsvpStatus} onChange={handleChange as any} className="w-full border p-2 rounded-md" disabled={isViewMode}>
                 <option value="Pending">Pending</option>
                 <option value="Confirmed">Confirmed</option>
                 <option value="Declined">Declined</option>
@@ -1113,8 +493,8 @@ const CreateSingleGuest: React.FC = () => {
 
             {/* Category */}
             <div>
-              <label>Guest Category</label>
-              <select name="guestCategory" value={formData.guestCategory} onChange={handleChange} required className="w-full border p-2 rounded-md" disabled={isViewMode}>
+              <label className="block text-sm font-medium mb-1">Guest Category <span className="text-red-500">*</span></label>
+              <select name="guestCategory" value={formData.guestCategory} onChange={handleChange as any} required className="w-full border p-2 rounded-md" disabled={isViewMode}>
                 <option value="">Select</option>
                 <option value="Family">Family</option>
                 <option value="Friends">Friends</option>
@@ -1125,8 +505,8 @@ const CreateSingleGuest: React.FC = () => {
 
             {/* Accommodation */}
             <div>
-              <label>Accommodation Status</label>
-              <select name="accommodationStatus" value={formData.accommodationStatus} onChange={handleChange} className="w-full border p-2 rounded-md" disabled={isViewMode}>
+              <label className="block text-sm font-medium mb-1">Accommodation Status</label>
+              <select name="accommodationStatus" value={formData.accommodationStatus} onChange={handleChange as any} className="w-full border p-2 rounded-md" disabled={isViewMode}>
                 <option value="Pending">Pending</option>
                 <option value="Required">Required</option>
                 <option value="NotRequired">NotRequired</option>
@@ -1134,18 +514,22 @@ const CreateSingleGuest: React.FC = () => {
             </div>
 
             {/* Family Head Checkbox */}
-            <div className="flex gap-2 items-center">
-              <input type="checkbox" name="isFamilyHead" checked={formData.isFamilyHead} onChange={handleChange} disabled={isViewMode} />
-              <label className="text-sm">Is Group Head</label>
+            <div className="flex gap-2 items-center col-span-1 md:col-span-2 mt-2">
+              <input type="checkbox" name="isFamilyHead" checked={formData.isFamilyHead} onChange={handleChange as any} disabled={isViewMode} className="w-5 h-5" />
+              <label className="text-sm font-semibold cursor-pointer">Is Group Head</label>
+            </div>
+            
+            <div className="col-span-1 md:col-span-2 text-xs text-gray-500">
+               {formData.isFamilyHead && "Note: Phone and WhatsApp numbers are compulsory for Group Heads."}
             </div>
 
-            {/* Submit Button - Only show if not in view mode */}
+            {/* Submit Button */}
             {!isViewMode && (
-              <div className="col-span-2">
+              <div className="col-span-1 md:col-span-2 mt-4">
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full py-2 bg-pink-600 text-white rounded-md hover:bg-pink-700 disabled:opacity-50"
+                  className="w-full py-2 bg-pink-600 text-white rounded-md hover:bg-pink-700 disabled:opacity-50 transition-colors"
                 >
                   {loading ? "Saving..." : isEditMode ? "Update Guest" : "Add Guest"}
                 </button>

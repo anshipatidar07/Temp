@@ -213,7 +213,7 @@ const GuestPage = () => {
   const renderDialogs = () => (
     <>
       <Dialog open={openConfirmDelete} onClose={() => setOpenConfirmDelete(false)}>
-        <DialogTitle>Delete this guest?</DialogTitle>
+        <DialogTitle>Are you sure you want to delete this guest?</DialogTitle>
         <DialogActions>
           <Button onClick={() => setOpenConfirmDelete(false)}>Cancel</Button>
           <Button color="error" onClick={deleteGuest}>Delete</Button>

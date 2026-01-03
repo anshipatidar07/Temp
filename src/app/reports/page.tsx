@@ -480,7 +480,7 @@ const [isLoading, setIsLoading] = useState(false);
           </div>
 
           {/* Generate Report Button */}
-          <div className="flex justify-end mt-6 sm:mt-8 pt-4 sm:pt-6 border-t border-gray-200">
+          <div className="flex justify-end mt-6 sm:mt-8 pt-4 sm:pt-6   ">
             <button
               onClick={handleGenerateReport}
               disabled={isDownloading || !selectedEvent?.id || !session?.accessToken}

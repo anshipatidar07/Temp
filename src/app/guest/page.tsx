@@ -412,10 +412,10 @@ const GuestPage = () => {
         <div className="flex justify-between items-center mb-8">
           <h1 className="text-4xl font-bold">Guests</h1>
           <div className='flex flex-col space-y-2'>
-            <button className="inline-flex items-center gap-2 bg-[#2D3748] hover:bg-[#1A202C] text-white px-4 py-2 rounded-md" onClick={() => router.push('/guest/single')}>
+            <button className="inline-flex items-center gap-2  bg-pink-500  hover:bg-pink-600 text-white px-4 py-2 rounded-md" onClick={() => router.push('/guest/single')}>
               <AddIcon sx={{ fontSize: 18 }} /> Add Guest
             </button>
-            <button className="inline-flex items-center gap-2 bg-[#2D3748] hover:bg-[#1A202C] text-white px-4 py-2 rounded-md" onClick={() => router.push('/guest/bulk-upload')}>
+            <button className="inline-flex items-center gap-2  bg-pink-500  hover:bg-pink-600 text-white px-4 py-2 rounded-md" onClick={() => router.push('/guest/bulk-upload')}>
               <AddIcon sx={{ fontSize: 18 }} /> Bulk Upload Guest
             </button>
           </div>

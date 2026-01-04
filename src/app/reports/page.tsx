@@ -308,19 +308,7 @@ const [isLoading, setIsLoading] = useState(false);
       <div className="max-w-4xl mx-auto p-4 sm:p-6">
         {/* Header */}
         <div className="flex items-center mb-6 sm:mb-8">
-          <button 
-            onClick={goBack}
-            className="p-1 sm:p-2 mr-2 sm:mr-3 rounded-full hover:bg-gray-100 transition-colors duration-200"
-          >
-            <svg 
-              className="w-5 h-5 sm:w-6 sm:h-6 text-gray-600" 
-              fill="none" 
-              stroke="currentColor" 
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
-            </svg>
-          </button>
+           
           <h1 className="text-2xl sm:text-3xl font-medium text-gray-900">
             Reports
           </h1>
@@ -492,11 +480,11 @@ const [isLoading, setIsLoading] = useState(false);
           </div>
 
           {/* Generate Report Button */}
-          <div className="flex justify-end mt-6 sm:mt-8 pt-4 sm:pt-6 border-t border-gray-200">
+          <div className="flex justify-end mt-6 sm:mt-8 pt-4 sm:pt-6   ">
             <button
               onClick={handleGenerateReport}
               disabled={isDownloading || !selectedEvent?.id || !session?.accessToken}
-              className="w-full sm:w-auto bg-pink-400 hover:bg-pink-500 text-white font-medium py-3 px-6 sm:px-8 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-pink-400 focus:ring-offset-2 disabled:bg-pink-300 disabled:cursor-not-allowed"
+              className="w-full sm:w-auto bg-pink-500  hover:bg-pink-600  text-white font-medium py-3 px-6 sm:px-8 rounded-lg transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-pink-400 focus:ring-offset-2 disabled:bg-pink-300 disabled:cursor-not-allowed"
             >
               {isDownloading ? (
                 <span className="flex items-center justify-center">

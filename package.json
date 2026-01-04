@@ -28,7 +28,7 @@
     "lightningcss": "^1.30.2",
     "lucide-react": "^0.539.0",
     "material-react-table": "^3.2.1",
-    "next": "15.4.5",
+    "next": "^16.1.1",
     "next-auth": "^4.24.11",
     "nodemailer": "^7.0.7",
     "puppeteer-core": "^24.30.0",

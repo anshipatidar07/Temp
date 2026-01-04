@@ -254,7 +254,13 @@ const fetchLocationFromPincode = async (pin: string) => {
         images,
         amenities,
         capacity_info: { total_occupancy: parseInt(capacity.total_occupancy) || null },
-        policies,
+        policies: {
+          ...policies,
+          additional_policies: additionalPolicies.reduce((acc, curr) => {
+            if (curr.key.trim()) acc[curr.key] = curr.value;
+            return acc;
+          }, {} as Record<string, string>)
+        },
         facilities: {
           event_spaces: eventSpaces.map((s) => ({
             ...s,

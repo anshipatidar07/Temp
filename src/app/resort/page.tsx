@@ -31,13 +31,15 @@ interface Resort {
     total_occupancy: number;
   };
   policies: {
-    check_in_time: string;
-    check_out_time: string;
-    cancellation_policy: string;
-    pet_policy: string;
-    smoking_policy: string;
-    guest_policy: string;
+    check_in_time?: string;
+    check_out_time?: string;
+    cancellation_policy?: string;
+    pet_policy?: string;
+    smoking_policy?: string;
+    guest_policy?: string;
+    additional_policies?: Record<string, string>;
   };
+  
   facilities: {
     event_spaces: {
       space_name: string;
@@ -50,9 +52,12 @@ interface Resort {
 const ResortSelector: React.FC = () => {
   const [resorts, setResorts] = useState<Resort[]>([]);
   const [selectedResorts, setSelectedResorts] = useState<Resort[]>([]);
+  const [initialSelectedResorts, setInitialSelectedResorts] = useState<Resort[]>([]);
   const [modalResort, setModalResort] = useState<Resort | null>(null);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const resortsPerPage = 4;
 
   // ✅ Added Snackbar State
   const [snackbar, setSnackbar] = useState<{
@@ -67,8 +72,10 @@ const ResortSelector: React.FC = () => {
 
   const { data: session } = useSession();
   const { selectedEvent } = useSelector((state: RootState) => state.event);
-  
+
+  // const API_URL = "http://localhost:5000";
   const API_URL = process.env.NEXT_PUBLIC_API_URL;
+
 
   useEffect(() => {
     const fetchData = async () => {
@@ -98,8 +105,14 @@ const ResortSelector: React.FC = () => {
         const allResorts = await allResortsRes.json();
         const eventResorts = await eventResortsRes.json();
 
-        setResorts(Array.isArray(allResorts) ? allResorts : []);
-        setSelectedResorts(Array.isArray(eventResorts) ? eventResorts : []);
+        const resortsArray = Array.isArray(allResorts) ? allResorts : [];
+        const eventResortsArray = Array.isArray(eventResorts) ? eventResorts : [];
+
+        setResorts(resortsArray);
+        setSelectedResorts(eventResortsArray);
+        // Create a deep copy to avoid reference issues
+        setInitialSelectedResorts(JSON.parse(JSON.stringify(eventResortsArray)));
+        setCurrentPage(1); // Reset to first page when data loads
 
       } catch (error) {
         // ✅ Log error for dev, show friendly message via Snackbar if needed
@@ -125,6 +138,31 @@ const ResortSelector: React.FC = () => {
       const isSelected = prev.some((r) => r.id === resort.id);
       return isSelected ? prev.filter((r) => r.id !== resort.id) : [...prev, resort];
     });
+  };
+
+  // Check if changes were made
+  const hasChanges = () => {
+    // If lengths are different, there are changes
+    if (selectedResorts.length !== initialSelectedResorts.length) {
+      return true;
+    }
+    
+    // Create sorted arrays of IDs for comparison
+    const selectedIds = selectedResorts.map(r => r.id).sort();
+    const initialIds = initialSelectedResorts.map(r => r.id).sort();
+    
+    // Compare arrays element by element
+    if (selectedIds.length !== initialIds.length) {
+      return true;
+    }
+    
+    for (let i = 0; i < selectedIds.length; i++) {
+      if (selectedIds[i] !== initialIds[i]) {
+        return true;
+      }
+    }
+    
+    return false;
   };
 
   const handleAddResortsToEvent = async () => {
@@ -158,6 +196,9 @@ const ResortSelector: React.FC = () => {
       const result = await response.json();
       console.log(result);
       
+      // Update initial state to match current state after successful update (deep copy)
+      setInitialSelectedResorts(JSON.parse(JSON.stringify(selectedResorts)));
+      
       // ✅ Replaced alert with Success Snackbar
       setSnackbar({
         open: true,
@@ -181,9 +222,21 @@ const ResortSelector: React.FC = () => {
     ? modalResort.images.gallery_images
     : [modalResort?.images?.main_image || ""];
 
+  // Pagination logic
+  const totalPages = Math.ceil(resorts.length / resortsPerPage);
+  const indexOfLastResort = currentPage * resortsPerPage;
+  const indexOfFirstResort = indexOfLastResort - resortsPerPage;
+  const currentResorts = resorts.slice(indexOfFirstResort, indexOfLastResort);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+  };
+
   if (isLoading) {
     return <ResortSelectorSkeleton />;
   }
+
+  const changesMade = hasChanges();
 
   return (
     <div style={{ display: "flex", minHeight: "100vh", backgroundColor: "#f5f5f5", marginLeft: "var(--drawer-width, 240px)", transition: "margin-left 0.3s ease-in-out" }}>
@@ -193,7 +246,7 @@ const ResortSelector: React.FC = () => {
           Select Resorts for Your Event
         </h2>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(2, 1fr)", gap: "16px" }}>
-          {resorts.map((resort) => {
+          {currentResorts.map((resort) => {
             const isSelected = selectedResorts.some(r => r.id === resort.id);
             return (
               <div key={resort.id} style={{ border: isSelected ? "2px solid #1976d2" : "1px solid #ddd", borderRadius: "8px", overflow: "hidden", backgroundColor: "white", transition: 'border 0.2s' }}>
@@ -241,10 +294,205 @@ const ResortSelector: React.FC = () => {
             );
           })}
         </div>
+        
+        {/* Pagination Controls */}
+        {resorts.length > resortsPerPage && (
+          <div style={{ display: "flex", justifyContent: "center", alignItems: "center", paddingTop: "16px", marginTop: "24px", borderTop: "1px solid #e0e0e0", gap: "4px" }}>
+            <button
+              onClick={() => handlePageChange(currentPage - 1)}
+              disabled={currentPage === 1}
+              style={{
+                padding: "4px 12px",
+                border: "1px solid #ddd",
+                borderRadius: "6px",
+                backgroundColor: "white",
+                color: "#333",
+                cursor: currentPage === 1 ? "not-allowed" : "pointer",
+                fontSize: "14px",
+                opacity: currentPage === 1 ? 0.5 : 1,
+              }}
+            >
+              Prev
+            </button>
+            <span style={{ fontSize: "14px", color: "#666", margin: "0 8px" }}>
+              Page {currentPage} of {totalPages}
+            </span>
+            <button
+              onClick={() => handlePageChange(currentPage + 1)}
+              disabled={currentPage === totalPages}
+              style={{
+                padding: "4px 12px",
+                border: "1px solid #ddd",
+                borderRadius: "6px",
+                backgroundColor: "white",
+                color: "#333",
+                cursor: currentPage === totalPages ? "not-allowed" : "pointer",
+                fontSize: "14px",
+                opacity: currentPage === totalPages ? 0.5 : 1,
+              }}
+            >
+              Next
+            </button>
+          </div>
+        )}
       </div>
+      {/* Right Panel */}
+      <div
+  style={{
+    width: "360px",
+    padding: "24px",
+    position: "sticky",
+    top: "80px",
+    height: "calc(100vh - 160px)", // 80px top + 80px bottom
+    marginBottom: "80px",
+  }}
+>
+  <div
+    style={{
+      background: "#ffffff",
+      borderRadius: "16px",
+      boxShadow: "0 10px 30px rgba(0,0,0,0.08)",
+      display: "flex",
+      flexDirection: "column",
+      height: "100%",
+      padding: "20px",
+    }}
+  >
+    {/* Header */}
+    <h3 style={{ fontSize: "18px", fontWeight: 600, marginBottom: "12px" }}>
+      Selected Resorts
+    </h3>
+
+    <p style={{ fontSize: "13px", color: "#6b7280", marginBottom: "16px" }}>
+      {selectedResorts.length} resort
+      {selectedResorts.length !== 1 ? "s" : ""} selected
+    </p>
+
+    {/* Selected List */}
+    <div
+      style={{
+        flex: 1,
+        overflowY: "auto",
+        display: "flex",
+        flexDirection: "column",
+        gap: "12px",
+        paddingRight: "4px",
+      }}
+    >
+      {selectedResorts.length > 0 ? (
+        selectedResorts.map((resort) => (
+          <div
+            key={resort.id}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "12px",
+              padding: "10px",
+              background: "#f9fafb",
+              borderRadius: "12px",
+            }}
+          >
+            <img
+              src={resort.images?.main_image}
+              alt={resort.resort_name}
+              style={{
+                width: "48px",
+                height: "48px",
+                borderRadius: "8px",
+                objectFit: "cover",
+                background: "#e5e7eb",
+              }}
+            />
+
+            <div style={{ flex: 1 }}>
+              <p
+                style={{
+                  fontSize: "14px",
+                  fontWeight: 600,
+                  margin: 0,
+                }}
+              >
+                {resort.resort_name}
+              </p>
+              <span
+                style={{
+                  fontSize: "12px",
+                  color: "#6b7280",
+                }}
+              >
+                Capacity:{" "}
+                {resort.capacity_info?.total_occupancy || "N/A"}
+              </span>
+            </div>
+
+            <button
+              onClick={() => handleToggleSelectResort(resort)}
+              style={{
+                border: "none",
+                background: "transparent",
+                color: "#ef4444",
+                fontSize: "16px",
+                cursor: "pointer",
+              }}
+              title="Remove resort"
+            >
+              ✕
+            </button>
+          </div>
+        ))
+      ) : (
+        <div
+          style={{
+            textAlign: "center",
+            color: "#9ca3af",
+            fontSize: "14px",
+            marginTop: "40px",
+          }}
+        >
+          No resorts selected yet
+        </div>
+      )}
+    </div>
+
+    {/* Footer */}
+    <div
+      style={{
+        borderTop: "1px solid #e5e7eb",
+        paddingTop: "16px",
+        marginTop: "16px",
+      }}
+    >
+      <button
+        onClick={(e) => {
+          if (!changesMade) {
+            e.preventDefault();
+            return;
+          }
+          handleAddResortsToEvent();
+        }}
+        disabled={!changesMade}
+        style={{
+          width: "100%",
+          padding: "14px",
+          borderRadius: "12px",
+          background: changesMade ? "#2563eb" : "#e5e7eb",
+          color: changesMade ? "#ffffff" : "#9ca3af",
+          border: "none",
+          fontSize: "15px",
+          fontWeight: 600,
+          cursor: changesMade ? "pointer" : "not-allowed",
+          transition: "all 0.2s ease",
+        }}
+      >
+        Add / Update Resorts
+      </button>
+    </div>
+  </div>
+</div>
+
 
       {/* Right Panel */}
-      <div style={{ width: "350px", padding: "24px", backgroundColor: "#fafafa", borderLeft: "1px solid #e0e0e0", display: 'flex', flexDirection: 'column' }}>
+      {/* <div style={{ width: "350px", padding: "24px", backgroundColor: "#fafafa", borderLeft: "1px solid #e0e0e0", display: 'flex', flexDirection: 'column' }}>
         <h3 style={{ fontSize: "18px", fontWeight: "bold", marginBottom: "16px" }}>
           Selected Resorts ({selectedResorts.length})
         </h3>
@@ -262,27 +510,37 @@ const ResortSelector: React.FC = () => {
           )}
         </div>
         <button
-          onClick={handleAddResortsToEvent}
+          onClick={(e) => {
+            if (!changesMade) {
+              e.preventDefault();
+              return;
+            }
+            handleAddResortsToEvent();
+          }}
+          disabled={!changesMade}
           style={{
             marginTop: '16px',
             width: '100%',
             padding: '12px',
-            backgroundColor: '#4caf50',
-            color: 'white',
+            backgroundColor: changesMade ? '#4caf50' : '#cccccc',
+            color: changesMade ? 'white' : '#666666',
             border: 'none',
             borderRadius: '6px',
             fontSize: '16px',
             fontWeight: 'bold',
-            cursor: 'pointer'
+            cursor: changesMade ? 'pointer' : 'not-allowed',
+            opacity: changesMade ? 1 : 0.6,
+            transition: 'all 0.2s ease',
+            pointerEvents: changesMade ? 'auto' : 'none'
           }}
         >
           Add/Update Resorts
         </button>
-      </div>
+      </div> */}
 
       {/* Modal */}
       {modalResort && (
-        <div style={{ position: "fixed", top: 0, left: 0, width: "100%", height: "100%", background: "rgba(0,0,0,0.6)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 1000, padding: "20px" }}>
+        <div style={{ position: "fixed", top: 0, left: "var(--drawer-width, 240px)", width: "calc(100% - var(--drawer-width, 240px))", height: "100%", background: "rgba(0,0,0,0.6)", display: "flex", justifyContent: "center", alignItems: "center", zIndex: 1000, padding: "20px", transition: "left 0.3s ease-in-out" }}>
           <div style={{ background: "#fff", borderRadius: "16px", padding: "24px", width: "100%", maxWidth: "950px", maxHeight: "90%", overflowY: "auto", boxShadow: "0 10px 30px rgba(0,0,0,0.2)", position: "relative" }}>
             <button onClick={() => setModalResort(null)} style={{ position: "absolute", top: "16px", right: "16px", border: "none", background: "#f5f5f5", borderRadius: "50%", width: "32px", height: "32px", cursor: "pointer", fontSize: "18px", fontWeight: "bold", lineHeight: "32px", textAlign: "center" }}>
               ✖
@@ -319,10 +577,31 @@ const ResortSelector: React.FC = () => {
               <div style={{ background: "#fafafa", borderRadius: "12px", padding: "16px", boxShadow: "0 2px 6px rgba(0,0,0,0.05)" }}>
                 <h3 style={{ fontSize: "18px", fontWeight: "600", marginBottom: "8px" }}>📝 Policies</h3>
                 <ul style={{ fontSize: "14px", color: "#444", paddingLeft: "20px", lineHeight: "1.6" }}>
-                  {modalResort.policies && Object.entries(modalResort.policies).map(([k, v]) => (
-                    <li key={k}><strong>{k.replaceAll('_',' ')}</strong>: {String(v)}</li>
-                  ))}
-                </ul>
+  {Object.entries(modalResort.policies || {})
+    .filter(([key]) => key !== "additional_policies")
+    .map(([key, value]) => (
+      <li key={key}>
+        <strong>{key.replaceAll("_", " ")}</strong>: {String(value)}
+      </li>
+    ))}
+</ul>
+
+{/* Additional Policies */}
+{modalResort.policies?.additional_policies && (
+  <>
+    <h4 style={{ marginTop: "12px", fontWeight: 600 }}>➕ Additional Policies</h4>
+    <ul style={{ fontSize: "14px", paddingLeft: "20px" }}>
+      {Object.entries(modalResort.policies.additional_policies).map(
+        ([key, value]) => (
+          <li key={key}>
+            <strong>{key}</strong>: {value}
+          </li>
+        )
+      )}
+    </ul>
+  </>
+)}
+
               </div>
             </div>
 

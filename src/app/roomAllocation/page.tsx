@@ -1,3 +1,5 @@
+
+
 "use client";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import Image from 'next/image'; // NEW: Import Next.js Image component
@@ -108,7 +110,7 @@ const RoomAllocationPage = () => {
   const [resorts, setResorts] = useState<{ id: string; resort_name: string }[]>([]);
   const [selectedResortId, setSelectedResortId] = useState<string>("");
   const [page, setPage] = useState<number>(1);
-  const [pageSize] = useState<number>(9); // FIX: Removed unused setPageSize
+  const [pageSize] = useState<number>(6); 
   const [isMobile, setIsMobile] = useState(false);
   const [showMobileGuestModal, setShowMobileGuestModal] = useState(false);
   const [selectedGuestForMobile, setSelectedGuestForMobile] = useState<Guest | null>(null);
@@ -711,16 +713,22 @@ const RoomAllocationPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50" style={{ marginLeft: !isMobile ? "var(--drawer-width, 240px)" : "0" }}>
-      <div className={`${isMobile ? 'p-4' : 'p-6'} flex ${isMobile ? 'flex-col' : 'flex-row'} h-screen`}>
+    // 
+    <div
+  className="bg-white h-screen overflow-hidden mt-10 ml-30"
+  style={{ marginLeft: !isMobile ? "var(--drawer-width, 240px)" : "0" }}
+>
+<div className={`h-full flex ${isMobile ? 'flex-col' : 'flex-row'}`}>
+
+
         {/* Main Content */}
-        <div className={`${isMobile ? 'flex-1' : 'flex-1 pr-6'} flex flex-col`}>
+        <div className={`flex-1 flex flex-col min-w-0 ${isMobile ? 'pb-[384px]' : ''}`}>
           {/* Header */}
-          <div className="flex items-center mb-6">
-            <button className="mr-3 p-2 hover:bg-gray-100 rounded-lg">
+          <div className="flex items-center mb-6 sticky top-0 z-10  pb-4">
+            {/* <button className="mr-3 p-2 hover:bg-gray-100 rounded-lg">
               <ChevronLeft className="w-5 h-5 text-gray-600" />
-            </button>
-            <h1 className={`${isMobile ? 'text-xl' : 'text-2xl'} font-bold text-gray-900`}>
+            </button> */}
+            <h1 className={`${isMobile ? 'text-xl' : 'text-2xl'} font-xl font-bold text-gray-900 ml-10`}>
               Room Allocation
             </h1>
             <div className="ml-auto flex items-center gap-2">
@@ -745,66 +753,125 @@ const RoomAllocationPage = () => {
             </div>
           </div>
 
-          <h2 className={`${isMobile ? 'text-lg' : 'text-xl'} font-semibold text-gray-900 mb-4`}>Rooms</h2>
+          {/* <h2 className={`${isMobile ? 'text-lg' : 'text-xl'} font-semibold text-gray-900 mb-4`}>Rooms</h2> */}
           {/* Rooms Section */}
-          <div className="flex-1 overflow-y-auto pr-2">
+          <div className="flex-1 overflow-y-auto px-6 pb-6">
             <div className={`grid grid-cols-1 ${isMobile ? 'gap-4' : 'md:grid-cols-2 lg:grid-cols-3 gap-6'}`}>
-              {rooms.slice((page - 1) * pageSize, page * pageSize).map((room) => (
-                <div key={room.id} onClick={() => handleRoomClick(room)} onDragOver={handleDragOver} onDragEnter={(e) => handleDragEnter(e, room.id)} onDragLeave={handleDragLeave} onDrop={(e) => handleDrop(e, room.id)} className={`bg-white rounded-lg shadow-sm border-2 overflow-hidden transition-all duration-200 cursor-pointer ${dragOverRoom === room.id ? 'border-blue-500 bg-blue-50 shadow-lg transform scale-105' : draggedGuest ? 'border-dashed border-gray-300 hover:border-blue-400' : 'border-gray-200 hover:shadow-md'}`}>
-                  {dragOverRoom === room.id && (
-                    <div className="absolute inset-0 bg-gradient-to-br from-blue-400/20 to-indigo-500/20 rounded-lg flex items-center justify-center z-10">
-                        <div className="bg-white rounded-full px-4 py-2 shadow-lg border-2 border-blue-500 flex items-center gap-2">
-                            <UserPlus className="w-5 h-5 text-blue-600" />
-                            <span className="text-sm font-semibold text-blue-800">Drop here to assign</span>
-                        </div>
-                    </div>
-                  )}
-                  <div className={`aspect-video bg-gray-100 relative ${isMobile ? 'aspect-[16/10]' : ''}`}>
-                    {/* FIX: Replaced <img> with <Image> */}
-                    <Image src={room.image || '/placeholder-image.png'} alt={`Room ${room.roomNo}`} fill style={{ objectFit: 'cover' }} onError={(e) => e.currentTarget.src = '/placeholder-image.png'}/>
-                    <div className="absolute top-3 right-3">
-                      {!room.available ? (<span className="inline-flex px-2 py-1 text-xs font-bold bg-red-500 text-white rounded-full shadow-sm">FULL</span>) : room.currentOccupants.length > 0 ? (<span className="inline-flex px-2 py-1 text-xs font-bold bg-amber-500 text-white rounded-full shadow-sm">PARTIAL</span>) : (<span className="inline-flex px-2 py-1 text-xs font-bold bg-green-500 text-white rounded-full shadow-sm">EMPTY</span>)}
-                    </div>
-                  </div>
-                  <div className={`${isMobile ? 'p-3' : 'p-4'}`}>
-                    <h3 className="font-semibold text-gray-900 mb-2 flex items-center gap-2">
-                      <Bed className="w-4 h-4 text-gray-500" /> Room {room.roomNo}
-                    </h3>
-                    {room.isVerified && (<span className="text-xs font-bold text-green-700 bg-green-100 px-2 py-1 rounded-full">Verified</span>)}
-                    <div className="flex items-center justify-between text-sm text-gray-600 mb-3">
-                      <div className="flex items-center gap-1">
-                        <Users className="w-4 h-4" /> <span>{room.occupancy}/{room.capacity}</span>
-                      </div>
-                      <span className="text-xs font-medium px-2 py-1 bg-gray-100 rounded-full">{room.type}</span>
-                    </div>
-                    {room.currentOccupants.length > 0 ? (
-                      <div className="flex items-center justify-between">
-                        <div className="flex -space-x-2">
-                          {/* FIX: Replaced <img> with <Image> */}
-                          {room.currentOccupants.slice(0, 3).map(occupant => occupant.name).join(', ')}
-                          {room.currentOccupants.length > 3 && (<div className="w-8 h-8 rounded-full bg-gray-200 border-2 border-white flex items-center justify-center text-xs font-semibold text-gray-600 shadow-sm">+{room.currentOccupants.length - 3}</div>)}
-                        </div>
-                        {/* <span className="text-xs text-gray-500 font-medium">{room.currentOccupants.length} guest{room.currentOccupants.length !== 1 ? 's' : ''}</span> */}
-                      </div>
-                    ) : (
-                      <div className="text-center py-3">
-                        <Users className="w-8 h-8 text-gray-300 mx-auto mb-1" />
-                        <p className="text-xs text-gray-400 font-medium">No guests assigned</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))}
+            {rooms.slice((page - 1) * pageSize, page * pageSize).map((room) => (
+  <div
+    key={room.id}
+    onClick={() => handleRoomClick(room)}
+    onDragOver={handleDragOver}
+    onDragEnter={(e) => handleDragEnter(e, room.id)}
+    onDragLeave={handleDragLeave}
+    onDrop={(e) => handleDrop(e, room.id)}
+    className={`relative bg-white rounded-xl border transition-all duration-200 cursor-pointer
+      ${dragOverRoom === room.id
+        ? 'border-blue-400 shadow-lg scale-[1.02]'
+        : 'border-gray-200 hover:shadow-md'}
+    `}
+  >
+    {/* Image */}
+    <div className="aspect-video relative overflow-hidden">
+      <Image
+        src={room.image || '/placeholder-image.png'}
+        alt={`Room ${room.roomNo}`}
+        fill
+        className="object-cover"
+      />
+      <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/50 to-transparent" />
+      {/* <span className="absolute bottom-2 left-2 text-xs font-medium text-white">
+        {room.type}
+      </span> */}
+    </div>
+
+    {/* Content */}
+    <div className="p-4">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-2">
+        <h3 className="text-base font-semibold text-gray-900 tracking-tight">
+          Room {room.roomNo}
+        </h3>
+        <div className="absolute top-2 left-2 bg-black/60 text-white text-xs font-semibold px-2 py-1 rounded-md backdrop-blur">
+  {room.type}
+</div>
+
+
+        <span
+          className={`text-xs font-semibold px-2 py-1 rounded-full
+            ${!room.available
+              ? 'bg-red-100 text-red-700'
+              : room.currentOccupants.length > 0
+              ? 'bg-amber-100 text-amber-700'
+              : 'bg-gray-100 text-gray-600'}
+          `}
+        >
+          {room.occupancy}/{room.capacity}
+        </span>
+      </div>
+
+      {/* Occupants */}
+      {room.currentOccupants.length > 0 ? (
+        <div className="space-y-1 mt-2">
+          {room.currentOccupants.slice(0, 2).map((o) => (
+            <p key={o.id} className="text-sm text-gray-700 truncate">
+              • {o.name}
+            </p>
+          ))}
+          {room.currentOccupants.length > 2 && (
+            <p className="text-xs text-gray-500">
+              +{room.currentOccupants.length - 2} more
+            </p>
+          )}
+        </div>
+      ) : (
+        <div className="text-center py-4 text-gray-400 text-sm">
+          No guests assigned
+        </div>
+      )}
+    </div>
+  </div>
+))}
+
             </div>
           </div>
+          
+          {/* Pagination Controls - Outside scrollable area */}
+          {rooms.length > pageSize && (
+            <div className={`flex justify-center items-center py-4 border-t mt-4 gap-1 ${isMobile ? 'bg-gray-50 mb-4' : ''}`}>
+              <button 
+                onClick={() => setPage(page - 1)} 
+                disabled={page === 1} 
+                className="px-3 py-1.5 border rounded-md disabled:opacity-50 text-sm font-medium hover:bg-gray-50 transition-colors"
+              >
+                Prev
+              </button>
+              <span className="text-sm text-gray-600 px-2 font-medium">
+                Page {page} of {Math.ceil(rooms.length / pageSize)}
+              </span>
+              <button 
+                onClick={() => setPage(page + 1)} 
+                disabled={page >= Math.ceil(rooms.length / pageSize)} 
+                className="px-3 py-1.5 border rounded-md disabled:opacity-50 text-sm font-medium hover:bg-gray-50 transition-colors"
+              >
+                Next
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Unallocated Guests Sidebar */}
-        <div className={`${isMobile ? 'fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 max-h-96' : 'w-80 bg-white border-l border-gray-200'} ${isMobile ? 'p-4' : 'p-6'} flex flex-col h-full`}>
-          <div className="flex items-center justify-between mb-4">
+        <div 
+  className={`${isMobile 
+    ? 'fixed bottom-0 left-0 right-0 bg-white border-t z-20' 
+    : 'w-80 bg-white border-l'} flex flex-col`}
+  style={isMobile ? { height: '384px' } : { height: '100vh' }}
+>
+
+          <div className="flex items-center justify-between mb-4 flex-shrink-0">
             <h2 className={`${isMobile ? 'text-base' : 'text-lg'} font-semibold text-gray-900`}>Unallocated Guests ({unallocatedGuests.length})</h2>
           </div>
-          <div className="space-y-3 mb-4">
+          <div className="space-y-3 mb-4 flex-shrink-0">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input type="text" placeholder="Search guests" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} className={`w-full pl-10 pr-4 ${isMobile ? 'py-2 text-sm' : 'py-2'} border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent`} />
@@ -824,24 +891,32 @@ const RoomAllocationPage = () => {
               </div>
             </div>
           </div>
-          <div className={`flex-1 overflow-y-auto space-y-2 pr-2 ${isMobile ? 'max-h-48' : ''}`}>
+          <div className="flex-1 overflow-y-auto p-4 space-y-2 min-h-0 bg-gray-50/30" style={{ maxHeight: '100%' }}>
             {filteredGuests.map((guest, index) => (
-              <div key={index} draggable={!isMobile} onClick={() => isMobile ? handleMobileGuestClick(guest) : null} onDragStart={(e) => !isMobile && handleDragStart(e, guest)} onDragEnd={handleDragEnd} className={`flex items-center justify-between p-3 border-2 rounded-lg transition-all duration-200 ${draggedGuest?.name === guest.name ? 'border-blue-500 bg-blue-50 opacity-50' : 'border-gray-200 hover:border-blue-300 hover:bg-gray-50'} ${!isMobile ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer active:bg-gray-100'}`}>
-                <div className="flex items-center space-x-3">
-                  <div className="relative">
-                    {/* <div className={`${isMobile ? 'w-8 h-8' : 'w-10 h-10'} bg-gray-300 rounded-full overflow-hidden ring-2 ring-white shadow-sm relative`}>
-                      
-                      <Image src={guest.avatar} alt={guest.name} fill style={{ objectFit: 'cover' }} />
-                    </div> */}
-                    {/* <div className={`absolute -bottom-1 -right-1 w-3 h-3 rounded-full border-2 border-white ${guest.rsvp === 'Confirmed' ? 'bg-green-500' : guest.rsvp === 'Pending' ? 'bg-yellow-500' : 'bg-red-500'}`} /> */}
-                  </div>
-                  <div>
-                    <h4 className={`${isMobile ? 'text-sm' : 'text-sm'} font-semibold text-gray-900`}>{guest.name}</h4>
-                    <p className="text-xs text-gray-500">{guest.rsvp} • {guest.side}</p>
-                  </div>
-                </div>
-                <div className="text-xs text-gray-400 font-medium">{isMobile ? 'Tap' : 'Drag'}</div>
+              <div
+              key={guest.id}
+              draggable={!isMobile}
+              onDragStart={(e) => !isMobile && handleDragStart(e, guest)}
+              onDragEnd={handleDragEnd}
+              onClick={() => isMobile && handleMobileGuestClick(guest)}
+              className={`flex items-center justify-between p-3 rounded-xl border transition-all
+                ${draggedGuest?.id === guest.id
+                  ? 'border-blue-400 bg-blue-50 opacity-60'
+                  : 'border-gray-200 bg-gray-50 hover:bg-blue-50 hover:border-blue-300'}
+                ${!isMobile ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}
+              `}
+            >
+              <div>
+                <p className="text-sm font-semibold text-gray-900">{guest.name}</p>
+                <p className="text-xs text-gray-500">
+                  {guest.rsvp} • {guest.side}
+                </p>
               </div>
+              <span className="text-xs text-gray-400 font-medium">
+                {isMobile ? 'Tap →' : 'Drag →'}
+              </span>
+            </div>
+            
             ))}
             {filteredGuests.length === 0 && (
               <div className="text-center py-8 text-gray-500">
@@ -907,7 +982,16 @@ const RoomAllocationPage = () => {
       )}
 
       {selectedRoom && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+        <div 
+          className="fixed bg-black/50 flex items-center justify-center z-50 p-4"
+          style={{
+            top: 0,
+            left: !isMobile ? "var(--drawer-width, 240px)" : 0,
+            width: !isMobile ? "calc(100% - var(--drawer-width, 240px))" : "100%",
+            height: "100%",
+            transition: "left 0.3s ease-in-out"
+          }}
+        >
           <div className="bg-white rounded-xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl">
             <input type="file" ref={fileInputRef} onChange={handleFileSelect} className="hidden" accept="image/*" />
             
@@ -1093,7 +1177,16 @@ const RoomAllocationPage = () => {
       )}
 
       {showUnlistedGuestModal && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-[60] p-4">
+        <div 
+          className="fixed bg-black/60 flex items-center justify-center z-[60] p-4"
+          style={{
+            top: 0,
+            left: !isMobile ? "var(--drawer-width, 240px)" : 0,
+            width: !isMobile ? "calc(100% - var(--drawer-width, 240px))" : "100%",
+            height: "100%",
+            transition: "left 0.3s ease-in-out"
+          }}
+        >
           <div className="bg-white rounded-xl max-w-md w-full shadow-2xl">
             <div className="p-6">
               <h3 className="text-lg font-semibold text-gray-900">Unlisted Guest Information</h3>

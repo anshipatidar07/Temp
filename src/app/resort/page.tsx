@@ -68,7 +68,7 @@ const ResortSelector: React.FC = () => {
   const { data: session } = useSession();
   const { selectedEvent } = useSelector((state: RootState) => state.event);
   
-  const API_URL = "http://localhost:5000";
+  const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
   useEffect(() => {
     const fetchData = async () => {

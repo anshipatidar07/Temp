@@ -13,6 +13,7 @@ import {
   ChevronRight,
   Search,
   Filter,
+  Plus,
   MoreVertical,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -25,6 +26,8 @@ import { TransportListSkeleton } from "@/components/ui/skeletons/transport-list-
 
 const API_BASE_URL = "http://localhost:5000";
 
+
+
 interface Member {
   id: string;
   first_name: string;
@@ -34,10 +37,10 @@ interface Member {
 interface TransportData {
   id: string;
   eventId: string;
-  date: string;
-  transportId?: string; // flight/train/bus id
-  transportMode: string; // matches schema
-  pickupAt: Date;
+  // Change 'date' to 'pickupAt'
+  pickupAt: string; 
+  transportId?: string;
+  transportMode: string;
   title: string;
   pickupPoint: string;
   dropPoint: string;
@@ -59,6 +62,7 @@ interface GroupedTransport {
   };
 }
 
+
 const TransportList: React.FC = () => {
   const router = useRouter();
   const { drawerOpen, isMobile } = useNavbar();
@@ -76,13 +80,40 @@ const TransportList: React.FC = () => {
   const [filterMode, setFilterMode] = useState("all");
   const [expandedCard, setExpandedCard] = useState<string | null>(null);
 
+  const [device, setDevice] = React.useState<
+  "mobile" | "tablet" | "desktop"
+>("desktop");
+
+React.useEffect(() => {
+  const updateDevice = () => {
+    const w = window.innerWidth;
+
+    if (w < 640) setDevice("mobile");        // phones
+    else if (w < 1024) setDevice("tablet");  // iPads
+    else setDevice("desktop");               // laptops
+  };
+
+  updateDevice();
+  window.addEventListener("resize", updateDevice);
+  return () => window.removeEventListener("resize", updateDevice);
+}, []);
+
+
+
   // Function to group transports by title
   const groupTransportsByTitle = (
     transports: TransportData[]
+
+    
   ): GroupedTransport[] => {
     // console.log("🚚 Incoming transports:", transports);
     const grouped = transports.reduce((acc, transport) => {
       const title = transport.title;
+
+     const parsedDate = new Date(transport.pickupAt);
+if (isNaN(parsedDate.getTime())) {
+   return acc; // skip transports with invalid dates
+}
 
       if (!acc[title]) {
         acc[title] = {
@@ -91,9 +122,10 @@ const TransportList: React.FC = () => {
           totalMembers: 0,
           uniqueMembers: [],
           transportModes: [],
+          
           dateRange: {
-            earliest: transport.date,
-            latest: transport.date,
+            earliest: transport.pickupAt,
+            latest: transport.pickupAt,
           },
         };
       }
@@ -117,15 +149,22 @@ const TransportList: React.FC = () => {
       }
 
       // Update date range
-      const transportDate = new Date(transport.date);
+    const transportDate = transport.pickupAt
+  ? new Date(transport.pickupAt)
+  : null;
+
+if (!transportDate || isNaN(transportDate.getTime())) {
+  return acc; // skip invalid dates completely
+}
+
       const earliestDate = new Date(acc[title].dateRange.earliest);
       const latestDate = new Date(acc[title].dateRange.latest);
 
       if (transportDate < earliestDate) {
-        acc[title].dateRange.earliest = transport.date;
+        acc[title].dateRange.earliest = transport.pickupAt;
       }
       if (transportDate > latestDate) {
-        acc[title].dateRange.latest = transport.date;
+        acc[title].dateRange.latest = transport.pickupAt;
       }
 
       return acc;
@@ -134,8 +173,8 @@ const TransportList: React.FC = () => {
     // Sort transports within each group by creation date (newest first)
     Object.values(grouped).forEach((group) => {
       group.transports.sort((a, b) => {
-        const dateA = new Date(a.createdAt || a.date).getTime();
-        const dateB = new Date(b.createdAt || b.date).getTime();
+        const dateA = new Date(a.createdAt || a.pickupAt).getTime();
+        const dateB = new Date(b.createdAt || b.pickupAt).getTime();
         return dateB - dateA; // Newest first
       });
     });
@@ -143,10 +182,10 @@ const TransportList: React.FC = () => {
     // Sort groups by the most recent transport in each group (newest first)
     const sortedGroups = Object.values(grouped).sort((a, b) => {
       const mostRecentA = new Date(
-        a.transports[0].createdAt || a.transports[0].date
+        a.transports[0].createdAt || a.transports[0].pickupAt
       ).getTime();
       const mostRecentB = new Date(
-        b.transports[0].createdAt || b.transports[0].date
+        b.transports[0].createdAt || b.transports[0].pickupAt
       ).getTime();
       return mostRecentB - mostRecentA; // Newest first
     });
@@ -175,8 +214,8 @@ const TransportList: React.FC = () => {
 
         // Sort transports by creation date (newest first) before grouping
         const sortedData = data.sort((a: TransportData, b: TransportData) => {
-          const dateA = new Date(a.createdAt || a.date).getTime();
-          const dateB = new Date(b.createdAt || b.date).getTime();
+          const dateA = new Date(a.createdAt || a.pickupAt).getTime();
+          const dateB = new Date(b.createdAt || b.pickupAt).getTime();
           return dateB - dateA; // Newest first
         });
 
@@ -224,15 +263,19 @@ const TransportList: React.FC = () => {
     }
   };
 
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString("en-US", {
-      weekday: "short",
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-    });
-  };
+  const formatDate = (dateString?: string) => {
+  if (!dateString) return "—";
+
+  const date = new Date(dateString);
+  if (isNaN(date.getTime())) return "—";
+
+  return date.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
 
   const formatTime = (timeString: string) => {
     if (!timeString) return "";
@@ -266,16 +309,215 @@ const TransportList: React.FC = () => {
     return <TransportListSkeleton />;
   }
 
+  function MobileStat({
+  label,
+  value,
+  icon,
+  bg,
+}: {
+  label: string;
+  value: number;
+  icon: React.ReactNode;
+  bg: string;
+}) {
   return (
-    <div
-      className={`min-h-screen bg-gray-50 transition-all duration-300 ${
-        !isMobile ? `ml-[var(--drawer-width)]` : "ml-0"
-      }`}
-    >
-      {/* Header */}
-      <div className=" bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="py-8">
+    <div className="bg-white border border-gray-200 rounded-xl p-3 flex items-center justify-between">
+      <div>
+        <p className="text-xs text-gray-500">{label}</p>
+        <p className="text-lg font-bold text-gray-900">{value}</p>
+      </div>
+      <div className={`p-2 rounded-lg ${bg}`}>{icon}</div>
+    </div>
+  );
+}
+
+
+
+  //-----------------------Mobile view ------------------------------------
+  if (device === "mobile") {
+    return (
+      <div className="min-h-screen bg-gray-50 px-4 pb-28">
+        {/* Header */}
+        <div className="flex flex-col">
+          <div>
+            <h1 className="text-xl font-bold text-gray-900 text-center py-4">
+              Manage Transport
+            </h1>
+          </div>
+
+          {/* Primary Actions */}
+          <div className="space-y-3 mb-6 ">
+            <Link
+              href="/transport/create"
+              className="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-xl font-medium flex items-center justify-center gap-2 shadow-sm"
+            >
+              <Plus className="w-4 h-4" /> {/* Added icon for better mobile UX */}
+              New Transport
+              <ChevronRight className="w-4 h-4" />
+            </Link>
+
+            <Link
+              href="/transport/grid"
+              className="w-full bg-pink-100 text-pink-700 py-3 rounded-xl font-medium flex items-center justify-center gap-2"
+            >
+              Edit Bulk Transport
+              <ChevronRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+
+        {/* Search & Filter */}
+        <div className="space-y-3 mb-6">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <input
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search transports..."
+              className="w-full pl-10 pr-4 py-3 rounded-xl border border-gray-300 focus:ring-2 focus:ring-pink-500"
+            />
+          </div>
+
+          <div className="relative">
+            <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+            <select
+              value={filterMode}
+              onChange={(e) => setFilterMode(e.target.value)}
+              className="w-full pl-10 pr-8 py-3 rounded-xl border border-gray-300 bg-white focus:ring-2 focus:ring-pink-500"
+            >
+              <option value="all">All Modes</option>
+              <option value="flight">Flight</option>
+              <option value="train">Train</option>
+              <option value="bus">Bus</option>
+              <option value="cab">Cab</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Stats Cards */}
+        <div className="grid grid-cols-2 gap-3 mb-6">
+          <MobileStat
+            label="Groups"
+            value={groupedTransports.length}
+            icon={<Bus className="w-5 h-5 text-blue-600" />}
+            bg="bg-blue-100"
+          />
+          <MobileStat
+            label="Transports"
+            value={transports.length}
+            icon={<MapPin className="w-5 h-5 text-green-600" />}
+            bg="bg-green-100"
+          />
+          <MobileStat
+            label="Drafts"
+            value={transports.filter((t) => t.isDraft).length}
+            icon={<Clock className="w-5 h-5 text-yellow-600" />}
+            bg="bg-yellow-100"
+          />
+          <MobileStat
+            label="Members"
+            value={groupedTransports.reduce((t, g) => t + g.uniqueMembers.length, 0)}
+            icon={<Users className="w-5 h-5 text-purple-600" />}
+            bg="bg-purple-100"
+          />
+        </div>
+
+        {/* Transport Groups */}
+        <div className="space-y-4">
+          {filteredGroupedTransports.map((group) => (
+            <div
+              key={group.title}
+              className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm"
+            >
+              <button
+                onClick={() =>
+                  setExpandedCard(expandedCard === group.title ? null : group.title)
+                }
+                className="w-full flex justify-between items-center"
+              >
+                <div className="text-left">
+                  <p className="font-semibold text-gray-900">{group.title}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    {group.transports.length} transports ·{" "}
+                    {group.uniqueMembers.length} members
+                  </p>
+                </div>
+                <ChevronRight
+                  className={`w-5 h-5 text-gray-400 transition-transform ${
+                    expandedCard === group.title ? "rotate-90" : ""
+                  }`}
+                />
+              </button>
+
+              {expandedCard === group.title && (
+                <div className="mt-4 space-y-3">
+                  {group.transports.map((t) => (
+                    <div
+                      key={t.id}
+                      className="bg-gray-50 rounded-lg p-3 border border-gray-200"
+                    >
+                      <div className="flex justify-between items-start">
+                        <div className="flex gap-3">
+                          {/* Transport Icon */}
+                          <div className={`p-2 rounded-lg border h-fit ${getTransportColor(t.transportMode)}`}>
+                            {getTransportIcon(t.transportMode)}
+                          </div>
+                          
+                          <div className="flex-1">
+                            <p className="text-sm font-bold text-gray-900">
+                              {t.transportId || "No ID"}
+                            </p>
+                            <p className="text-xs text-gray-600 mt-1 uppercase font-medium">
+                              {t.transportMode}
+                            </p>
+                            <p className="text-xs text-gray-500 mt-1">
+                              {t.pickupPoint} → {t.dropPoint}
+                            </p>
+                            <p className="text-[10px] text-blue-600 font-semibold mt-2">
+                              {formatDate(t.pickupAt)} {/* Fixed: Use pickupAt instead of date */}
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Explicit View Details Button */}
+                        <Link
+                          href={`/transport/${t.id}`}
+                          className="px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700 transition-colors shadow-sm"
+                        >
+                          View Details
+                        </Link>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  //-----------------------Desktop view ------------------------------------
+  return (
+
+   <> 
+   
+  <div
+    className={`min-h-screen bg-gray-50 transition-all duration-300 ${
+      !isMobile ? `ml-[var(--drawer-width)]` : "ml-0"
+    }`}
+  >
+    {/* Header */}
+    <div className="bg-gray-50">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="py-8">
+          {/* Title + Actions */}
+          <div className="flex items-center justify-between">
+            <h1 className="text-2xl font-bold text-gray-900">
+              Manage Transport
+            </h1>
+
             <div className="flex items-center gap-x-4">
               <Link
                 href="/transport/create"
@@ -293,108 +535,99 @@ const TransportList: React.FC = () => {
                 <ChevronRight className="w-4 h-4" />
               </Link>
             </div>
+          </div>
 
-            {/* Search and Filter */}
-            <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row gap-3 sm:gap-4">
-              <div className="flex-1 relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                <input
-                  type="text"
-                  placeholder="Search transports..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                />
-              </div>
-              <div className="relative">
-                <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                <select
-                  value={filterMode}
-                  onChange={(e) => setFilterMode(e.target.value)}
-                  className="appearance-none pl-10 pr-8 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white min-w-[160px]"
-                >
-                  <option value="all">All Modes</option>
-                  <option value="flight">Flight</option>
-                  <option value="train">Train</option>
-                  <option value="bus">Bus</option>
-                  <option value="cab">Cab</option>
-                </select>
-              </div>
+          {/* Search and Filter */}
+          <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row gap-3 sm:gap-4">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+              <input
+                type="text"
+                placeholder="Search transports..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              />
+            </div>
+
+            <div className="relative">
+              <Filter className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+              <select
+                value={filterMode}
+                onChange={(e) => setFilterMode(e.target.value)}
+                className="appearance-none pl-10 pr-8 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white min-w-[160px]"
+              >
+                <option value="all">All Modes</option>
+                <option value="flight">Flight</option>
+                <option value="train">Train</option>
+                <option value="bus">Bus</option>
+                <option value="cab">Cab</option>
+              </select>
             </div>
           </div>
         </div>
       </div>
+    </div>
 
-      {/* Summary Stats */}
-
-      <div className="mt-0.5 sm:mt-0.5 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-3 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white p-6 rounded-xl border border-gray-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">
-                Transport Groups
-              </p>
-              <p className="text-2xl font-bold text-gray-900">
-                {groupedTransports.length}
-              </p>
-            </div>
-            <div className="p-3 bg-blue-100 rounded-lg">
-              <Bus className="w-6 h-6 text-blue-600" />
-            </div>
+    {/* Summary Stats */}
+    <div className="mt-0.5 grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 mb-3 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="bg-white p-6 rounded-xl border border-gray-200">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-gray-600">
+              Transport Groups
+            </p>
+            <p className="text-2xl font-bold text-gray-900">
+              {groupedTransports.length}
+            </p>
           </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-xl border border-gray-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">
-                Total Transports
-              </p>
-              <p className="text-2xl font-bold text-gray-900">
-                {transports.length}
-              </p>
-            </div>
-            <div className="p-3 bg-green-100 rounded-lg">
-              <MapPin className="w-6 h-6 text-green-600" />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-xl border border-gray-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Drafts</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {transports.filter((t) => t.isDraft).length}
-              </p>
-            </div>
-            <div className="p-3 bg-yellow-100 rounded-lg">
-              <Clock className="w-6 h-6 text-yellow-600" />
-            </div>
-          </div>
-        </div>
-
-        <div className="bg-white p-6 rounded-xl border border-gray-200">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm font-medium text-gray-600">Total Members</p>
-              <p className="text-2xl font-bold text-gray-900">
-                {groupedTransports.reduce(
-                  (total, group) => total + group.uniqueMembers.length,
-                  0
-                )}
-              </p>
-            </div>
-            <div className="p-3 bg-purple-100 rounded-lg">
-              <Users className="w-6 h-6 text-purple-600" />
-            </div>
+          <div className="p-3 bg-blue-100 rounded-lg">
+            <Bus className="w-6 h-6 text-blue-600" />
           </div>
         </div>
       </div>
 
-      {/* Content */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {filteredGroupedTransports.length === 0 ? (
+      <div className="bg-white p-6 rounded-xl border border-gray-200">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-gray-600">
+              Total Transports
+            </p>
+            <p className="text-2xl font-bold text-gray-900">
+              {transports.length}
+            </p>
+          </div>
+          <div className="p-3 bg-green-100 rounded-lg">
+            <MapPin className="w-6 h-6 text-green-600" />
+          </div>
+        </div>
+      </div>
+
+       
+
+      <div className="bg-white p-6 rounded-xl border border-gray-200">
+        <div className="flex items-center justify-between">
+          <div>
+            <p className="text-sm font-medium text-gray-600">
+              Total Members
+            </p>
+            <p className="text-2xl font-bold text-gray-900">
+              {groupedTransports.reduce(
+                (total, group) => total + group.uniqueMembers.length,
+                0
+              )}
+            </p>
+          </div>
+          <div className="p-3 bg-purple-100 rounded-lg">
+            <Users className="w-6 h-6 text-purple-600" />
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {/* Content */}
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    {filteredGroupedTransports.length === 0 ? (
           <div className="text-center py-16">
             <div className="mx-auto h-24 w-24 text-gray-400 mb-4">
               <Bus className="w-full h-full" />
@@ -479,7 +712,7 @@ const TransportList: React.FC = () => {
                             <Calendar className="w-5 h-5" />
                           </div>
                           <div>
-                            <p className="text-sm text-gray-500">Date Range</p>
+                            <p className="text-sm text-gray-500">Date</p>
                             <p className="font-medium text-gray-900">
                               {group.dateRange.earliest ===
                               group.dateRange.latest
@@ -618,7 +851,7 @@ const TransportList: React.FC = () => {
                                     <div>
                                       <p className="text-gray-500">Date</p>
                                       <p className="font-medium">
-                                        {formatDate(transport.date)}
+                                        {formatDate(transport.pickupAt)}
                                       </p>
                                     </div>
                                     <div>
@@ -692,9 +925,12 @@ const TransportList: React.FC = () => {
             ))}
           </div>
         )}
-      </div>
     </div>
-  );
+  </div>
+
+  </> 
+);
+
 };
 
 export default withAuth(TransportList);

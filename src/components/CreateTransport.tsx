@@ -283,24 +283,31 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
       setSubmitting(true);
 
       const payloads = data.transports.map((t) => {
-          const datePart = t.date ? format(t.date, 'yyyy-MM-dd') : '';
-          const timePart = t.departureTime || '00:00';
-          const combinedPickupAt = datePart && timePart
-            ? new Date(`${datePart}T${timePart}:00`).toISOString()
-            : null;
+    const datePart = t.date ? format(t.date, 'yyyy-MM-dd') : '';
+    
+    // Combine Departure
+    const combinedPickupAt = datePart && t.departureTime
+      ? new Date(`${datePart}T${t.departureTime}:00`).toISOString()
+      : null;
 
-          return {
-            pickupAt: combinedPickupAt,
-            transportId: t.transportName,
-            transportMode: t.modeOfTransport,
-            title: data.title,
-            pickupPoint: t.pickupPoint,
-            dropPoint: t.dropPoint,
-            serviceType: "Pickup",
-            notes: t.notes,
-            guests: data.members.map((m) => m.id),
-          };
-      });
+    // Combine Arrival (Add this logic)
+    const combinedArrivalAt = datePart && t.arrivalTime
+      ? new Date(`${datePart}T${t.arrivalTime}:00`).toISOString()
+      : null;
+
+    return {
+      pickupAt: combinedPickupAt,
+      arrivalTime: combinedArrivalAt, // Match the new schema field
+      transportId: t.transportName,
+      transportMode: t.modeOfTransport,
+      title: data.title,
+      pickupPoint: t.pickupPoint,
+      dropPoint: t.dropPoint,
+      serviceType: "Pickup",
+      notes: t.notes,
+      guests: data.members.map((m) => m.id),
+    };
+});
 
       console.log("Submitting transport payloads:", payloads);
 

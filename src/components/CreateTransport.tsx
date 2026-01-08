@@ -33,9 +33,9 @@ import {
 import { format } from "date-fns";
 import { useSession } from "next-auth/react";
 import { useSelector } from "react-redux";
-import { RootState } from '../lib/store';
+import { RootState } from "../lib/store";
 import { useRouter } from "next/navigation";
-import CustomSnackbar from "../components/CustomSnackbar"; // ✅ Import CustomSnackbar
+import CustomSnackbar from "../components/CustomSnackbar"; 
 
 // --- TYPE DEFINITIONS ---
 
@@ -57,8 +57,8 @@ interface Member {
 interface TransportRequirement {
   modeOfTransport: string;
   transportName: string;
-  departureTime: string;
-  arrivalTime: string;
+  departureTime: string; // Stores "HH:mm"
+  arrivalTime: string;   // Stores "HH:mm"
   date: Date | null;
   notes: string;
   pickupPoint: string;
@@ -76,9 +76,7 @@ interface CreateTransportProps {
   onSave?: (data: TransportFormData, isDraft: boolean) => void;
 }
 
-const CreateTransport: React.FC<CreateTransportProps> = ({
-  onSave,
-}) => {
+const CreateTransport: React.FC<CreateTransportProps> = ({ onSave }) => {
   const API_BASE_URL = `${process.env.NEXT_PUBLIC_API_URL}`;
 
   const [formData, setFormData] = useState<TransportFormData>({
@@ -102,7 +100,7 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
   const [loadingMembers, setLoadingMembers] = useState(true);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
-  
+
   const [snackbar, setSnackbar] = useState<{
     open: boolean;
     message: string;
@@ -119,6 +117,16 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
   const { data: session } = useSession();
   const router = useRouter();
 
+  // Helper to parse "HH:mm" string back to Date for MUI TimePicker
+  const parseTimeString = (timeStr: string) => {
+    if (!timeStr) return null;
+    const [hours, minutes] = timeStr.split(":");
+    const date = new Date();
+    date.setHours(parseInt(hours, 10));
+    date.setMinutes(parseInt(minutes, 10));
+    date.setSeconds(0);
+    return date;
+  };
 
   // Fetch guests (members) for this event
   useEffect(() => {
@@ -136,7 +144,7 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
             method: "GET",
             headers: {
               "Content-Type": "application/json",
-              "Authorization": `Bearer ${session.accessToken}`,
+              Authorization: `Bearer ${session.accessToken}`,
             },
           }
         );
@@ -145,7 +153,7 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
           const errorData = await res.json().catch(() => ({}));
           throw new Error(
             errorData.error ||
-            `Failed to fetch guests: ${res.status} ${res.statusText}`
+              `Failed to fetch guests: ${res.status} ${res.statusText}`
           );
         }
 
@@ -160,7 +168,7 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
         }
 
         const mapped: Member[] = guests.map((g: BackendGuest) => ({
-          id: g._id || g.id || '',
+          id: g._id || g.id || "",
           name: g.first_name || "Unknown Name",
           surname: g.last_name || "Unknown Name",
           email: g.email || "Unknown email",
@@ -176,7 +184,8 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
           });
         }
       } catch (err: unknown) {
-        const errorMessage = err instanceof Error ? err.message : 'An unknown error occurred';
+        const errorMessage =
+          err instanceof Error ? err.message : "An unknown error occurred";
         console.error("Error fetching guests:", err);
         setSnackbar({
           open: true,
@@ -213,7 +222,10 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
       }
     };
 
-  const handleMembersChange = (event: React.SyntheticEvent, newValue: Member[]) => {
+  const handleMembersChange = (
+    event: React.SyntheticEvent,
+    newValue: Member[]
+  ) => {
     setFormData((prev) => ({ ...prev, members: newValue }));
   };
 
@@ -227,8 +239,8 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
       const transportToUpdate = updatedTransports[index];
       if (transportToUpdate) {
         updatedTransports[index] = {
-            ...transportToUpdate,
-            [field]: value,
+          ...transportToUpdate,
+          [field]: value,
         } as TransportRequirement;
       }
       return { ...prev, transports: updatedTransports };
@@ -268,9 +280,9 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
         newErrors[`departureTime-${i}`] = "Departure time is required";
       if (!t.arrivalTime)
         newErrors[`arrivalTime-${i}`] = "Arrival time is required";
-       if (!t.pickupPoint.trim()) 
+      if (!t.pickupPoint.trim())
         newErrors[`pickupPoint-${i}`] = "Pickup Point is required";
-      if (!t.dropPoint.trim()) 
+      if (!t.dropPoint.trim())
         newErrors[`dropPoint-${i}`] = "Drop Point is required";
     });
 
@@ -283,43 +295,37 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
       setSubmitting(true);
 
       const payloads = data.transports.map((t) => {
-    const datePart = t.date ? format(t.date, 'yyyy-MM-dd') : '';
-    
-    // Combine Departure
-    const combinedPickupAt = datePart && t.departureTime
-      ? new Date(`${datePart}T${t.departureTime}:00`).toISOString()
-      : null;
-
-    // Combine Arrival (Add this logic)
-    const combinedArrivalAt = datePart && t.arrivalTime
-      ? new Date(`${datePart}T${t.arrivalTime}:00`).toISOString()
-      : null;
-
-    return {
-      pickupAt: combinedPickupAt,
-      arrivalTime: combinedArrivalAt, // Match the new schema field
-      transportId: t.transportName,
-      transportMode: t.modeOfTransport,
-      title: data.title,
-      pickupPoint: t.pickupPoint,
-      dropPoint: t.dropPoint,
-      serviceType: "Pickup",
-      notes: t.notes,
-      guests: data.members.map((m) => m.id),
-    };
-});
+        // ✅ CHANGED: Send date, pickupTime, and dropTime as separate fields
+        return {
+          date: t.date ? t.date.toISOString() : null, // Send full ISO date
+          pickupTime: t.departureTime, // Send "HH:mm" string directly
+          dropTime: t.arrivalTime,     // Send "HH:mm" string directly
+          
+          transportId: t.transportName,
+          transportMode: t.modeOfTransport,
+          title: data.title,
+          pickupPoint: t.pickupPoint,
+          dropPoint: t.dropPoint,
+          serviceType: "Pickup",
+          notes: t.notes,
+          guests: data.members.map((m) => m.id),
+        };
+      });
 
       console.log("Submitting transport payloads:", payloads);
 
       for (const p of payloads) {
-        const res = await fetch(`${API_BASE_URL}/api/transport/create/${selectedEvent?.id}`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "Authorization": `Bearer ${session?.accessToken || ""}`,
-          },
-          body: JSON.stringify(p),
-        });
+        const res = await fetch(
+          `${API_BASE_URL}/api/transport/create/${selectedEvent?.id}`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session?.accessToken || ""}`,
+            },
+            body: JSON.stringify(p),
+          }
+        );
 
         if (!res.ok) {
           const err = await res.json();
@@ -343,13 +349,12 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
         }, 750);
       }
     } catch (e: unknown) {
-        // ✅ UPDATED: Log the real error for dev, show friendly message to user
-        console.error("Backend Error submitting transport:", e);
-        
-        setSnackbar({
-            open: true,
-            message: "Sorry, something went wrong. Please try again.",
-            severity: "error",
+      console.error("Backend Error submitting transport:", e);
+
+      setSnackbar({
+        open: true,
+        message: "Sorry, something went wrong. Please try again.",
+        severity: "error",
       });
     } finally {
       setSubmitting(false);
@@ -457,7 +462,7 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
                 key={index}
                 sx={{ border: "1px solid #eee", borderRadius: 2, p: 2, mb: 2 }}
               >
-               <Box
+                <Box
                   sx={{
                     display: "flex",
                     justifyContent: "space-between",
@@ -516,18 +521,14 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
                     </Typography>
                   )}
                 </FormControl>
-                
+
                 <TextField
                   fullWidth
                   sx={{ mt: 2 }}
                   placeholder="Enter Departure Point"
                   value={transport.pickupPoint}
                   onChange={(e) =>
-                    handleTransportChange(
-                      index,
-                      "pickupPoint",
-                      e.target.value
-                    )
+                    handleTransportChange(index, "pickupPoint", e.target.value)
                   }
                   error={!!errors[`pickupPoint-${index}`]}
                   helperText={errors[`pickupPoint-${index}`]}
@@ -539,11 +540,7 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
                   placeholder="Enter Arrival Point"
                   value={transport.dropPoint}
                   onChange={(e) =>
-                    handleTransportChange(
-                      index,
-                      "dropPoint",
-                      e.target.value
-                    )
+                    handleTransportChange(index, "dropPoint", e.target.value)
                   }
                   error={!!errors[`dropPoint-${index}`]}
                   helperText={errors[`dropPoint-${index}`]}
@@ -589,11 +586,8 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
                   <Box sx={{ display: "flex", gap: 2, mt: 1 }}>
                     <Box sx={{ flex: 1 }}>
                       <TimePicker
-                        value={
-                          transport.departureTime
-                            ? new Date(`1970-01-01T${transport.departureTime}`)
-                            : null
-                        }
+                        // ✅ FIX: Use helper to parse string "HH:mm" -> Date
+                        value={parseTimeString(transport.departureTime)}
                         onChange={(time) =>
                           handleTransportChange(
                             index,
@@ -613,11 +607,8 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
                     </Box>
                     <Box sx={{ flex: 1 }}>
                       <TimePicker
-                        value={
-                          transport.arrivalTime
-                            ? new Date(`1970-01-01T${transport.arrivalTime}`)
-                            : null
-                        }
+                        // ✅ FIX: Use helper to parse string "HH:mm" -> Date
+                        value={parseTimeString(transport.arrivalTime)}
                         onChange={(time) =>
                           handleTransportChange(
                             index,
@@ -712,7 +703,13 @@ const CreateTransport: React.FC<CreateTransportProps> = ({
       <CustomSnackbar
         open={snackbar.open}
         message={snackbar.message}
-        severity={snackbar.severity === "warning" ? "warning" : snackbar.severity === "error" ? "error" : "success"}
+        severity={
+          snackbar.severity === "warning"
+            ? "warning"
+            : snackbar.severity === "error"
+            ? "error"
+            : "success"
+        }
         onClose={() => setSnackbar((prev) => ({ ...prev, open: false }))}
       />
     </Container>

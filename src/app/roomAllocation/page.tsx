@@ -704,13 +704,13 @@ const RoomAllocationPage = () => {
   }
 
   // --- RENDER LOGIC ---
-  if (isLoading) {
-      return (
-          <div className="flex justify-center items-center min-h-screen" style={{ marginLeft: !isMobile ? "var(--drawer-width, 240px)" : "0" }}>
-              <p className="text-lg text-gray-600">Loading Allocations...</p>
-          </div>
-      );
-  }
+  // if (isLoading) {
+  //     return (
+  //         <div className="flex justify-center items-center min-h-screen" style={{ marginLeft: !isMobile ? "var(--drawer-width, 240px)" : "0" }}>
+  //             <p className="text-lg text-gray-600">Loading Allocations...</p>
+  //         </div>
+  //     );
+  // }
 
   return (
     // 

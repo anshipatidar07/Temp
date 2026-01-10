@@ -229,7 +229,7 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
       newErrors.contactDetails = "Phone number is required";
     } else {
       // Relaxed regex since we are validating just the number part now
-      const phoneRegex = /^\d{8,15}$/;
+      const phoneRegex = /^\d{10}$/;
       if (!phoneRegex.test(formData.contactDetails.trim())) {
         newErrors.contactDetails =
           "Please enter a valid phone number (digits only)";
@@ -513,7 +513,7 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
             fontWeight="500"
             sx={{ mb: 2, color: "text.primary" }}
           >
-            Date & Time
+           
           </Typography>
           <Box sx={{ display: "flex", flexWrap: "wrap", gap: 2 }}>
             <Box sx={{ width: { xs: "100%", sm: "calc(50% - 8px)" } }}>
@@ -695,7 +695,7 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
 
         <Box>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            Description (Special Requirements)
+            Description 
           </Typography>
           <TextField
             fullWidth
@@ -747,11 +747,7 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
                   justifyContent: "space-between",
                 }}
               >
-                {currentPage === 2 && (
-                  <IconButton onClick={handleBack} size="small">
-                    <ArrowBackIcon fontSize="small" />
-                  </IconButton>
-                )}
+                 
 
                 <Typography variant="h6" fontWeight="700">
                   Create Event
@@ -816,16 +812,7 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
                 }}
               >
                 <Box sx={{ display: "flex", alignItems: "center", gap: 2 }}>
-                  {currentPage === 2 && (
-                    <IconButton
-                      onClick={handleBack}
-                      size="medium"
-                      disabled={submitting}
-                      sx={{ color: "text.secondary" }}
-                    >
-                      <ArrowBackIcon />
-                    </IconButton>
-                  )}
+                   
                   <Typography
                     variant="h4"
                     fontWeight="700"

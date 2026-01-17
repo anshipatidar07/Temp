@@ -411,38 +411,47 @@ const CreateTransport: React.FC<CreateTransportProps> = ({ onSave }) => {
                 </Box>
               ) : (
                 <Autocomplete
-                  multiple
-                  options={availableMembers}
-                  getOptionLabel={(option) =>
-                    `${option.name} ${option.surname || ""}`
-                  }
-                  value={formData.members}
-                  onChange={handleMembersChange}
-                  renderTags={(value, getTagProps) =>
-                    value.map((option, index) => (
-                      <Chip
-                        {...getTagProps({ index })}
-                        key={option.id}
-                        label={`${option.name} ${option.surname || ""}`}
-                        size="small"
-                        icon={<PersonIcon />}
-                      />
-                    ))
-                  }
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      placeholder={
-                        availableMembers.length > 0
-                          ? "Search and select members"
-                          : "No guests available for this event"
-                      }
-                      error={!!errors.members}
-                      helperText={errors.members}
-                    />
-                  )}
-                  disabled={availableMembers.length === 0}
-                />
+  multiple
+  id="members-autocomplete" // Good practice to include an ID
+  options={availableMembers}
+  
+  // ✅ CRITICAL FIX: Tell MUI how to compare your objects
+  isOptionEqualToValue={(option, value) => option.id === value.id}
+  
+  getOptionLabel={(option) =>
+    `${option.name} ${option.surname || ""}`
+  }
+  value={formData.members}
+  onChange={handleMembersChange}
+  renderTags={(value, getTagProps) =>
+    value.map((option, index) => {
+      // Extract key from getTagProps to avoid React key warnings/conflicts
+      const { key, ...tagProps } = getTagProps({ index });
+      return (
+        <Chip
+          key={option.id} // Use your unique ID as key
+          {...tagProps}   // Spread the rest of the props (onDelete, etc.)
+          label={`${option.name} ${option.surname || ""}`}
+          size="small"
+          icon={<PersonIcon />}
+        />
+      );
+    })
+  }
+  renderInput={(params) => (
+    <TextField
+      {...params}
+      placeholder={
+        availableMembers.length > 0
+          ? "Search and select members"
+          : "No guests available for this event"
+      }
+      error={!!errors.members}
+      helperText={errors.members}
+    />
+  )}
+  disabled={availableMembers.length === 0}
+/>
               )}
               {availableMembers.length === 0 && !loadingMembers && (
                 <Typography

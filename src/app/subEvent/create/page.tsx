@@ -3,7 +3,8 @@
 import React, { useState, useEffect } from "react";
 import { LocalizationProvider, TimePicker, DatePicker } from "@mui/x-date-pickers";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
-import { format } from "date-fns";
+import { format, startOfToday } from "date-fns";
+
 import AccessTimeIcon from "@mui/icons-material/AccessTime";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
@@ -192,14 +193,14 @@ const NewEventForm: React.FC = () => {
                     {/* Header */}
                     <div className="flex justify-between items-center border-b pb-2 sm:pb-3 mb-3 sm:mb-4">
                         <h2 className="text-base sm:text-lg md:text-xl font-semibold text-gray-800">New Sub-Event</h2>
-                        <button 
+                        {/* <button 
                             type="button" 
                             onClick={() => router.push('/subEvent/schedule')} 
                             className="text-gray-500 hover:text-gray-700 text-xl sm:text-2xl p-1"
                             aria-label="Close"
                         >
                             ✕
-                        </button>
+                        </button> */}
                     </div>
 
                     {/* Form */}
@@ -244,7 +245,9 @@ const NewEventForm: React.FC = () => {
                                     <DatePicker
                                         value={date} 
                                         onChange={(newValue) => setDate(newValue)}
-                                        format="MM/dd/yyyy"
+
+                                        format="dd/MM/yyyy"
+                                        minDate={startOfToday()}
                                         sx={{
                                             width: '100%',
                                             '& .MuiInputBase-root': { width: '100%' },

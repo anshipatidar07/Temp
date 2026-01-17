@@ -243,13 +243,26 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
     const newErrors: WeddingFormErrors = {};
     if (!formData.startDate) newErrors.startDate = "Start date is required";
     if (!formData.endDate) newErrors.endDate = "End date is required";
-    if (
-      formData.startDate &&
-      formData.endDate &&
-      formData.startDate > formData.endDate
-    ) {
-      newErrors.endDate = "End date must be after start date";
+
+    if (formData.startDate && formData.endDate) {
+      // 1. Check if dates are in correct order
+      if (formData.startDate > formData.endDate) {
+        newErrors.endDate = "End date must be after start date";
+      } 
+      
+      // 2. Logic for same-day check-in/out
+      else if (
+        format(formData.startDate, "yyyy-MM-dd") === format(formData.endDate, "yyyy-MM-dd") &&
+        formData.checkInTime && 
+        formData.checkOutTime
+      ) {
+        // Compare time strings (e.g., "14:00" > "10:00")
+        if (formData.checkInTime >= formData.checkOutTime) {
+          newErrors.checkOutTime = "Check-out must be after check-in time for same-day events";
+        }
+      }
     }
+
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
@@ -678,12 +691,14 @@ const CreateWedding: React.FC<CreateWeddingProps> = ({ onClose, onSave }) => {
                 size="small"
                 value={formData.checkOutTime}
                 onChange={handleInputChange("checkOutTime")}
+                error={!!errors.checkOutTime} // Add this
+                helperText={errors.checkOutTime} // Add this
                 InputLabelProps={{ shrink: true }}
                 sx={{
                   "& .MuiOutlinedInput-root": {
                     backgroundColor: "#f5f5f5",
                     borderRadius: 2,
-                    "& fieldset": { borderColor: "#e0e0e0" },
+                    "& fieldset": { borderColor: errors.checkOutTime ? "#d32f2f" : "#e0e0e0" }, // Optional: Red border on error
                     "&:hover fieldset": { borderColor: "#bdbdbd" },
                     "&.Mui-focused fieldset": { borderColor: "#e91e63" },
                   },

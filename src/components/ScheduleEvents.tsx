@@ -369,7 +369,7 @@ const ScheduleEvents: React.FC = () => {
                             className="flex items-center gap-2 bg-pink-500 hover:bg-pink-600 transition rounded-full px-6 py-2 text-white font-medium cursor-pointer"
                         >
                             <span className="text-xl">+</span>
-                            <span>Add Event</span>
+                            <span>Add Sub-Event</span>
                         </button>
                     </div>
                 )}

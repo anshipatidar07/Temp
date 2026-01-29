@@ -23,6 +23,7 @@ export interface Event {
 interface EventState {
   userEvents: Event[];
   selectedEvent: Event | null;
+  userRole: 'READ' | 'WRITE' | 'FULL' | null; // 👈 Add this
   loading: boolean;
   error: string | null;
 }
@@ -30,6 +31,7 @@ interface EventState {
 const initialState: EventState = {
   userEvents: [],
   selectedEvent: null,
+  userRole: null, // 👈 Initialize as null
   loading: false,
   error: null,
 };
@@ -71,9 +73,13 @@ fetchEventsSuccess: (state, action: PayloadAction<Event[]>) => {
     selectEvent: (state, action: PayloadAction<Event>) => {
       state.selectedEvent = action.payload;
     },
+    setUserRole: (state, action: PayloadAction<'READ' | 'WRITE' | 'FULL' | null>) => {
+      state.userRole = action.payload;
+    },
     // Action to clear the selected event
     clearSelectedEvent: (state) => {
       state.selectedEvent = null;
+      state.userRole = null; // 👈 Reset role
     },
     // Action to add a new event (optional, for create functionality)
     addEvent: (state, action: PayloadAction<Event>) => {
@@ -132,6 +138,7 @@ export const {
   addEvent,
   updateEvent,
   removeEvent,
+  setUserRole
 } = eventSlice.actions;
 
 export default eventSlice.reducer;

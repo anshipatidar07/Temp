@@ -1,3 +1,4 @@
+
 // "use client";
 
 // import React, { useState, useEffect } from "react";
@@ -10,14 +11,13 @@
 // import { RootState } from "../../src/lib/store";
 // import Image from "next/image";
 // import { ScheduleEventsSkeleton } from "./ui/skeletons/schedule-events-skeleton";
- 
 
-// // Your existing component code
 // interface SubEvent {
 //     id: string;
 //     name: string;
 //     date: string;
 //     time: string;
+//     venue?: string; // Added venue property
 //     dressCode?: string;
 //     notes?: string;
 //     eventId: string;
@@ -36,9 +36,8 @@
 //     useEffect(() => {
 //         const fetchSubEvents = async () => {
 //             if (status === 'loading') return;
-//             console.log('hi');
-//             const eventId = selectedEvent?.id
-//             console.log("event id is: ",eventId);
+            
+//             const eventId = selectedEvent?.id;
 //             const token = session?.accessToken;
 
 //             if (!eventId || !token) {
@@ -80,8 +79,6 @@
 //         fetchSubEvents();
 //     }, [session, status, selectedEvent]);
 
-    
-
 //     const getSubEventImage = (event: SubEvent) => {
 //         if (event.image) return event.image;
 //         const source = event.id || event.name;
@@ -90,14 +87,12 @@
 //         return `/${imageIndex}.jpg`;
 //     };
 
-//    if (loading) {
-//     return <ScheduleEventsSkeleton />;
-// }
+//     if (loading) {
+//         return <ScheduleEventsSkeleton />;
+//     }
 
 //     return (
-//         <div
-//             className="min-h-screen bg-gray-50 flex justify-start lg:justify-center items-start p-4 sm:p-6 md:p-8 lg:pl-[calc(var(--drawer-width,0px)+1rem)]"
-//         >
+//         <div className="min-h-screen bg-gray-50 flex justify-start lg:justify-center items-start p-4 sm:p-6 md:p-8 lg:pl-[calc(var(--drawer-width,0px)+1rem)]">
 //             <div className="w-full max-w-5xl bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8">
 //                 <div className="flex flex-col gap-2 mb-6">
 //                     <h2 className="text-2xl font-semibold text-gray-800">Sub events Schedule</h2>
@@ -122,21 +117,27 @@
 //                                 <div className="flex-1 flex flex-col gap-3">
 //                                     <div>
 //                                         <div className="flex items-center gap-3">
-//                                                 {/* <div className="flex items-center justify-center w-10 h-10 rounded-full bg-pink-100">
-//                                                     {getIconForEvent(event.name)}
-//                                                 </div> */}
 //                                             <h3 className="text-xl font-semibold text-gray-900">
 //                                                 {event.name}
 //                                             </h3>
 //                                         </div>
+                                        
+//                                         {/* Date and Time */}
 //                                         <p className="text-sm text-gray-500 mt-1">
 //                                             {format(new Date(event.date), "EEEE, MMM d")} • {event.time || "TBD"}
 //                                         </p>
+
+//                                         {/* Venue (Added Here) */}
+//                                         <p className="text-sm text-gray-500 mt-1">
+//                                             Venue - {event.venue || "TBD"}
+//                                         </p>
+
+//                                         {/* Dress Code */}
 //                                         <p className="text-sm text-gray-500 mt-2">
 //                                             Dress code - {event.dressCode || "Not specified"}
 //                                         </p>
-                                        
 //                                     </div>
+                                    
 //                                     {event.notes && (
 //                                         <div className="bg-white rounded-xl p-3 text-xs text-gray-500 border border-gray-100">
 //                                             <p className="font-semibold text-pink-400 mb-1">Notes</p>
@@ -171,7 +172,7 @@
 //                             className="flex items-center gap-2 bg-pink-500 hover:bg-pink-600 transition rounded-full px-6 py-2 text-white font-medium cursor-pointer"
 //                         >
 //                             <span className="text-xl">+</span>
-//                             <span>Add Event</span>
+//                             <span>Add Sub-Event</span>
 //                         </button>
 //                     </div>
 //                 )}
@@ -196,25 +197,31 @@
 // };
 
 // export default ScheduleEvents;
+
 "use client";
 
 import React, { useState, useEffect } from "react";
-import { Utensils, Sun, Music } from "lucide-react";
+// ✅ 1. ADD LOCK ICON
+import { Utensils, Sun, Music, Lock } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { Snackbar, Alert, CircularProgress } from "@mui/material";
+// ✅ 2. ADD TOOLTIP IMPORT
+import { Snackbar, Alert, Tooltip } from "@mui/material";
 import { format } from "date-fns";
 import { useSelector } from "react-redux";
 import { RootState } from "../../src/lib/store";
 import Image from "next/image";
 import { ScheduleEventsSkeleton } from "./ui/skeletons/schedule-events-skeleton";
 
+// ✅ 3. IMPORT SECURITY HOOK
+import { useAccess } from "../hooks/useAccess";
+
 interface SubEvent {
     id: string;
     name: string;
     date: string;
     time: string;
-    venue?: string; // Added venue property
+    venue?: string;
     dressCode?: string;
     notes?: string;
     eventId: string;
@@ -224,6 +231,10 @@ interface SubEvent {
 const ScheduleEvents: React.FC = () => {
     const router = useRouter();
     const { data: session, status } = useSession();
+
+    // ✅ 4. GET PERMISSION STATUS
+    const { canWrite } = useAccess();
+    const disabledTooltip = "You need 'Write' access to add events.";
 
     const [subEvents, setSubEvents] = useState<SubEvent[]>([]);
     const [loading, setLoading] = useState(true);
@@ -324,7 +335,7 @@ const ScheduleEvents: React.FC = () => {
                                             {format(new Date(event.date), "EEEE, MMM d")} • {event.time || "TBD"}
                                         </p>
 
-                                        {/* Venue (Added Here) */}
+                                        {/* Venue */}
                                         <p className="text-sm text-gray-500 mt-1">
                                             Venue - {event.venue || "TBD"}
                                         </p>
@@ -351,26 +362,55 @@ const ScheduleEvents: React.FC = () => {
                             </div>
                             <p className="text-gray-700 text-lg font-medium mb-2">No sub-events scheduled yet</p>
                             <p className="text-gray-500 mb-4">Add your first sub event to build the timeline.</p>
-                            <button
-                                onClick={() => router.push('/subEvent/create')}
-                                className="inline-flex items-center gap-2 bg-pink-500 text-white px-5 py-2 rounded-full hover:bg-pink-600 transition"
-                            >
-                                <span className="text-xl leading-none">+</span>
-                                <span>Add first event</span>
-                            </button>
+                            
+                            {/* ✅ 5. EMPTY STATE BUTTON (SECURED) */}
+                            <Tooltip title={!canWrite ? disabledTooltip : "Add new sub-event"}>
+                                <span>
+                                    <button
+                                        disabled={!canWrite}
+                                        onClick={() => router.push('/subEvent/create')}
+                                        className={`inline-flex items-center gap-2 px-5 py-2 rounded-full transition
+                                            ${!canWrite 
+                                                ? "bg-gray-300 text-gray-500 cursor-not-allowed" // Disabled Style
+                                                : "bg-pink-500 text-white hover:bg-pink-600"      // Active Style
+                                            }`}
+                                    >
+                                        {!canWrite ? (
+                                            <Lock size={18} />
+                                        ) : (
+                                            <span className="text-xl leading-none">+</span>
+                                        )}
+                                        <span>Add first event</span>
+                                    </button>
+                                </span>
+                            </Tooltip>
                         </div>
                     )}
                 </div>
 
                 {subEvents.length > 0 && (
                     <div className="flex justify-end mt-6">
-                        <button
-                            onClick={() => router.push('/subEvent/create')}
-                            className="flex items-center gap-2 bg-pink-500 hover:bg-pink-600 transition rounded-full px-6 py-2 text-white font-medium cursor-pointer"
-                        >
-                            <span className="text-xl">+</span>
-                            <span>Add Sub-Event</span>
-                        </button>
+                        {/* ✅ 6. BOTTOM BUTTON (SECURED) */}
+                        <Tooltip title={!canWrite ? disabledTooltip : "Add new sub-event"}>
+                            <span>
+                                <button
+                                    disabled={!canWrite}
+                                    onClick={() => router.push('/subEvent/create')}
+                                    className={`flex items-center gap-2 rounded-full px-6 py-2 font-medium transition cursor-pointer
+                                        ${!canWrite 
+                                            ? "bg-gray-300 text-gray-500 cursor-not-allowed" 
+                                            : "bg-pink-500 text-white hover:bg-pink-600"
+                                        }`}
+                                >
+                                    {!canWrite ? (
+                                        <Lock size={18} />
+                                    ) : (
+                                        <span className="text-xl">+</span>
+                                    )}
+                                    <span>Add Sub-Event</span>
+                                </button>
+                            </span>
+                        </Tooltip>
                     </div>
                 )}
             </div>

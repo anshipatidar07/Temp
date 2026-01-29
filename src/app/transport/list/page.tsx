@@ -933,6 +933,8 @@
 // };
 
 // export default withAuth(TransportList);
+// 
+
 "use client";
 import React, { useState, useEffect } from "react";
 import { RootState } from "../../../lib/store";
@@ -949,6 +951,7 @@ import {
   Search,
   Filter,
   Plus,
+  Lock, // ✅ Added Lock Icon
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useNavbar } from "../../../contexts/NavbarContext";
@@ -957,6 +960,10 @@ import { useSession } from "next-auth/react";
 import { useSelector } from "react-redux";
 import Link from "next/link";
 import { TransportListSkeleton } from "@/components/ui/skeletons/transport-list-skeleton";
+// ✅ Added Tooltip Import
+import { Tooltip } from "@mui/material";
+// ✅ Added Access Hook
+import { useAccess } from "../../../hooks/useAccess"; 
 
 const API_BASE_URL = `${process.env.NEXT_PUBLIC_API_URL}`;
 
@@ -966,13 +973,12 @@ interface Member {
   last_name?: string;
 }
 
-// ✅ UPDATED: Matches the new Prisma Schema
 interface TransportData {
   id: string;
   eventId: string;
-  date: string;         // API returns ISO string "2026-01-05T..."
-  pickupTime: string;   // NEW: "HH:mm"
-  dropTime: string;     // NEW: "HH:mm"
+  date: string;       
+  pickupTime: string; 
+  dropTime: string;   
   transportId?: string;
   transportMode: string;
   title: string;
@@ -998,11 +1004,15 @@ interface GroupedTransport {
 
 const TransportList: React.FC = () => {
   const router = useRouter();
-  const { isMobile } = useNavbar(); // Removed drawerOpen if unused
+  const { isMobile } = useNavbar(); 
   const selectedEvent = useSelector(
     (state: RootState) => state.event.selectedEvent
   );
   const { data: session } = useSession();
+
+  // ✅ GET PERMISSION STATUS
+  const { canWrite } = useAccess();
+  const disabledTooltip = "You need 'Write' access to manage transport.";
 
   const [transports, setTransports] = useState<TransportData[]>([]);
   const [groupedTransports, setGroupedTransports] = useState<GroupedTransport[]>([]);
@@ -1026,12 +1036,9 @@ const TransportList: React.FC = () => {
     return () => window.removeEventListener("resize", updateDevice);
   }, []);
 
-  // Function to group transports by title
   const groupTransportsByTitle = (transports: TransportData[]): GroupedTransport[] => {
     const grouped = transports.reduce((acc, transport) => {
       const title = transport.title;
-
-      // Ensure valid date
       const parsedDate = new Date(transport.date);
       if (isNaN(parsedDate.getTime())) {
         return acc; 
@@ -1054,19 +1061,16 @@ const TransportList: React.FC = () => {
       acc[title].transports.push(transport);
       acc[title].totalMembers += transport.guests.length;
 
-      // Add unique members
       transport.guests.forEach((guest) => {
         if (!acc[title].uniqueMembers.find((member) => member.id === guest.id)) {
           acc[title].uniqueMembers.push(guest);
         }
       });
 
-      // Add unique transport modes
       if (!acc[title].transportModes.includes(transport.transportMode)) {
         acc[title].transportModes.push(transport.transportMode);
       }
 
-      // Update date range
       const transportDate = new Date(transport.date);
       const earliestDate = new Date(acc[title].dateRange.earliest);
       const latestDate = new Date(acc[title].dateRange.latest);
@@ -1081,7 +1085,6 @@ const TransportList: React.FC = () => {
       return acc;
     }, {} as Record<string, GroupedTransport>);
 
-    // Sort transports within each group (newest first)
     Object.values(grouped).forEach((group) => {
       group.transports.sort((a, b) => {
         const dateA = new Date(a.createdAt || a.date).getTime();
@@ -1090,7 +1093,6 @@ const TransportList: React.FC = () => {
       });
     });
 
-    // Sort groups by the most recent transport
     const sortedGroups = Object.values(grouped).sort((a, b) => {
       const mostRecentA = new Date(a.transports[0].createdAt || a.transports[0].date).getTime();
       const mostRecentB = new Date(b.transports[0].createdAt || b.transports[0].date).getTime();
@@ -1172,11 +1174,9 @@ const TransportList: React.FC = () => {
     });
   };
 
-  // ✅ UPDATED: Handle "HH:mm" strings and convert to "h:mm A"
   const formatTime = (timeString?: string) => {
     if (!timeString) return "";
     
-    // Check if it's "HH:mm" format
     if (/^\d{2}:\d{2}$/.test(timeString)) {
         const [hours, minutes] = timeString.split(':');
         const date = new Date();
@@ -1188,7 +1188,6 @@ const TransportList: React.FC = () => {
         });
     }
 
-    // Fallback for full Date strings (legacy)
     const date = new Date(timeString);
     if (!isNaN(date.getTime())) {
         return date.toLocaleTimeString("en-US", {
@@ -1229,12 +1228,32 @@ const TransportList: React.FC = () => {
         <div className="flex flex-col">
           <h1 className="text-xl font-bold text-gray-900 text-center py-4">Manage Transport</h1>
           <div className="space-y-3 mb-6 ">
-            <Link href="/transport/create" className="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-xl font-medium flex items-center justify-center gap-2 shadow-sm">
-              <Plus className="w-4 h-4" /> New Transport <ChevronRight className="w-4 h-4" />
-            </Link>
-            <Link href="/transport/grid" className="w-full bg-pink-100 text-pink-700 py-3 rounded-xl font-medium flex items-center justify-center gap-2">
-              Edit Bulk Transport <ChevronRight className="w-4 h-4" />
-            </Link>
+            
+            {/* ✅ PROTECTED MOBILE BUTTONS */}
+            {canWrite ? (
+              <>
+                <Link href="/transport/create" className="w-full bg-pink-500 hover:bg-pink-600 text-white py-3 rounded-xl font-medium flex items-center justify-center gap-2 shadow-sm">
+                  <Plus className="w-4 h-4" /> New Transport <ChevronRight className="w-4 h-4" />
+                </Link>
+                <Link href="/transport/grid" className="w-full bg-pink-100 text-pink-700 py-3 rounded-xl font-medium flex items-center justify-center gap-2">
+                  Edit Bulk Transport <ChevronRight className="w-4 h-4" />
+                </Link>
+              </>
+            ) : (
+              <>
+                <Tooltip title={disabledTooltip}>
+                  <div className="w-full bg-gray-300 text-gray-500 py-3 rounded-xl font-medium flex items-center justify-center gap-2 shadow-sm cursor-not-allowed">
+                    <Lock className="w-4 h-4" /> New Transport
+                  </div>
+                </Tooltip>
+                <Tooltip title={disabledTooltip}>
+                  <div className="w-full bg-gray-200 text-gray-400 py-3 rounded-xl font-medium flex items-center justify-center gap-2 cursor-not-allowed">
+                    <Lock className="w-4 h-4" /> Edit Bulk Transport
+                  </div>
+                </Tooltip>
+              </>
+            )}
+
           </div>
         </div>
 
@@ -1304,7 +1323,6 @@ const TransportList: React.FC = () => {
                             <p className="text-sm font-bold text-gray-900">{t.transportId || "No ID"}</p>
                             <p className="text-xs text-gray-600 mt-1 uppercase font-medium">{t.transportMode}</p>
                             
-                            {/* ✅ UPDATED: Route with Times */}
                             <p className="text-xs text-gray-700 mt-2 font-medium">
                                 {formatTime(t.pickupTime)} <span className="text-gray-400">•</span> {t.pickupPoint} 
                             </p>
@@ -1343,14 +1361,36 @@ const TransportList: React.FC = () => {
             <div className="flex items-center justify-between">
               <h1 className="text-2xl font-bold text-gray-900">Manage Transport</h1>
               <div className="flex items-center gap-x-4">
-                <Link href="/transport/create" className="bg-pink-500 hover:bg-pink-600 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center space-x-2">
-                  <span>New Transport</span>
-                  <ChevronRight className="w-4 h-4" />
-                </Link>
-                <Link href="/transport/grid" className="bg-pink-500 hover:bg-pink-600 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center space-x-2">
-                  <span>Edit Bulk Transport</span>
-                  <ChevronRight className="w-4 h-4" />
-                </Link>
+                
+                {/* ✅ PROTECTED DESKTOP BUTTONS */}
+                {canWrite ? (
+                  <>
+                    <Link href="/transport/create" className="bg-pink-500 hover:bg-pink-600 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center space-x-2">
+                      <span>New Transport</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </Link>
+                    <Link href="/transport/grid" className="bg-pink-500 hover:bg-pink-600 text-white px-6 py-3 rounded-lg font-medium transition-colors duration-200 flex items-center space-x-2">
+                      <span>Edit Bulk Transport</span>
+                      <ChevronRight className="w-4 h-4" />
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Tooltip title={disabledTooltip}>
+                      <div className="bg-gray-300 text-gray-500 px-6 py-3 rounded-lg font-medium cursor-not-allowed flex items-center space-x-2">
+                        <Lock className="w-4 h-4" />
+                        <span>New Transport</span>
+                      </div>
+                    </Tooltip>
+                    <Tooltip title={disabledTooltip}>
+                      <div className="bg-gray-300 text-gray-500 px-6 py-3 rounded-lg font-medium cursor-not-allowed flex items-center space-x-2">
+                        <Lock className="w-4 h-4" />
+                        <span>Edit Bulk Transport</span>
+                      </div>
+                    </Tooltip>
+                  </>
+                )}
+
               </div>
             </div>
 

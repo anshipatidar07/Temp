@@ -96,9 +96,23 @@ const ResortDetailsPage: React.FC = () => {
 
         // Fetch both resort details and rooms concurrently
         const [resortRes, roomsRes] = await Promise.all([
-          fetch(`${API_URL}/api/resort/${resortId}`, { headers: authHeaders }),
+          fetch(`${API_URL}/api/resort/${resortId}`, 
+            {
+              method: "GET",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${session.accessToken}`,
+              }, 
+            }
+          ),
           // Append eventId as a query parameter
-          fetch(`${API_URL}/api/room/by-resort/${resortId}`, { headers: authHeaders })
+          fetch(`${API_URL}/api/room/by-resort/${resortId}`, {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session.accessToken}`,
+            },
+      })
         ]);
 
         // Check responses

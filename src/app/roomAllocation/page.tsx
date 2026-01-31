@@ -1407,10 +1407,20 @@ const RoomAllocationPage = () => {
   const loadRoomsForResort = useCallback(async (resortId: string, headers?: HeadersInit) => {
     const authHeaders = headers || getAuthHeaders();
     if (!authHeaders || !selectedEvent?.id) return;
+    if (!session?.accessToken) {
+      console.warn("No access token available yet.");
+      return;
+    }
     try {
       const res = await fetch(
         `${API_BASE}/api/room/by-resort/${resortId}?eventId=${selectedEvent.id}`,
-        { headers: authHeaders }
+        {
+          method:"GET",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.accessToken}`,
+          },
+        }
       );
       if(!res.ok) throw new Error("Failed to fetch rooms");
       const data = await res.json();
@@ -1441,10 +1451,23 @@ const RoomAllocationPage = () => {
 
       try {
         const [resortsRes, guestsRes] = await Promise.all([
-          fetch(`${API_BASE}/api/resort/by-event/${selectedEvent.id}`, { headers: authHeaders }),
-          fetch(`${API_BASE}/api/eventguest/by-event?eventId=${selectedEvent.id}`, { headers: authHeaders })
+          fetch(`${API_BASE}/api/resort/by-event/${selectedEvent.id}`, {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session.accessToken}`,
+            },
+          }),
+          // Remove "?eventId=" and just use "/"
+            fetch(`${API_BASE}/api/eventguest/event/${selectedEvent.id}`, {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session.accessToken}`,
+            },
+          })
         ]);
-
+        console.log("Guest",guestsRes);
         if (!resortsRes.ok) throw new Error('Failed to fetch resorts');
         if (!guestsRes.ok) throw new Error('Failed to fetch guests');
 

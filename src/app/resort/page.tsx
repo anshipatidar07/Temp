@@ -735,13 +735,32 @@ const ResortSelector: React.FC = () => {
         };
 
         const [allResortsRes, eventResortsRes] = await Promise.all([
-          fetch(`${API_URL}/api/resort`, { headers: authHeaders }),
-          fetch(`${API_URL}/api/resort/by-event/${eventId}`, { headers: authHeaders })
+          fetch(`${API_URL}/api/resort`, {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session.accessToken}`,
+            }
+          }),
+          fetch(`${API_URL}/api/resort/by-event/${eventId}`, {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session.accessToken}`,
+            }})
         ]);
 
-        if (!allResortsRes.ok || !eventResortsRes.ok) {
-            throw new Error("Failed to fetch resort data");
-        }
+        // Replace lines 753-755 with this debugging code:
+if (!allResortsRes.ok) {
+  console.error(`All Resorts Fetch failed: ${allResortsRes.status}`);
+}
+if (!eventResortsRes.ok) {
+  console.error(`Event Resorts Fetch failed: ${eventResortsRes.status}`);
+}
+
+if (!allResortsRes.ok || !eventResortsRes.ok) {
+  throw new Error(`Failed to fetch resort data. Status: ${allResortsRes.status} / ${eventResortsRes.status}`);
+}
 
         const allResorts = await allResortsRes.json();
         const eventResorts = await eventResortsRes.json();

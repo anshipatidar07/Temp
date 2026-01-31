@@ -14,6 +14,7 @@ import {
   Paper,
    CircularProgress // Add CircularProgress here
 } from '@mui/material';
+import { useSession } from "next-auth/react";
 import { People, Business, AttachMoney } from '@mui/icons-material';
 import Navbar from "../navbar/page"
 import { useRouter } from 'next/navigation'; // Import useRouter
@@ -27,6 +28,7 @@ interface Event {
 }
 
 const WeddingDashboard = () => {
+  const { data: session } = useSession();
    const router = useRouter(); // Initialize useRouter
   const [upcomingEvents, setUpcomingEvents] = useState<Event[]>([]); // State for upcoming events
   const [loading, setLoading] = useState(true);
@@ -34,9 +36,21 @@ const WeddingDashboard = () => {
 
   useEffect(() => {
     const fetchAllEvents = async () => {
+      if (!session?.accessToken) {
+        console.warn("No access token available yet.");
+        return;
+      }
       try {
         setLoading(true);
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events/all`); // Assuming this endpoint exists for all events
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events/all`,
+          {
+            method: "GET",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session.accessToken}`,
+            }, 
+          }
+        ); // Assuming this endpoint exists for all events
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }

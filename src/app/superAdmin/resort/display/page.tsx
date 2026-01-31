@@ -165,7 +165,13 @@ const AllResortsPage: React.FC = () => {
         const authHeaders = {
             'Content-Type': 'application/json',
         };
-        const response = await fetch(`${API_URL}/api/resort`, { headers: authHeaders });
+        const response = await fetch(`${API_URL}/api/resort`, {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.accessToken}`,
+          }, 
+        });
         if (!response.ok) throw new Error("Failed to fetch resorts");
         
         const allResorts = await response.json();

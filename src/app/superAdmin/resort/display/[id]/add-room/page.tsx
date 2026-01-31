@@ -3,6 +3,7 @@ import React, { useState, useEffect, ChangeEvent } from "react";
 import { withAuth } from '../../../../../../components/withAuth'; // Adjust path
 import { useSession } from 'next-auth/react';
 import { useRouter } from "next/navigation";
+import { uploadToS3 } from "@/utils/upload";
 import { ArrowBack as ArrowBackIcon, CloudUpload as CloudUploadIcon, CheckCircle as CheckCircleIcon } from '@mui/icons-material';
 import {
   Button,
@@ -62,15 +63,7 @@ const AddRoomPage: React.FC = () => {
   // --- Upload Room Image Function (no changes) ---
   const uploadRoomImage = async (): Promise<string | null> => {
     if (!roomImageFile) return null;
-    const formData = new FormData();
-    formData.append("roomImage", roomImageFile);
-    const response = await fetch(`${API_URL}/api/upload/room-image`, {
-      method: "POST",
-      body: formData,
-    });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Room image upload failed");
-    return data.imageUrl;
+    return await uploadToS3(roomImageFile, "rooms");
   };
 
   // --- Helper: parse bulk room input supporting commas and ranges ---
@@ -133,13 +126,19 @@ const AddRoomPage: React.FC = () => {
     try {
       // --- Step 1: Upload Image ---
       const uploadedImageUrl = await uploadRoomImage();
-
+      if (!session?.accessToken) {
+        console.warn("No access token available yet.");
+        return;
+      }
       // --- Step 2: Create rooms ---
       if (roomNumbers.length === 1) {
         setSubmitStatus("Saving room data...");
         const response = await fetch(`${API_URL}/api/room/create`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.accessToken}`,
+          },
           body: JSON.stringify({
             resortId,
             roomNo: roomNumbers[0],
@@ -163,10 +162,17 @@ const AddRoomPage: React.FC = () => {
           capacity: capacity || null,
           image: uploadedImageUrl,
         }));
-
+        if (!session?.accessToken) {
+          console.warn("No access token available yet.");
+          return;
+        }
+        
         const response = await fetch(`${API_URL}/api/room/bulk-create`, {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.accessToken}`,
+          },
           body: JSON.stringify(bulkRoomData),
         });
 

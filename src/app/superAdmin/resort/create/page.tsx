@@ -5,6 +5,7 @@ import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFns";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { uploadToS3 } from "@/utils/upload";
 import {
   Snackbar,
   Alert,
@@ -39,7 +40,6 @@ const muiInputSx = {};
 const CreateResortPage: React.FC = () => {
   const router = useRouter();
   const { data: session } = useSession();
-
   const [resortName, setResortName] = useState<string>("");
   const [resortDescription, setResortDescription] = useState<string>("");
   const [location, setLocation] = useState({ address: "", city: "", state: "", country: "", zipcode: "" });
@@ -168,36 +168,23 @@ const fetchLocationFromPincode = async (pin: string) => {
   const uploadOrGetImageUrls = async () => {
     let finalMainImageUrl: string | null = null;
     let finalGalleryImageUrls: string[] = [];
-
+  
+    // Handle Main Image
     if (mainImageFile) {
-      const formData = new FormData();
-      formData.append("mainImage", mainImageFile);
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/upload/resort-images`, {
-        method: "POST",
-        body: formData,
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Main image upload failed");
-      finalMainImageUrl = data.main_image;
+      finalMainImageUrl = await uploadToS3(mainImageFile, "resorts/main");
     }
-
+  
+    // Handle Gallery Images
     if (galleryImageFiles.length > 0) {
-      const formData = new FormData();
-      galleryImageFiles.forEach(file =>
-        formData.append("galleryImages", file)
+      const results = await Promise.all(
+        galleryImageFiles.map(file => uploadToS3(file, "resorts/gallery"))
       );
-    
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/upload/resort-images`, {
-        method: "POST",
-        body: formData,
-      });
-    
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "Gallery upload failed");
-      finalGalleryImageUrls = data.gallery_images;
+  
+      // ✅ This filter removes any 'null' values and 
+      // satisfies TypeScript that the result is purely string[]
+      finalGalleryImageUrls = results.filter((url): url is string => url !== null);
     }
-    
-
+  
     return { main_image: finalMainImageUrl, gallery_images: finalGalleryImageUrls };
   };
 
@@ -268,12 +255,19 @@ const fetchLocationFromPincode = async (pin: string) => {
           })),
         },
       };
-  
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/resort/create`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newResortData),
-      });
+      if (!session?.accessToken) {
+        console.warn("No access token available yet.");
+        return;
+      }
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/resort/create`, 
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.accessToken}`,
+          },
+          body: JSON.stringify(newResortData), // <--- ADD THIS LINE
+        } );
   
       const result = await response.json();
       if (!response.ok) throw new Error(result.details || "Failed to create resort");

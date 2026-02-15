@@ -25,8 +25,10 @@ const AddRoomPage: React.FC = () => {
   // --- State for Form Fields (no changes) ---
   const [roomNo, setRoomNo] = useState<string>("");
   // const [roomName, setRoomName] = useState<string>("");
-  const [roomType, setRoomType] = useState<string>(""); // State name is fine
+  const [roomType, setRoomType] = useState<string>("");
   const [capacity, setCapacity] = useState<string>("");
+  const [floorNumber, setFloorNumber] = useState<string>("");
+  const [buildingName, setBuildingName] = useState<string>("");
   const [roomImageFile, setRoomImageFile] = useState<File | null>(null);
   // --- Bulk mode states ---
   const [mode, setMode] = useState<'single' | 'bulk'>("single");
@@ -145,6 +147,8 @@ const AddRoomPage: React.FC = () => {
             type: roomType || null,
             capacity: capacity || null,
             image: uploadedImageUrl,
+            floorNumber: floorNumber.trim() || null,
+            buildingName: buildingName.trim() || null,
           }),
         });
         const result = await response.json();
@@ -161,6 +165,8 @@ const AddRoomPage: React.FC = () => {
           type: roomType || null,
           capacity: capacity || null,
           image: uploadedImageUrl,
+          floorNumber: floorNumber.trim() || null,
+          buildingName: buildingName.trim() || null,
         }));
         if (!session?.accessToken) {
           console.warn("No access token available yet.");
@@ -286,6 +292,14 @@ const AddRoomPage: React.FC = () => {
             <div>
               <label className="text-sm font-medium text-black">Capacity</label>
               <input type="number" placeholder="e.g., 2" value={capacity} onChange={(e) => setCapacity(e.target.value)} className={inputClass} min="0"/>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-black">Floor Number (optional)</label>
+              <input type="text" placeholder="e.g., 1, G, B1" value={floorNumber} onChange={(e) => setFloorNumber(e.target.value)} className={inputClass}/>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-black">Building Name (optional)</label>
+              <input type="text" placeholder="e.g., North Wing, Tower A" value={buildingName} onChange={(e) => setBuildingName(e.target.value)} className={inputClass}/>
             </div>
 
             {/* Image Upload (applied to all, optional) */}

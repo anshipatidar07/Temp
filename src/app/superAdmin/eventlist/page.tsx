@@ -968,6 +968,7 @@ import {
 } from '@mui/icons-material';
 import EventlyNavbar from '../navbar/page';
 import { useRouter } from 'next/navigation';
+import { useSession } from "next-auth/react";
 
 
 // Define more specific types for complex array properties
@@ -1045,13 +1046,22 @@ const EventsPage = () => {
   const getErrorMessage = (err: unknown): string => {
     return err instanceof Error ? err.message : 'An unknown error occurred.';
   };
-
+  const { data: session } = useSession();
+  if (!session || !session.user || !session.accessToken) return;
   useEffect(() => {
     const fetchEvents = async () => {
       try {
         setLoading(true);
         
-        const eventsResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events/all`);
+        const eventsResponse = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events/all`,
+          {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.accessToken}`,
+          },   
+        }
+        );
         if (!eventsResponse.ok) {
           throw new Error(`HTTP error! status: ${eventsResponse.status}`);
         }

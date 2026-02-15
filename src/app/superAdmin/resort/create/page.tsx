@@ -57,7 +57,7 @@ const CreateResortPage: React.FC = () => {
   const addAdditionalPolicy = () => setAdditionalPolicies([...additionalPolicies, { key: "", value: "" }]);
   const [additionalPolicies, setAdditionalPolicies] = useState<Array<{ key: string; value: string }>>([]);
   const [eventSpaces, setEventSpaces] = useState<EventSpace[]>([]);
-
+  const [lastFetchedPincode, setLastFetchedPincode] = useState<string>("");
   const [mainImageMode] = useState<'upload' | 'url'>('upload');
   const [mainImageFile, setMainImageFile] = useState<File | null>(null);
   const [mainImageUrl] = useState<string>("");
@@ -114,6 +114,14 @@ const CreateResortPage: React.FC = () => {
   // Validate Indian Pincode (6 digits)
 const validatePincode = (pin: string) => /^[1-9][0-9]{5}$/.test(pin);
 
+const resetAutoLocation = () => {
+  setLocation(prev => ({
+    ...prev,
+    city: "",
+    state: "",
+    country: "",
+  }));
+};
 // Auto fill location fields from PIN
 const fetchLocationFromPincode = async (pin: string) => {
   if (!validatePincode(pin)) return;
@@ -355,30 +363,59 @@ const fetchLocationFromPincode = async (pin: string) => {
                 />
 
                 <input
-                  type="text"
-                  placeholder="Pincode (6 digits)"
-                  name="zipcode"
-                  value={location.zipcode}
-                  maxLength={6}
-                  onChange={(e) => {
-                    const val = e.target.value;
-                    if (/^\d*$/.test(val)) { // allow only numbers
-                      handleLocationChange(e);
-                    }
-                  }}
-                  onBlur={() => {
-                    if (!validatePincode(location.zipcode)) {
-                      setSnackbar({
-                        open: true,
-                        message: "Enter a valid 6-digit pincode.",
-                        severity: "error",
-                      });
-                      return;
-                    }
-                    fetchLocationFromPincode(location.zipcode);
-                  }}
-                  className={`${inputClass} sm:col-span-2`}
-                />
+  type="text"
+  placeholder="Pincode (6 digits)"
+  name="zipcode"
+  value={location.zipcode}
+  maxLength={6}
+  onChange={(e) => {
+    const val = e.target.value;
+
+    // allow only digits
+    if (!/^\d*$/.test(val)) return;
+
+    handleLocationChange(e);
+
+    // ❌ If pincode is edited to less than 6 digits → clear auto-filled location
+    if (val.length < 6) {
+      resetAutoLocation();
+      setLastFetchedPincode("");
+      setSnackbar({
+          open: true,
+          message: "Please enter a valid 6-digit pincode.",
+          severity: "error",
+        });
+      return;
+    }
+
+    // ✅ Only when EXACTLY 6 digits
+    if (val.length === 6 && val !== lastFetchedPincode) {
+      if (!validatePincode(val)) {
+        resetAutoLocation();
+        setSnackbar({
+          open: true,
+          message: "Invalid pincode. Please enter a valid 6-digit pincode.",
+          severity: "error",
+        });
+        return;
+      }
+
+      setLastFetchedPincode(val);
+      fetchLocationFromPincode(val);
+    }
+  }}
+  onBlur={() => {
+    if (location.zipcode.length > 0 && location.zipcode.length < 6) {
+      resetAutoLocation();
+      setSnackbar({
+        open: true,
+        message: "Pincode must be exactly 6 digits.",
+        severity: "error",
+      });
+    }
+  }}
+  className={`${inputClass} sm:col-span-2`}
+/>
 
               </div>
             </div>

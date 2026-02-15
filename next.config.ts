@@ -35,6 +35,11 @@ const nextConfig = {
         hostname: 'wedworks.s3.amazonaws.com',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'wedworks.s3.us-east-1.amazonaws.com',
+        pathname: '/**',
+      },
     ],
   },
 };

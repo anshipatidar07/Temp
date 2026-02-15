@@ -38,7 +38,7 @@ import "ag-grid-community/styles/ag-theme-alpine.css";
 
 import "ag-grid-community/styles/ag-grid.css";
 import "ag-grid-community/styles/ag-theme-alpine.css";
-
+ 
 export const metadata = {
   title: 'Your App Title',
   description: 'Your app description',
@@ -52,7 +52,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         <Providers session={session}>
           {children}
-        </Providers>
+         </Providers>
       </body>
     </html>
   );

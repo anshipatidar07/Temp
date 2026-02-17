@@ -1,5 +1,3 @@
-
-
 "use client"
 
 import React, { useEffect, useState } from 'react';
@@ -9,17 +7,12 @@ import {
   CircularProgress,
   Box,
   Chip,
-  List,
-  ListItem,
-  ListItemText,
-  Divider,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
-  // Paper is often used with TableContainer, but we'll remove it for a minimalist look
 } from '@mui/material';
 import { useSession } from "next-auth/react";
 import {
@@ -31,11 +24,14 @@ import {
   CheckCircle,
   XCircle,
   Eye,
-  ArrowLeft
+  ArrowLeft,
+  Clock,      // Added for SubEvents
+  Shirt,      // Added for SubEvents
+  FileText    // Added for SubEvents
 } from 'lucide-react';
 import EventlyNavbar from '../../navbar/page';
 
-// --- Interface Definitions (Unchanged) ---
+// --- Interface Definitions ---
 interface Guest {
   id: string;
   family_head_name: string;
@@ -119,14 +115,14 @@ interface TabProps {
   onClick: () => void;
 }
 
-// --- Minimalist Tab Component (Slightly adjusted styles) ---
+// --- Minimalist Tab Component ---
 const Tab: React.FC<TabProps> = ({ label, active, onClick }) => (
   <button
     onClick={onClick}
     className={`px-4 py-3 text-sm font-medium transition-colors border-b-2
       ${active
-        ? 'text-blue-600 border-blue-600' // Active: Blue text, blue underline
-        : 'text-gray-500 border-transparent hover:text-gray-700 hover:border-gray-300' // Inactive: Subtle hover
+        ? 'text-blue-600 border-blue-600'
+        : 'text-gray-500 border-transparent hover:text-gray-700 hover:border-gray-300'
       }
     `}
   >
@@ -134,7 +130,7 @@ const Tab: React.FC<TabProps> = ({ label, active, onClick }) => (
   </button>
 );
 
-// --- Minimalist InfoRow Component (Slightly adjusted spacing and color) ---
+// --- Minimalist InfoRow Component ---
 const InfoRow = ({ label, value, icon: Icon }: { label: string; value: string; icon?: React.ElementType }) => (
   <div className="flex flex-col sm:flex-row sm:items-start py-2 border-b border-gray-100 last:border-b-0">
     <div className="flex items-center mb-1 sm:mb-0 sm:w-1/3">
@@ -147,32 +143,33 @@ const InfoRow = ({ label, value, icon: Icon }: { label: string; value: string; i
   </div>
 );
 
-// --- Minimalist StatCard Component (Removed borders/shadows, simpler background) ---
+// --- Minimalist StatCard Component ---
 const StatCard = ({ title, value, icon: Icon, color }: { title: string; value: number | string; icon: React.ElementType; color: string }) => (
-  <div className="bg-white p-4 rounded-lg border border-gray-100"> {/* Lighter border and no shadow by default */}
+  <div className="bg-white p-4 rounded-lg border border-gray-100">
     <div className="flex items-center justify-between">
       <div>
         <p className="text-sm text-gray-500 mb-1">{title}</p>
-        <p className="text-xl font-semibold text-gray-900">{value}</p> {/* Slightly smaller font */}
+        <p className="text-xl font-semibold text-gray-900">{value}</p>
       </div>
-      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${color}`}> {/* Circular icon background */}
+      <div className={`w-10 h-10 rounded-full flex items-center justify-center ${color}`}>
         <Icon className="w-5 h-5 text-white" />
       </div>
     </div>
   </div>
 );
 
-
 const EventDetailsPage = () => {
   const params = useParams<{ id: string }>();
-const eventId = params?.id ?? null;
+  const eventId = params?.id ?? null;
   const [event, setEvent] = useState<EventDetails | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState('overview');
   const { data: session } = useSession();
-  if (!session || !session.user || !session.accessToken) return;
+
   useEffect(() => {
+    if (!session || !session.user || !session.accessToken) return;
+    
     if (!eventId) {
       setError("No event ID provided.");
       setLoading(false);
@@ -182,16 +179,18 @@ const eventId = params?.id ?? null;
     const fetchEventDetails = async () => {
       try {
         setLoading(true);
-        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events/single/${eventId}`,{
+        const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/events/single/${eventId}`, {
           method: "GET",
           headers: {
             "Content-Type": "application/json",
             Authorization: `Bearer ${session.accessToken}`,
-          },   
+          },
         });
+        
         if (!response.ok) {
           throw new Error(`HTTP error! status: ${response.status}`);
         }
+        
         const data: EventDetails = await response.json();
         const fetchedEvent = data;
 
@@ -232,7 +231,7 @@ const eventId = params?.id ?? null;
     };
 
     fetchEventDetails();
-  }, [eventId]);
+  }, [eventId, session]);
 
   // Helper function to format date
   const formatDate = (dateString: string) => {
@@ -242,6 +241,8 @@ const eventId = params?.id ?? null;
       day: 'numeric',
     });
   };
+
+  if (!session) return null;
 
   if (loading) {
     return (
@@ -273,40 +274,38 @@ const eventId = params?.id ?? null;
   const rsvpNo = event.guests?.filter(guest => guest.rsvpStatus === 'Declined').length || 0;
   const pendingRsvp = event.guests?.filter(guest => guest.rsvpStatus === 'Pending').length || 0;
 
-
   return (
     <div className="min-h-screen bg-gray-50">
       
-      
       {/* Header */}
-      <header className="bg-white border-b border-gray-200"> {/* Minimal shadow removed */}
+      <header className="bg-white border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between py-4">
             <div className="flex items-center space-x-4">
               <button
-                className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-full transition-colors" // Rounded for minimal look
+                className="p-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-full transition-colors"
                 onClick={() => window.history.back()}
               >
                 <ArrowLeft className="w-5 h-5" />
               </button>
               <div>
-                <h1 className="text-xl font-bold text-gray-900">{event.name}</h1> {/* Slightly smaller heading */}
+                <h1 className="text-xl font-bold text-gray-900">{event.name}</h1>
               </div>
             </div>
             {/* Displaying event status next to the title */}
             <Chip
-                label={event.status}
-                size="small"
-                className="font-semibold"
-                style={{
-                    backgroundColor: event.status === 'Confirmed' ? '#e8f5e8' : event.status === 'Completed' ? '#f5f5f5' : '#fff3e0',
-                    color: event.status === 'Confirmed' ? '#2e7d32' : event.status === 'Completed' ? '#616161' : '#f57c00',
-                }}
+              label={event.status}
+              size="small"
+              className="font-semibold"
+              style={{
+                backgroundColor: event.status === 'Confirmed' ? '#e8f5e8' : event.status === 'Completed' ? '#f5f5f5' : '#fff3e0',
+                color: event.status === 'Confirmed' ? '#2e7d32' : event.status === 'Completed' ? '#616161' : '#f57c00',
+              }}
             />
           </div>
 
           {/* Tabs */}
-          <div className="flex space-x-2 border-b border-gray-100"> {/* Cleaner border */}
+          <div className="flex space-x-2 border-b border-gray-100">
             <Tab
               label="Overview"
               active={activeTab === 'overview'}
@@ -322,17 +321,19 @@ const eventId = params?.id ?? null;
               active={activeTab === 'subevents'}
               onClick={() => setActiveTab('subevents')}
             />
-           
           </div>
         </div>
       </header>
+      
       {/* Content */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8"> {/* Increased vertical padding for more space */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        {/* Overview Tab Content */}
         {activeTab === 'overview' && (
-          <div className="space-y-8"> {/* Increased space between sections */}
+          <div className="space-y-8">
             
             {/* Client Information */}
-            <section className="bg-white rounded-lg border border-gray-100 p-6"> {/* Minimalist container */}
+            <section className="bg-white rounded-lg border border-gray-100 p-6">
               <h2 className="text-lg font-semibold text-gray-800 mb-4 pb-2 border-b border-gray-100">Client Information</h2>
               <div className="space-y-1">
                 <InfoRow
@@ -366,7 +367,7 @@ const eventId = params?.id ?? null;
             </section>
             
             {/* Event Details */}
-            <section className="bg-white rounded-lg border border-gray-100 p-6"> {/* Minimalist container */}
+            <section className="bg-white rounded-lg border border-gray-100 p-6">
               <h2 className="text-lg font-semibold text-gray-800 mb-4 pb-2 border-b border-gray-100">Event Details</h2>
               <div className="space-y-1">
                 <InfoRow
@@ -396,33 +397,33 @@ const eventId = params?.id ?? null;
             </section>
 
             {/* Guest List Summary */}
-            <section className="bg-white rounded-lg border border-gray-100 p-6"> {/* Minimalist container */}
+            <section className="bg-white rounded-lg border border-gray-100 p-6">
               <h2 className="text-lg font-semibold text-gray-800 mb-4 pb-2 border-b border-gray-100">Guest List Summary</h2>
               {/* Stats Grid */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4"> {/* Responsive grid, closer together */}
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <StatCard
                   title="Total Guests"
                   value={event.guests?.length || 0}
                   icon={Users}
-                  color="bg-blue-600" // Deeper, professional blue
+                  color="bg-blue-600"
                 />
                 <StatCard
                   title="RSVP Confirmed"
                   value={rsvpYes}
                   icon={CheckCircle}
-                  color="bg-green-600" // Deeper green
+                  color="bg-green-600"
                 />
                 <StatCard
                   title="RSVP Declined"
                   value={rsvpNo}
                   icon={XCircle}
-                  color="bg-red-600" // Deeper red
+                  color="bg-red-600"
                 />
                 <StatCard
                   title="RSVP Pending"
                   value={pendingRsvp}
                   icon={Eye}
-                  color="bg-amber-600" // Deeper orange/amber
+                  color="bg-amber-600"
                 />
               </div>
             </section>
@@ -434,7 +435,7 @@ const eventId = params?.id ?? null;
           <div className="bg-white rounded-lg border border-gray-100 p-6">
             <h2 className="text-lg font-semibold text-gray-800 mb-4">Guest List</h2>
             {event.guests && event.guests.length > 0 ? (
-              <TableContainer className="border border-gray-100 rounded-lg overflow-hidden"> {/* Use border on container, remove Paper */}
+              <TableContainer className="border border-gray-100 rounded-lg overflow-hidden">
                 <Table sx={{ minWidth: 650 }} aria-label="guest list table">
                   <TableHead>
                     <TableRow className="bg-gray-50 border-b border-gray-100">
@@ -449,7 +450,7 @@ const eventId = params?.id ?? null;
                     {event.guests.map((guest) => (
                       <TableRow
                         key={guest.id}
-                        className="hover:bg-gray-50 transition-colors" // subtle hover effect
+                        className="hover:bg-gray-50 transition-colors"
                         sx={{ '&:last-child td, &:last-child th': { borderBottom: 0 } }}
                       >
                         <TableCell component="th" scope="row" className="border-b border-gray-100">
@@ -482,34 +483,85 @@ const eventId = params?.id ?? null;
 
         {/* Sub-Events Tab Content */}
         {activeTab === 'subevents' && (
-          <div className="bg-white rounded-lg border border-gray-100 p-6">
-            <h2 className="text-lg font-semibold text-gray-800 mb-4">Sub-Events</h2>
+          <div className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-gray-800">Sub-Events Schedule</h2>
+            </div>
+
             {event.subevents && event.subevents.length > 0 ? (
-              <List className="divide-y divide-gray-100"> {/* Minimalist divider */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {event.subevents.map((subevent) => (
-                  <ListItem key={subevent.id} className="py-3 px-0"> {/* Adjusted padding */}
-                    <ListItemText
-                      primary={<span className="font-medium text-gray-900">{subevent.name}</span>}
-                      secondary={
-                        <Typography component="span" variant="body2" color="text.secondary" className="text-gray-600 mt-1 block">
-                          **Date:** {subevent.date.split('T')[0]} | **Time:** {subevent.time} | **Venue:** {subevent.venue || 'N/A'}
-                          {subevent.dressCode && ` | **Dress Code:** ${subevent.dressCode}`}
-                          {subevent.notes && ` | **Notes:** ${subevent.notes}`}
-                        </Typography>
-                      }
-                    />
-                  </ListItem>
+                  <div 
+                    key={subevent.id} 
+                    className="bg-white border border-gray-100 rounded-lg p-5 hover:shadow-md transition-shadow duration-200 flex flex-col h-full"
+                  >
+                    {/* Header: Name and Date */}
+                    <div className="mb-4 pb-3 border-b border-gray-50">
+                      <h3 className="text-base font-bold text-gray-900 mb-1">{subevent.name}</h3>
+                      <div className="flex items-center text-sm text-blue-600 font-medium">
+                        <Calendar className="w-4 h-4 mr-2" />
+                        {formatDate(subevent.date)}
+                      </div>
+                    </div>
+
+                    {/* Details Body */}
+                    <div className="space-y-3 flex-grow">
+                      
+                      {/* Time */}
+                      <div className="flex items-start">
+                        <Clock className="w-4 h-4 mr-3 text-gray-400 mt-0.5" />
+                        <div>
+                          <p className="text-xs text-gray-500 uppercase tracking-wide">Time</p>
+                          <p className="text-sm text-gray-800">{subevent.time}</p>
+                        </div>
+                      </div>
+
+                      {/* Venue */}
+                      <div className="flex items-start">
+                        <MapPin className="w-4 h-4 mr-3 text-gray-400 mt-0.5" />
+                        <div>
+                          <p className="text-xs text-gray-500 uppercase tracking-wide">Venue</p>
+                          <p className="text-sm text-gray-800">{subevent.venue || 'TBD'}</p>
+                        </div>
+                      </div>
+
+                      {/* Dress Code (Conditional) */}
+                      {subevent.dressCode && (
+                        <div className="flex items-start">
+                          <Shirt className="w-4 h-4 mr-3 text-gray-400 mt-0.5" />
+                          <div>
+                            <p className="text-xs text-gray-500 uppercase tracking-wide">Dress Code</p>
+                            <p className="text-sm text-gray-800">{subevent.dressCode}</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Notes Footer (Conditional) */}
+                    {subevent.notes && (
+                      <div className="mt-4 pt-3 border-t border-gray-50">
+                        <div className="flex items-start">
+                          <FileText className="w-4 h-4 mr-3 text-gray-400 mt-0.5" />
+                          <div>
+                            <p className="text-xs text-gray-500 uppercase tracking-wide">Notes</p>
+                            <p className="text-sm text-gray-600 italic">"{subevent.notes}"</p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 ))}
-              </List>
+              </div>
             ) : (
-              <Typography className="text-gray-500">No sub-events found for this event.</Typography>
+              <div className="bg-white rounded-lg border border-gray-100 p-8 text-center">
+                <Calendar className="w-12 h-12 text-gray-300 mx-auto mb-3" />
+                <Typography className="text-gray-500 font-medium">No sub-events scheduled yet.</Typography>
+                <Typography className="text-sm text-gray-400 mt-1">Add sub-events to manage the itinerary.</Typography>
+              </div>
             )}
           </div>
         )}
 
-        {/* Transports Tab Content */}
-        
-        
       </main>
     </div>
   );

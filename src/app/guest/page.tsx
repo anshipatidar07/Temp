@@ -100,7 +100,7 @@ const GuestPage = () => {
     severity: "success" as "success" | "error",
   });
 
-  const fetchGuests = useCallback(async () => {
+  const fetchGuests = useCallback(async (query=searchQuery) => {
     if (!selectedEvent?.id || !session?.accessToken) return;
 
     try {
@@ -109,7 +109,7 @@ const GuestPage = () => {
         eventId: selectedEvent.id,
         page: currentPage.toString(),
         limit: guestsPerPage.toString(),
-        search: searchQuery,
+        search: query.trim(),
       });
 
       if (filterAttending) params.append("rsvpStatus", filterAttending);
@@ -147,24 +147,21 @@ const GuestPage = () => {
     selectedEvent?.id,
     session?.accessToken,
     currentPage,
-    searchQuery,
     filterAttending,
     filterSide,
   ]);
 
   useEffect(() => {
-    fetchGuests();
+    fetchGuests(searchQuery);
   }, [fetchGuests]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setCurrentPage(1);
-      fetchGuests();
+      if (searchQuery !== "") setCurrentPage(1);
+      fetchGuests(searchQuery);
     }, 400);
     return () => clearTimeout(timer);
   }, [searchQuery]);
-
-  /* ================= ACTIONS ================= */
 
   const updateGuestStatus = async (
     guestId: string,

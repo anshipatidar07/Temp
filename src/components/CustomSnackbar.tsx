@@ -1,11 +1,12 @@
 import React from "react";
-import { Snackbar, Alert, AlertColor } from "@mui/material";
+import { Snackbar, Alert } from "@mui/material";
 
 interface CustomSnackbarProps {
   open: boolean;
   message: string;
   severity: "success" | "error" | "warning" | "info"; // Matches MUI AlertColor
   onClose: () => void;
+  autoHideDuration?: number | null; // ✅ NEW PROP
 }
 
 const CustomSnackbar: React.FC<CustomSnackbarProps> = ({
@@ -13,8 +14,9 @@ const CustomSnackbar: React.FC<CustomSnackbarProps> = ({
   message,
   severity,
   onClose,
+  autoHideDuration = 4000,
 }) => {
-  // standard MUI handler to prevent closing on clickaway
+
   const handleClose = (
     event?: React.SyntheticEvent | Event,
     reason?: string
@@ -22,18 +24,18 @@ const CustomSnackbar: React.FC<CustomSnackbarProps> = ({
     if (reason === "clickaway") {
       return;
     }
-    onClose();
+    if (onClose) onClose();
   };
 
   return (
     <Snackbar
       open={open}
-      autoHideDuration={4000}
+      autoHideDuration={autoHideDuration}
       onClose={handleClose}
       anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
     >
       <Alert
-        onClose={handleClose}
+        onClose={handleClose} 
         severity={severity}
         variant="filled"
         sx={{ borderRadius: 2 }}

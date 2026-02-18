@@ -1290,7 +1290,7 @@ const EventGuestUpload: React.FC = () => {
     try {
       setLoading(true);
 
-      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/upload-guests/${selectedEvent?.id}`, {
+      const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/eventguest/bulk-upload-guests/${selectedEvent?.id}`, {
         method: "POST",
         headers: {
             'Content-Type': 'application/json',
@@ -1383,11 +1383,6 @@ const EventGuestUpload: React.FC = () => {
              </div>
 
             <GuestListStep
-              data={data}
-              currentPage={currentPage}
-              rowsPerPage={rowsPerPage}
-              onPageChange={setCurrentPage}
-              onRowsPerPageChange={setRowsPerPage}
               onReset={resetProcess}
             />
           </div>

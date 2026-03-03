@@ -16,6 +16,7 @@ export interface Event {
   description?: string;
   startDate?: string;
   endDate?: string;
+  isWedding :Boolean;
 
   // Add any other properties your event object has
 }
@@ -60,6 +61,7 @@ fetchEventsSuccess: (state, action: PayloadAction<Event[]>) => {
             description: '',
             startDate: '',
             endDate: '',
+            isWedding: false,
           };
         }
         },

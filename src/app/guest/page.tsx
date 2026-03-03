@@ -557,7 +557,7 @@ const renderHeaderButtons = () => {
               guests.map((guest) => (
                 <div key={guest.id} className="flex items-center py-4 px-6 hover:bg-gray-50 transition">
                   <span style={{ flex: 1.5 }} className="font-medium">{guest.name}</span>
-                  <span style={{ flex: 1 }} className="text-gray-500">{guest.side}</span>
+                 {selectedEvent?.isWedding && <span style={{ flex: 1 }} className="text-gray-500">{guest.side}</span> }
                   <div style={{ flex: 0.7 }}>
                      {/* DISABLED RSVP SELECT */}
                     <Tooltip title={!canWrite ? disabledTooltip : ""}>

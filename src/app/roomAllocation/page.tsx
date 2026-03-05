@@ -743,7 +743,7 @@ const RoomAllocationPage = () => {
   }
   return (
     <div
-  className="bg-white h-screen overflow-hidden mt-10 ml-30"
+  className="bg-white h-screen overflow-hidden mt-5 ml-30"
   style={{ marginLeft: !isMobile ? "var(--drawer-width, 240px)" : "0" }}
 >
 <div className={`h-full flex ${isMobile ? 'flex-col' : 'flex-row'}`}>
@@ -753,8 +753,8 @@ const RoomAllocationPage = () => {
         <div className={`flex-1 flex flex-col min-w-0 ${isMobile ? 'pb-[384px]' : ''}`}>
           {/* Header */}
           <div className="flex items-center mb-6 sticky top-0 z-10  pb-4">
-            <h1 className={`${isMobile ? 'text-xl' : 'text-4xl'} font-xl font-bold text-gray-900 ml-10`}>
-              Room Allocation
+          <h1 className={`page-title ml-5 ${isMobile ? 'text-xl' : ''}`}>              
+            Room Allocation
             </h1>
             <div className="ml-auto flex items-center gap-2">
             {resorts.length > 0 && (
@@ -766,7 +766,7 @@ const RoomAllocationPage = () => {
                   setPage(1);
                   await loadRoomsForResort(newResortId);
                 }}
-                className="px-4 py-2 border border-gray-300 rounded-xl bg-white text-sm font-medium text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all duration-200 hover:shadow-md"
+                className="px-4 mr-3 py-2 border border-gray-300 rounded-xl bg-white text-sm font-medium text-gray-700 shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-400 focus:border-blue-400 transition-all duration-200 hover:shadow-md"
               >
                 {resorts.map(r => (
                   <option key={r.id} value={r.id}>
@@ -810,8 +810,8 @@ const RoomAllocationPage = () => {
     <div className="p-4">
       {/* Header */}
       <div className="flex items-center justify-between mb-2">
-        <h3 className="text-base font-semibold text-gray-900 tracking-tight">
-          Room {room.roomNo}
+      <h3 className="card-title tracking-tight">
+                  Room {room.roomNo}
         </h3>
         <div className="absolute top-2 left-2 bg-black/60 text-white text-xs font-semibold px-2 py-1 rounded-md backdrop-blur">
   {room.type}
@@ -835,18 +835,18 @@ const RoomAllocationPage = () => {
       {room.currentOccupants.length > 0 ? (
         <div className="space-y-1 mt-2">
           {room.currentOccupants.slice(0, 2).map((o) => (
-            <p key={o.id} className="text-sm text-gray-700 truncate">
-              • {o.name}
+            <p key={o.id} className="body-text truncate">
+             • {o.name}
             </p>
           ))}
           {room.currentOccupants.length > 2 && (
-            <p className="text-xs text-gray-500">
-              +{room.currentOccupants.length - 2} more
+            <p className="small-text">
+                            +{room.currentOccupants.length - 2} more
             </p>
           )}
         </div>
       ) : (
-        <div className="text-center py-4 text-gray-400 text-sm">
+        <div className="text-center py-4 small-text text-gray-400">
           No guests assigned
         </div>
       )}
@@ -890,7 +890,9 @@ const RoomAllocationPage = () => {
 >
 
           <div className="flex items-center justify-between mb-4 flex-shrink-0">
-            <h2 className={`${isMobile ? 'text-base' : 'text-lg'} font-semibold text-gray-900`}>Unallocated Guests ({unallocatedGuests.length})</h2>
+            <h2 className={`section-title ml-5 ${isMobile ? 'text-base' : ''}`}>
+              Unallocated Guests ({filteredGuests.length})
+            </h2>
           </div>
           <div className="space-y-3 mb-4 flex-shrink-0">
             <div className="relative">
@@ -929,8 +931,8 @@ const RoomAllocationPage = () => {
               `}
             >
               <div>
-                <p className="text-sm font-semibold text-gray-900">{guest.name}</p>
-                <p className="text-xs text-gray-500">
+                <p className="small-text font-semibold text-gray-800">{guest.name}</p>
+                <p className="small-text">
                   {guest.rsvp} • {guest.side}
                 </p>
               </div>
@@ -948,7 +950,7 @@ const RoomAllocationPage = () => {
             {filteredGuests.length === 0 && (
               <div className="text-center py-8 text-gray-500">
                 <Users className="w-12 h-12 text-gray-300 mx-auto mb-2" />
-                <p className={isMobile ? 'text-sm' : ''}>No guests found.</p>
+                <p className="body-text">No guests found.</p>
                 {unallocatedGuests.length === 0 && (<p className={`${isMobile ? 'text-sm' : ''} mt-2 text-green-600`}>🎉 All guests allocated!</p>)}
               </div>
             )}
@@ -962,14 +964,14 @@ const RoomAllocationPage = () => {
           <div className="bg-white rounded-t-xl w-full max-h-[80vh] flex flex-col">
             <div className="p-4 border-b border-gray-200">
               <div className="flex items-center justify-between mb-3">
-                <h3 className="text-lg font-semibold text-gray-900">Assign Guest to Room</h3>
+              <h3 className="section-title text-lg">Assign Guest to Room</h3>
                 <button onClick={() => { setShowMobileGuestModal(false); setSelectedGuestForMobile(null); }} className="p-2 hover:bg-gray-100 rounded-full"><X className="w-5 h-5 text-gray-500" /></button>
               </div>
               <div className="flex items-center space-x-3 p-3 bg-blue-50 rounded-lg border border-blue-200">
                 <Image src={selectedGuestForMobile.avatar} alt={selectedGuestForMobile.name} width={48} height={48} className="rounded-full border-2 border-white shadow-sm" />
                 <div>
                   <h4 className="font-semibold text-gray-900">{selectedGuestForMobile.name}</h4>
-                  <p className="text-sm text-gray-600">{selectedGuestForMobile.rsvp} • {selectedGuestForMobile.side}</p>
+                  <p className="body-text">{selectedGuestForMobile.rsvp} • {selectedGuestForMobile.side}</p>
                 </div>
               </div>
             </div>
@@ -987,7 +989,7 @@ const RoomAllocationPage = () => {
                         <span className={`text-xs font-bold px-2 py-1 rounded-full ${!room.available ? 'bg-red-100 text-red-700' : room.currentOccupants.length > 0 ? 'bg-amber-100 text-amber-700' : 'bg-green-100 text-green-700'}`}>{room.occupancy}/{room.capacity}</span>
                       </div>
                       <div className="flex items-center space-x-2">
-                        <span className="text-sm text-gray-600">{room.type}</span>
+                        <span className="body-text">{room.type}</span>
                         {room.currentOccupants.length > 0 && (
                           <div className="flex -space-x-1">
                             {room.currentOccupants.slice(0, 2).map((occupant, idx) => (<Image key={idx} src={occupant.avatar} alt={occupant.name} width={20} height={20} className="rounded-full border border-white" title={occupant.name} />))}
@@ -1020,7 +1022,7 @@ const RoomAllocationPage = () => {
             <input type="file" ref={fileInputRef} onChange={handleFileSelect} className="hidden" accept="image/*" />
             
             <div className="flex-shrink-0 flex items-center justify-between p-6 border-b border-gray-200">
-              <h2 className="text-xl font-semibold text-gray-900">Room {selectedRoom.roomNo}</h2>
+            <h2 className="section-title text-xl">Room {selectedRoom.roomNo}</h2>
               <button onClick={closeRoomModal} className="p-2 hover:bg-gray-100 rounded-full"><X className="w-5 h-5 text-gray-500" /></button>
             </div>
 
@@ -1032,14 +1034,14 @@ const RoomAllocationPage = () => {
                       <Image src={selectedRoom.image || '/placeholder-image.png'} alt={`Room ${selectedRoom.id}`} fill style={{ objectFit: 'cover' }} onError={(e) => e.currentTarget.src = '/placeholder-image.png'} />
                   </div>
                   <div className="bg-gray-50 rounded-lg p-4">
-                      <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2"><Bed className="w-5 h-5 text-gray-600" />Room Information</h3>
+                  <h3 className="section-title text-lg mb-3 flex items-center gap-2"><Bed className="w-5 h-5 text-gray-600" />Room Information</h3>
                       <div className="space-y-3">
-                          <div className="flex justify-between items-center"><span className="text-sm text-gray-600">Type:</span><span className="text-sm font-semibold text-gray-900">{selectedRoom.type}</span></div>
-                          <div className="flex justify-between items-center"><span className="text-sm text-gray-600">Capacity:</span><span className="text-sm font-semibold text-gray-900">{selectedRoom.capacity}</span></div>
-                          <div className="flex justify-between items-center"><span className="text-sm text-gray-600">Occupancy:</span><span className="text-sm font-semibold text-gray-900">{selectedRoom.currentOccupants.length}/{selectedRoom.capacity}</span></div>
-                          <div className="flex justify-between items-center"><span className="text-sm text-gray-600">Special Requirements:</span><span className="text-sm font-semibold text-gray-900">{selectedRoom.specialRequirements}</span></div>
+                          <div className="flex justify-between items-center"><span className="body-text">Type:</span><span className="text-sm font-semibold text-gray-900">{selectedRoom.type}</span></div>
+                          <div className="flex justify-between items-center"><span className="body-text">Capacity:</span><span className="text-sm font-semibold text-gray-900">{selectedRoom.capacity}</span></div>
+                          <div className="flex justify-between items-center"><span className="body-text">Occupancy:</span><span className="text-sm font-semibold text-gray-900">{selectedRoom.currentOccupants.length}/{selectedRoom.capacity}</span></div>
+                          <div className="flex justify-between items-center"><span className="body-text">Special Requirements:</span><span className="text-sm font-semibold text-gray-900">{selectedRoom.specialRequirements}</span></div>
                           <div className="flex justify-between items-center">
-                              <span className="text-sm text-gray-600">Keys To:</span>
+                              <span className="body-text">Keys To:</span>
                               <span className="text-sm font-semibold text-gray-900 truncate" title={selectedRoom.keysProvidedTo}>
                                   {selectedRoom.keysProvidedTo || 'None'}
                                   {selectedRoom.unlistedKeyHolder && selectedRoom.keysProvidedTo === selectedRoom.unlistedKeyHolder.name && <span className="text-gray-500 font-normal ml-1">(Unlisted)</span>}
@@ -1056,15 +1058,15 @@ const RoomAllocationPage = () => {
                         </h3>
                         <div className="space-y-3">
                             <div className="flex justify-between items-center">
-                                <span className="text-sm text-gray-600">Name:</span>
+                                <span className="body-text">Name:</span>
                                 <span className="text-sm font-semibold text-gray-900">{selectedRoom.unlistedKeyHolder.name}</span>
                             </div>
                             <div className="flex justify-between items-center">
-                                <span className="text-sm text-gray-600">Contact:</span>
+                                <span className="body-text">Contact:</span>
                                 <span className="text-sm font-semibold text-gray-900">{selectedRoom.unlistedKeyHolder.contact || 'N/A'}</span>
                             </div>
                             <div className="flex justify-between items-center">
-                                <span className="text-sm text-gray-600">Verification:</span>
+                                <span className="body-text">Verification:</span>
                                 {selectedRoom.unlistedKeyHolder.idVerified ? (
                                     <span className="flex items-center gap-1 text-xs font-bold text-green-700 bg-green-100 px-2 py-1 rounded-full">
                                         <CheckCircle className="w-4 h-4" /> Verified
@@ -1077,7 +1079,7 @@ const RoomAllocationPage = () => {
                             </div>
                             {selectedRoom.unlistedKeyHolder.idDocumentUrl && (
                                 <div className="flex justify-between items-center">
-                                    <span className="text-sm text-gray-600">ID Document:</span>
+                                    <span className="body-text">ID Document:</span>
                                     <a 
                                       href={`${API_BASE}${selectedRoom.unlistedKeyHolder.idDocumentUrl}`} 
                                       target="_blank" 
@@ -1103,8 +1105,8 @@ const RoomAllocationPage = () => {
                                   <div key={occupant.id} className="flex items-center justify-between p-3 bg-white rounded-lg border">
                                       <div className="flex items-center space-x-3">
                                           <div>
-                                              <p className="text-sm font-semibold text-gray-900">{occupant.name}</p>
-                                              <p className="text-xs text-gray-500">{occupant.role}</p>
+                                          <p className="card-title text-sm">{occupant.name}</p>
+                                          <p className="small-text">{occupant.role}</p>
                                           </div>
                                       </div>
                                       <div className="flex items-center gap-2">
@@ -1133,7 +1135,7 @@ const RoomAllocationPage = () => {
                   {/* ✅ HIDE ADD GUEST SECTION IF READ ONLY */}
                   {canWrite && (
                     <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-5 border border-blue-200">
-                        <h3 className="font-semibold text-gray-900 text-lg mb-4 flex items-center gap-2"><Plus className="w-5 h-5 text-blue-600" />Add Guest(s)</h3>
+                        <h3 className="section-title text-lg mb-4 flex items-center gap-2"><Plus className="w-5 h-5 text-blue-600" />Add Guest(s)</h3>
                         {availableGuestsForSelection.length > 0 || guestsToAdd.length > 0 ? (
                             <div className={`${isMobile ? 'space-y-3' : 'flex gap-3 items-start'}`}>
                                 <div className={`relative flex-1 ${isMobile && isGuestDropdownOpen ? "pb-60" : ""}`}>
@@ -1158,7 +1160,7 @@ const RoomAllocationPage = () => {
                                                         <Image src={guest.avatar} alt={guest.name} className="w-8 h-8 rounded-full" width={32} height={32} />
                                                         <div>
                                                             <p className="font-semibold text-sm text-gray-800">{guest.name}</p>
-                                                            <p className="text-xs text-gray-500">{guest.side} • {guest.rsvp}</p>
+                                                            <p className="small-text">{guest.side} • {guest.rsvp}</p>
                                                         </div>
                                                     </div>
                                                 )) : <div className="p-4 text-center text-sm text-gray-500">No matching guests found.</div>}
@@ -1175,7 +1177,7 @@ const RoomAllocationPage = () => {
                   )}
 
                   <div className="bg-gray-50 rounded-lg p-4 mt-4">
-                      <h3 className="font-semibold text-gray-900 mb-3 flex items-center gap-2">🔑 Key Management</h3>
+                  <h3 className="section-title text-lg mb-3 flex items-center gap-2">🔑 Key Management</h3>
                       <div className="flex flex-col gap-2">
                           <label htmlFor="key-provider" className="text-sm font-medium text-gray-700">Keys Provided To</label>
                           <Tooltip title={!canWrite ? disabledTooltip : ""}>
@@ -1222,7 +1224,7 @@ const RoomAllocationPage = () => {
         >
           <div className="bg-white rounded-xl max-w-md w-full shadow-2xl">
             <div className="p-6">
-              <h3 className="text-lg font-semibold text-gray-900">Unlisted Guest Information</h3>
+            <h3 className="section-title text-lg">Unlisted Guest Information</h3>
               <p className="text-sm text-gray-500 mt-1">Provide details for the person receiving the keys.</p>
             </div>
             <div className="p-6 pt-0 space-y-4">
@@ -1236,11 +1238,11 @@ const RoomAllocationPage = () => {
               </div>
             </div>
             <div className="px-6 pb-4">
-              <label className="text-sm font-medium text-gray-700">Verification</label>
+            <label className="label-text">Verification</label>
               <div className="mt-2 flex items-center justify-between p-3 bg-gray-50 rounded-lg border">
                   <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-gray-800">{unlistedGuestInfo.idVerified ? "ID Verified" : "Awaiting Verification"}</p>
-                      {unlistedGuestInfo.idDocument ? <p className="text-xs text-green-700 truncate" title={unlistedGuestInfo.idDocument.name}>{unlistedGuestInfo.idDocument.name}</p> : <p className="text-xs text-gray-500">No document uploaded.</p>}
+                      {unlistedGuestInfo.idDocument ? <p className="text-xs text-green-700 truncate" title={unlistedGuestInfo.idDocument.name}>{unlistedGuestInfo.idDocument.name}</p> : <p className="small-text">No document uploaded.</p>}
                   </div>
                   <button onClick={() => fileInputRef.current?.click()} className="ml-4 px-3 py-1 text-sm font-medium text-blue-600 bg-blue-100 rounded-md hover:bg-blue-200 disabled:bg-gray-200 disabled:text-gray-500" disabled={!unlistedGuestInfo.name.trim()}>
                       {unlistedGuestInfo.idDocument ? 'Change' : 'Upload ID'}

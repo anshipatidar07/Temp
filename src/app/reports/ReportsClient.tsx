@@ -252,7 +252,7 @@ const [isLoading, setIsLoading] = useState(false);
 
   const renderSideSelection = () => (
     <div className="space-y-2 mt-2 mb-2">
-      <p className="text-sm font-medium text-gray-700">Report For:</p>
+      <p className="label-text">Report For:</p>
       <div className="space-y-2">
         <label className="flex items-center cursor-pointer group">
           <input
@@ -263,7 +263,7 @@ const [isLoading, setIsLoading] = useState(false);
             onChange={() => handleGuestSideChange('bride')}
             className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
           />
-          <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+          <span className="ml-2 small-text group-hover:text-gray-800">
             Bride Side
           </span>
         </label>
@@ -277,7 +277,7 @@ const [isLoading, setIsLoading] = useState(false);
             onChange={() => handleGuestSideChange('groom')}
             className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
           />
-          <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+          <span className="ml-2 small-text group-hover:text-gray-800">
             Groom Side
           </span>
         </label>
@@ -291,7 +291,7 @@ const [isLoading, setIsLoading] = useState(false);
             onChange={() => handleGuestSideChange('combined')}
             className="w-4 h-4 text-blue-600 border-gray-300 focus:ring-blue-500"
           />
-          <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+          <span className="ml-2 small-text group-hover:text-gray-800">
             Combined
           </span>
         </label>
@@ -308,8 +308,7 @@ const [isLoading, setIsLoading] = useState(false);
       <div className="max-w-4xl mx-auto p-4 sm:p-6">
         {/* Header */}
         <div className="flex items-center mb-6 sm:mb-8">
-           
-          <h1 className="text-2xl sm:text-3xl font-medium text-gray-900">
+          <h1 className="page-title">
             Reports
           </h1>
         </div>
@@ -320,7 +319,7 @@ const [isLoading, setIsLoading] = useState(false);
             
             {/* Report Type Section */}
             <div className="flex-1">
-              <h2 className="text-base sm:text-lg font-medium text-gray-900 mb-4">
+              <h2 className="section-title mb-4">
                 Report Type
               </h2>
               
@@ -350,7 +349,7 @@ const [isLoading, setIsLoading] = useState(false);
 
                     {/* Include Columns Section */}
                     <div className="space-y-2 pt-2">
-                        <p className="text-sm font-medium text-gray-700">Include Columns:</p>
+                        <p className="label-text">Include Columns:</p>
                         <label className="flex items-center cursor-pointer group">
                         <input
                             type="checkbox"
@@ -358,7 +357,7 @@ const [isLoading, setIsLoading] = useState(false);
                             onChange={(e) => handleGuestListColumnChange('rsvpStatus')(e.target.checked)}
                             className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                         />
-                        <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                        <span className="ml-2 small-text group-hover:text-gray-800">
                             RSVP Status
                         </span>
                         </label>
@@ -369,7 +368,7 @@ const [isLoading, setIsLoading] = useState(false);
                             onChange={(e) => handleGuestListColumnChange('gender')(e.target.checked)}
                             className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                         />
-                        <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                        <span className="ml-2 small-text group-hover:text-gray-800">
                             Gender
                         </span>
                         </label>
@@ -381,7 +380,7 @@ const [isLoading, setIsLoading] = useState(false);
                             onChange={(e) => handleGuestListColumnChange('transports')(e.target.checked)}
                             className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
                         />
-                        <span className="ml-2 text-xs sm:text-sm text-gray-600 group-hover:text-gray-800">
+                        <span className="ml-2 small-text group-hover:text-gray-800">
                             Transports
                         </span>
                         </label>
@@ -444,7 +443,7 @@ const [isLoading, setIsLoading] = useState(false);
 
             {/* Export Options Section */}
             <div className="flex-1">
-              <h2 className="text-base sm:text-lg font-medium text-gray-900 mb-4">
+              <h2 className="section-title mb-4">
                 Export Options
               </h2>
               

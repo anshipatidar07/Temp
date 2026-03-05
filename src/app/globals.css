@@ -58,7 +58,7 @@ html,
 body {
   margin: 0;
   padding: 0;
-  font-family: var(--font-family);
+  font-family: 'Inter', sans-serif;
   background-color: white;
   color: var(--primary-text-color);
 }
@@ -67,3 +67,49 @@ body {
   box-sizing: border-box;
 }
 
+/* ============================= */
+/* 🔥 GLOBAL TYPOGRAPHY SYSTEM  */
+/* ============================= */
+
+@layer components {
+
+  /* PAGE TITLES (Guests, Dashboard) */
+  .page-title {
+    @apply text-3xl md:text-4xl font-bold tracking-tight text-black;
+  }
+
+  /* SECTION TITLES (Key Metrics, Quick Actions, Pending Tasks) */
+  .section-title {
+    @apply text-xl md:text-2xl font-semibold text-gray-800;
+  }
+
+  /* CARD TITLES */
+  .card-title {
+    @apply text-lg font-semibold text-gray-800;
+  }
+
+  /* BODY TEXT */
+  .body-text {
+    @apply text-base text-gray-600;
+  }
+
+  /* SMALL TEXT */
+  .small-text {
+    @apply text-sm text-gray-500;
+  }
+
+  /* METRIC LABELS (dates, statuses, helper text near numbers) */
+  .metric-label {
+    @apply text-sm text-gray-500;
+  }
+
+  /* SMALLER DESCRIPTION TEXT (secondary lines under titles) */
+  .small-description {
+    @apply text-xs text-gray-500;
+  }
+
+  /* LABEL TEXT (like RSVP, filters, table headers) */
+  .label-text {
+    @apply text-sm font-medium text-gray-700;
+  }
+}

@@ -266,7 +266,7 @@
 //                 <p className="text-4xl font-bold text-gray-800">{data.roomsAllocated}</p>
 //               </div>
 //               <div className="bg-white rounded-lg shadow-sm p-6 text-center">
-//                 <p className="text-gray-500 text-sm mb-2">Transport</p>
+//                 <p className="metric-label mb-2">Transport</p>
 //                 <p className="text-4xl font-bold text-gray-800">{data.transportArranged}</p>
 //               </div>
 //             </div>
@@ -709,8 +709,8 @@ const Dashboard: React.FC = () => {
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-4xl font-bold text-gray-800 mb-2">Dashboard</h1>
-            <p className="text-gray-500 text-sm">
+          <h1 className="page-title mb-2">Dashboard</h1>
+          <p className="metric-label">
               {selectedEvent?.startDate
                 ? new Date(selectedEvent.startDate).toLocaleDateString("en-US", {
                     month: "long",
@@ -779,24 +779,24 @@ const Dashboard: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           {/* Left Column */}
           <div className="lg:col-span-3">
-            <h2 className="text-xl font-bold text-gray-800 mb-4">Key Metrics</h2>
+          <h2 className="section-title mb-4">Key Metrics</h2>
             <div className="grid grid-cols-3 gap-4 mb-8">
               <div className="bg-white rounded-lg shadow-sm p-6 text-center">
-                <p className="text-gray-500 text-sm mb-2">Total Guests</p>
+              <p className="metric-label mb-2">Total Guests</p>
                 <p className="text-4xl font-bold text-gray-800">{data.totalGuests}</p>
               </div>
               <div className="bg-white rounded-lg shadow-sm p-6 text-center">
-                <p className="text-gray-500 text-sm mb-2">Rooms Allocated</p>
+              <p className="metric-label mb-2">Rooms Allocated</p>
                 <p className="text-4xl font-bold text-gray-800">{data.roomsAllocated}</p>
               </div>
               <div className="bg-white rounded-lg shadow-sm p-6 text-center">
-                <p className="text-gray-500 text-sm mb-2">Transport</p>
+              <p className="metric-label mb-2">Transport</p>
                 <p className="text-4xl font-bold text-gray-800">{data.transportArranged}</p>
               </div>
             </div>
 
             {/* ✅ PROTECTED QUICK ACTIONS (DESKTOP) */}
-            <h2 className="text-xl font-bold text-gray-800 mb-4">Quick Actions</h2>
+            <h2 className="section-title mb-4">Quick Actions</h2>
             <div className="grid grid-cols-4 gap-4">
               {quickActionButtons.map((action, i) => {
                 // Determine if this specific button should be locked
@@ -839,7 +839,7 @@ const Dashboard: React.FC = () => {
 
           {/* Right Column */}
           <div className="lg:col-span-1">
-            <h2 className="text-xl font-bold text-gray-800 mb-4">Pending Tasks</h2>
+          <h2 className="section-title mb-4">Pending Tasks</h2>
             <div className="bg-white rounded-lg shadow-sm p-4">
               {!showThankYouReminder && !showRsvpReminder && !showRoomReminder && (
                 <div className="text-center py-4 text-gray-500 text-sm">
@@ -860,7 +860,7 @@ const Dashboard: React.FC = () => {
                     </div>
                     <div>
                       <p className="font-semibold text-gray-800 text-sm">Send Thank You Messages</p>
-                      <p className="text-gray-500 text-xs">Your event has ended. Share appreciation.</p>
+                      <p className="small-description">Your event has ended. Share appreciation.</p>
                     </div>
                   </div>
                 </Link>
@@ -879,7 +879,7 @@ const Dashboard: React.FC = () => {
                     </div>
                     <div>
                       <p className="font-semibold text-gray-800 text-sm">Pending RSVP Reminder</p>
-                      <p className="text-gray-500 text-xs">{pendingPercentage}% RSVPs still pending.</p>
+                      <p className="small-description">{pendingPercentage}% RSVPs still pending.</p>
                     </div>
                   </div>
                 </Link>
@@ -898,7 +898,7 @@ const Dashboard: React.FC = () => {
                     </div>
                     <div>
                       <p className="font-semibold text-gray-800 text-sm">Room Allocation Reminder</p>
-                      <p className="text-gray-500 text-xs">{roomPendingPercentage}% guests still need rooms.</p>
+                      <p className="small-description">{roomPendingPercentage}% guests still need rooms.</p>
                     </div>
                   </div>
                 </Link>

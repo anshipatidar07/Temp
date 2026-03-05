@@ -339,7 +339,7 @@ const ScheduleEvents: React.FC = () => {
         <div className="min-h-screen bg-gray-50 flex justify-start lg:justify-center items-start p-4 sm:p-6 md:p-8 lg:pl-[calc(var(--drawer-width,0px)+1rem)]">
             <div className="w-full max-w-5xl bg-white rounded-2xl shadow-sm border border-gray-100 p-6 sm:p-8">
                 <div className="flex flex-col gap-2 mb-6">
-                    <h2 className="text-2xl font-semibold text-gray-800">Sub events Schedule</h2>
+                <h2 className="section-title">Sub events Schedule</h2>
                 </div>
                 <div className="max-h-[70vh] overflow-y-auto pr-1 space-y-4">
                     {subEvents.length > 0 ? (
@@ -361,30 +361,30 @@ const ScheduleEvents: React.FC = () => {
                                 <div className="flex-1 flex flex-col gap-3">
                                     <div>
                                         <div className="flex items-center gap-3">
-                                            <h3 className="text-xl font-semibold text-gray-900">
+                                        <h3 className="card-title text-xl">
                                                 {event.name}
                                             </h3>
                                         </div>
                                         
                                         {/* Date and Time */}
-                                        <p className="text-sm text-gray-500 mt-1">
+                                        <p className="small-text mt-1">
                                             {format(new Date(event.date), "EEEE, MMM d")} • {event.time || "TBD"}
                                         </p>
 
                                         {/* Venue */}
-                                        <p className="text-sm text-gray-500 mt-1">
+                                        <p className="small-text mt-1">
                                             Venue - {event.venue || "TBD"}
                                         </p>
 
                                         {/* Dress Code */}
-                                        <p className="text-sm text-gray-500 mt-2">
+                                        <p className="small-text mt-2">
                                             Dress code - {event.dressCode || "Not specified"}
                                         </p>
                                     </div>
                                     
                                     {event.notes && (
-                                        <div className="bg-white rounded-xl p-3 text-xs text-gray-500 border border-gray-100">
-                                            <p className="font-semibold text-pink-400 mb-1">Notes</p>
+                                        <div className="bg-white rounded-xl p-3 small-text border border-gray-100">
+                                            <p className="label-text text-pink-400 mb-1">Notes</p>
                                             <p className="leading-relaxed">{event.notes}</p>
                                         </div>
                                     )}
@@ -396,8 +396,8 @@ const ScheduleEvents: React.FC = () => {
                             <div className="flex items-center justify-center w-14 h-14 rounded-full bg-pink-50 text-2xl text-pink-500 mb-4">
                                 ✨
                             </div>
-                            <p className="text-gray-700 text-lg font-medium mb-2">No sub-events scheduled yet</p>
-                            <p className="text-gray-500 mb-4">Add your first sub event to build the timeline.</p>
+                            <p className="card-title text-lg mb-2">No sub-events scheduled yet</p>
+                            <p className="body-text mb-4">Add your first sub event to build the timeline.</p>
                             
                             {/* ✅ 5. EMPTY STATE BUTTON (SECURED) - UPDATED STYLE */}
                             <Tooltip title={!canWrite ? disabledTooltip : "Add new sub-event"}>

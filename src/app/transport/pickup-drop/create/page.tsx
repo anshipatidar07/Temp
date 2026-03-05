@@ -1,0 +1,486 @@
+"use client";
+
+import React, { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
+import { useSelector } from "react-redux";
+import { RootState } from "../../../../lib/store";
+import { withAuth } from "../../../../../src/components/withAuth";
+
+type PickupDropDirection = "PICKUP" | "DROP";
+
+interface IOGuest {
+  id: string;
+  first_name: string;
+  last_name: string;
+  side: string;
+}
+
+interface IOTransport {
+  id: string;
+  time: string | null;
+  date: string;
+  point: string | null;
+  type: "Incoming" | "Outgoing" | string;
+  method?: string;
+  guests: IOGuest[];
+}
+
+function CreatePickupDropPage() {
+  const router = useRouter();
+  const { data: session } = useSession();
+  const { selectedEvent } = useSelector((state: RootState) => state.event);
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+  const [direction, setDirection] = useState<PickupDropDirection>("PICKUP");
+  const [pickupPoint, setPickupPoint] = useState("");
+  const [dropPoint, setDropPoint] = useState("");
+  const [date, setDate] = useState("");
+  const [time, setTime] = useState("");
+  const [vehicleNo, setVehicleNo] = useState("");
+  const [vehicleType, setVehicleType] = useState<"CAR" | "BUS">("CAR");
+  const [capacityType, setCapacityType] = useState<"FOUR" | "SIX" | "CUSTOM">("FOUR");
+  const [capacity, setCapacity] = useState<number>(4);
+  const [driverName, setDriverName] = useState("");
+  const [driverPhone, setDriverPhone] = useState("");
+  const [linkedIOId, setLinkedIOId] = useState<string>("");
+
+  const [incomingIO, setIncomingIO] = useState<IOTransport[]>([]);
+  const [outgoingIO, setOutgoingIO] = useState<IOTransport[]>([]);
+  const [selectedGuestIds, setSelectedGuestIds] = useState<string[]>([]);
+  const [guestSearch, setGuestSearch] = useState("");
+
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!selectedEvent?.id || !session?.accessToken) {
+      setLoading(false);
+      return;
+    }
+    fetchIOTransports();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedEvent?.id, session?.accessToken]);
+
+  const fetchIOTransports = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const headers = {
+        Authorization: `Bearer ${session?.accessToken}`,
+        "Cache-Control": "no-cache",
+      };
+
+      const [incomingRes, outgoingRes] = await Promise.all([
+        fetch(`${API_BASE_URL}/api/transport/incoming-outgoing?type=Incoming`, {
+          headers,
+        }),
+        fetch(`${API_BASE_URL}/api/transport/incoming-outgoing?type=Outgoing`, {
+          headers,
+        }),
+      ]);
+
+      if (!incomingRes.ok || !outgoingRes.ok) {
+        throw new Error("Failed to load incoming/outgoing transports");
+      }
+
+      const incomingData = await incomingRes.json();
+      const outgoingData = await outgoingRes.json();
+
+      setIncomingIO(Array.isArray(incomingData) ? incomingData : []);
+      setOutgoingIO(Array.isArray(outgoingData) ? outgoingData : []);
+    } catch (err) {
+      console.error(err);
+      setError("Unable to load incoming/outgoing transports.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const allIOTransports = useMemo(
+    () => [...incomingIO, ...outgoingIO],
+    [incomingIO, outgoingIO]
+  );
+
+  const groupedGuests = useMemo(() => {
+    const groups: {
+      key: string;
+      label: string;
+      ioId: string;
+      guests: IOGuest[];
+      type: string;
+    }[] = [];
+
+    for (const io of allIOTransports) {
+      if (!io.guests || io.guests.length === 0) continue;
+      const label = `${io.type || "Transport"} • ${io.point || "-"} • ${
+        io.time || "TBA"
+      }`;
+      groups.push({
+        key: io.id,
+        label,
+        ioId: io.id,
+        guests: io.guests,
+        type: io.type,
+      });
+    }
+    return groups;
+  }, [allIOTransports]);
+
+  const filteredGuestsByGroup = (guests: IOGuest[]) =>
+    guests.filter((g) =>
+      `${g.first_name} ${g.last_name}`
+        .toLowerCase()
+        .includes(guestSearch.toLowerCase())
+    );
+
+  const toggleGuest = (guestId: string) => {
+    setSelectedGuestIds((prev) =>
+      prev.includes(guestId)
+        ? prev.filter((id) => id !== guestId)
+        : [...prev, guestId]
+    );
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedEvent?.id || !session?.accessToken) return;
+
+    try {
+      setSubmitting(true);
+      setError(null);
+
+      const payload = {
+        eventId: selectedEvent.id,
+        direction,
+        pickupPoint,
+        dropPoint,
+        date,
+        time,
+        vehicleNo,
+        vehicleType,
+        capacityType,
+        capacity,
+        driverName,
+        driverPhone,
+        ioTransportId: linkedIOId || null,
+        guestIds: selectedGuestIds,
+      };
+
+      const res = await fetch(`${API_BASE_URL}/api/pickup-drop`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.accessToken}`,
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error || "Failed to create pickup/drop schedule");
+      }
+
+      router.push("/transport/pickup-drop/list");
+    } catch (err: any) {
+      console.error(err);
+      setError(err.message || "Something went wrong.");
+      setSubmitting(false);
+    }
+  };
+
+  useEffect(() => {
+    if (capacityType === "FOUR") setCapacity(4);
+    if (capacityType === "SIX") setCapacity(6);
+  }, [capacityType]);
+
+  if (!selectedEvent?.id) {
+    return (
+      <div className="min-h-screen flex items-center justify-center text-gray-500">
+        Please select an event first.
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-3 text-gray-500">
+        <div className="w-8 h-8 border-4 border-pink-500 border-t-transparent rounded-full animate-spin" />
+        <p>Loading transport data…</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-6">
+      <div className="bg-white rounded-2xl shadow-lg w-full max-w-5xl border border-gray-100">
+        <div className="px-6 py-4 border-b border-gray-100 flex flex-col md:flex-row md:items-center md:justify-between gap-2">
+          <div>
+            <h1 className="page-title text-2xl">New Pickup / Drop</h1>
+            <p className="small-text">
+              For event: {selectedEvent?.name || "Loading…"}
+            </p>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="space-y-4">
+            {error && (
+              <div className="bg-red-50 text-red-600 text-sm p-3 rounded-lg border border-red-100">
+                {error}
+              </div>
+            )}
+
+            <div>
+              <label className="label-text mb-1 block">Direction</label>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setDirection("PICKUP")}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium border ${
+                    direction === "PICKUP"
+                      ? "bg-emerald-500 text-white border-emerald-500"
+                      : "bg-white text-gray-700 border-gray-300"
+                  }`}
+                >
+                  Pickup
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDirection("DROP")}
+                  className={`px-3 py-2 rounded-lg text-sm font-medium border ${
+                    direction === "DROP"
+                      ? "bg-orange-500 text-white border-orange-500"
+                      : "bg-white text-gray-700 border-gray-300"
+                  }`}
+                >
+                  Drop
+                </button>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-3">
+              <div>
+                <label className="label-text mb-1 block">Pickup Point</label>
+                <input
+                  required
+                  value={pickupPoint}
+                  onChange={(e) => setPickupPoint(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                  placeholder="e.g. Hotel A"
+                />
+              </div>
+              <div>
+                <label className="label-text mb-1 block">Drop Point</label>
+                <input
+                  required
+                  value={dropPoint}
+                  onChange={(e) => setDropPoint(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                  placeholder="e.g. Venue"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label-text mb-1 block">Date</label>
+                <input
+                  required
+                  type="date"
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                />
+              </div>
+              <div>
+                <label className="label-text mb-1 block">Time</label>
+                <input
+                  required
+                  type="time"
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label-text mb-1 block">Vehicle Number</label>
+                <input
+                  required
+                  value={vehicleNo}
+                  onChange={(e) => setVehicleNo(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                  placeholder="e.g. MH 01 AB 1234"
+                />
+              </div>
+              <div>
+                <label className="label-text mb-1 block">Vehicle Type</label>
+                <select
+                  value={vehicleType}
+                  onChange={(e) => setVehicleType(e.target.value as "CAR" | "BUS")}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                >
+                  <option value="CAR">Car</option>
+                  <option value="BUS">Bus</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label-text mb-1 block">Capacity Type</label>
+                <select
+                  value={capacityType}
+                  onChange={(e) =>
+                    setCapacityType(e.target.value as "FOUR" | "SIX" | "CUSTOM")
+                  }
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+                >
+                  <option value="FOUR">4 seats</option>
+                  <option value="SIX">6 seats</option>
+                  <option value="CUSTOM">Custom</option>
+                </select>
+              </div>
+              <div>
+                <label className="label-text mb-1 block">Capacity</label>
+                <input
+                  required
+                  type="number"
+                  min={1}
+                  value={capacity}
+                  onChange={(e) => setCapacity(Number(e.target.value) || 0)}
+                  disabled={capacityType !== "CUSTOM"}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="label-text mb-1 block">Driver Name</label>
+                <input
+                  required
+                  value={driverName}
+                  onChange={(e) => setDriverName(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                  placeholder="e.g. Ramesh"
+                />
+              </div>
+              <div>
+                <label className="label-text mb-1 block">Driver Phone</label>
+                <input
+                  required
+                  value={driverPhone}
+                  onChange={(e) => setDriverPhone(e.target.value)}
+                  className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm"
+                  placeholder="e.g. 9876543210"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="label-text mb-1 block">
+                Link to Arrival / Departure (optional)
+              </label>
+              <select
+                value={linkedIOId}
+                onChange={(e) => setLinkedIOId(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white"
+              >
+                <option value="">Not linked</option>
+                {allIOTransports.map((io) => (
+                  <option key={io.id} value={io.id}>
+                    {io.type} • {io.point || "-"} • {io.time || "TBA"}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <label className="label-text mb-1 block">
+                Guests grouped by Incoming / Outgoing
+              </label>
+              <input
+                type="text"
+                value={guestSearch}
+                onChange={(e) => setGuestSearch(e.target.value)}
+                placeholder="Search guest by name…"
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm mb-3"
+              />
+              <div className="max-h-[460px] overflow-y-auto space-y-3 border border-gray-100 rounded-lg p-2 bg-gray-50">
+                {groupedGuests.length === 0 ? (
+                  <p className="small-text text-gray-500 text-center py-6">
+                    No incoming or outgoing transports with guests found.
+                  </p>
+                ) : (
+                  groupedGuests.map((group) => {
+                    const guests = filteredGuestsByGroup(group.guests);
+                    if (guests.length === 0) return null;
+                    return (
+                      <div
+                        key={group.key}
+                        className="bg-white rounded-lg border border-gray-200 p-3"
+                      >
+                        <p className="small-text font-semibold mb-2">
+                          {group.label}
+                        </p>
+                        <div className="space-y-1">
+                          {guests.map((g) => {
+                            const checked = selectedGuestIds.includes(g.id);
+                            return (
+                              <label
+                                key={g.id}
+                                className="flex items-center gap-2 text-xs cursor-pointer"
+                              >
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => toggleGuest(g.id)}
+                                  className="w-3 h-3"
+                                />
+                                <span className="truncate">
+                                  {g.first_name} {g.last_name} • {g.side}
+                                </span>
+                              </label>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-800"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-6 py-2 bg-pink-500 hover:bg-pink-600 text-white rounded-lg text-sm font-semibold shadow-sm disabled:opacity-60"
+              >
+                {submitting ? "Saving…" : "Save Pickup / Drop"}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+export default withAuth(CreatePickupDropPage);
+

@@ -504,8 +504,7 @@ const EventList: React.FC = () => {
 
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">My Events</h1>
-          
+        <h1 className="page-title">My Events</h1>          
           {/* ✅ RBAC: Disable Add Button */}
           <button
             onClick={handleAddNewWedding}
@@ -550,7 +549,7 @@ const EventList: React.FC = () => {
         {/* Events Grid */}
         {filteredEvents.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-gray-500 text-lg">
+            <p className="body-text text-lg">
               {searchQuery
                 ? "No events match your search."
                 : "No events created yet."}
@@ -596,7 +595,7 @@ const EventList: React.FC = () => {
                   {/* Event Details */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-start justify-between gap-2">
-                      <h3 className="font-semibold text-gray-900 text-base truncate">
+                    <h3 className="card-title truncate">
                         {event.name}
                       </h3>
                       {/* Active Indicator */}
@@ -606,7 +605,7 @@ const EventList: React.FC = () => {
                         )}`}
                       ></div>
                     </div>
-                    <p className="text-sm text-gray-500 mt-1">
+                    <p className="small-text mt-1">
                       {event.startDate
                         ? new Date(event.startDate).toLocaleDateString("en-GB")
                         : "Date not set"}
@@ -624,8 +623,8 @@ const EventList: React.FC = () => {
                   <div className="w-12 h-12 bg-gray-200 rounded-full flex items-center justify-center mb-3">
                     <span className="text-2xl text-gray-400">+</span>
                   </div>
-                  <p className="text-gray-400 font-medium">Add New Event</p>
-                  <p className="text-xs text-gray-400 mt-1">(Restricted)</p>
+                  <p className="card-title text-gray-400">Add New Event</p>
+                  <p className="small-text text-gray-400 mt-1">(Restricted)</p>
                 </div>
               </div>
             ) : (
@@ -638,7 +637,7 @@ const EventList: React.FC = () => {
                   <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mb-3 group-hover:bg-gray-200 transition-colors">
                     <span className="text-2xl text-gray-600">+</span>
                   </div>
-                  <p className="text-gray-600 font-medium">Add New Event</p>
+                  <p className="card-title text-gray-600">Add New Event</p>
                 </div>
               </Link>
             )}

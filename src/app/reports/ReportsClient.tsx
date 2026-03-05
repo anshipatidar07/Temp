@@ -62,6 +62,7 @@ const [isLoading, setIsLoading] = useState(false);
   });
 
   const selectedEvent = useSelector((state: RootState) => state.event.selectedEvent);
+  const isWedding = selectedEvent?.isWedding;
   const { data: session } = useSession();
   const router = useRouter();
 
@@ -164,14 +165,14 @@ const [isLoading, setIsLoading] = useState(false);
         eventId: selectedEvent.id,
         accessToken: session.accessToken,
         transportationDetail: reportState.transportationDetail,
-        guestSideSelection: guestSideSelection, 
+        guestSideSelection: isWedding ? guestSideSelection : "combined",
       };
 
       // Add Guest List specific parameters
       if (reportType === 'guestList') {
         baseParams.showRsvpStatus = String(guestListColumns.rsvpStatus);
         baseParams.showGender = String(guestListColumns.gender);
-        baseParams.showGuestSide = String(guestListColumns.guestSide);
+       baseParams.showGuestSide = isWedding ? String(guestListColumns.guestSide) : "false";
         baseParams.showTransports = String(guestListColumns.transports);
       }
 
@@ -345,7 +346,7 @@ const [isLoading, setIsLoading] = useState(false);
                   <div className="ml-6 border-l-2 border-gray-200 pl-3 space-y-4">
                     
                     {/* Side Selection */}
-                    {renderSideSelection()}
+                    {isWedding && renderSideSelection()}
 
                     {/* Include Columns Section */}
                     <div className="space-y-2 pt-2">
@@ -406,7 +407,7 @@ const [isLoading, setIsLoading] = useState(false);
                 {/* Room Allocation Specific Options */}
                 {reportState.reportType === 'roomAllocation' && (
                     <div className="ml-6 border-l-2 border-gray-200 pl-3">
-                      {renderSideSelection()}
+                      {isWedding && renderSideSelection()}
                     </div>
                 )}
 
@@ -429,7 +430,7 @@ const [isLoading, setIsLoading] = useState(false);
                   {/* Transportation Specific Options */}
                   {reportState.reportType === 'transportationSchedules' && (
                     <div className="ml-6 border-l-2 border-gray-200 pl-3">
-                       {renderSideSelection()}
+                       {isWedding && renderSideSelection()}
                     </div>
                   )}
                 </div>

@@ -79,6 +79,7 @@ const CreateSingleGuest: React.FC = () => {
   const isEditMode = Boolean(guestId) && !isViewMode;
 
   const selectedEvent = useSelector((state: RootState) => state.event.selectedEvent);
+  const isWedding = selectedEvent?.isWedding;
   const { data: session } = useSession();
 
   // ✅ RBAC Logic
@@ -229,7 +230,7 @@ const CreateSingleGuest: React.FC = () => {
       first_name: formData.firstName,
       last_name: formData.lastName,
       gender: formData.gender,
-      side: formData.side,
+     side: isWedding ? formData.side : "None",
       phoneNo: formData.phoneCountryCode + formData.phoneNumber,
       whatsappNo: formData.whatsappCountryCode + formData.whatsappNumber,
       is_family_head: formData.isFamilyHead,
@@ -482,6 +483,7 @@ const CreateSingleGuest: React.FC = () => {
             </div>
 
             {/* Side */}
+            {isWedding && (
             <div>
               <label className="block text-sm font-medium mb-1">Side <span className="text-red-500">*</span></label>
               <select 
@@ -496,6 +498,7 @@ const CreateSingleGuest: React.FC = () => {
                 <option value="Bride">Bride</option><option value="Groom">Groom</option>
               </select>
             </div>
+            )}
 
             {/* Kids */}
             <div>

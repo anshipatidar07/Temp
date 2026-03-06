@@ -6,6 +6,8 @@ import { useSession } from "next-auth/react";
 import { useSelector } from "react-redux";
 import { RootState } from "../../../../lib/store";
 import { withAuth } from "../../../../../src/components/withAuth";
+import { useTheme, useMediaQuery } from "@mui/material";
+import { PickupDropListSkeleton } from "../../../../components/ui/skeletons/pickup-drop-list-skeleton";
 
 type PickupDropDirection = "PICKUP" | "DROP";
 
@@ -53,18 +55,21 @@ function PickupDropListPage({
   const API_BASE_URL =
     process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
+  const theme = useTheme();
+  const isMobileView = useMediaQuery(theme.breakpoints.down("md"));
+
   const [items, setItems] = useState<PickupDropItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const directionFilter = fixedDirection || "";
+  const isPickup = fixedDirection === "PICKUP";
 
   useEffect(() => {
     if (!selectedEvent?.id || !session?.accessToken) {
       setLoading(false);
       return;
     }
-
     fetchPickupDrop();
   }, [selectedEvent?.id, session?.accessToken]);
 
@@ -72,10 +77,7 @@ function PickupDropListPage({
     try {
       setLoading(true);
 
-      const params = new URLSearchParams({
-        eventId: selectedEvent!.id,
-      });
-
+      const params = new URLSearchParams({ eventId: selectedEvent!.id });
       if (directionFilter) params.append("direction", directionFilter);
 
       const res = await fetch(
@@ -83,9 +85,12 @@ function PickupDropListPage({
         {
           headers: {
             Authorization: `Bearer ${session?.accessToken}`,
+            "Cache-Control": "no-cache",
           },
         }
       );
+
+      if (!res.ok) throw new Error("Failed to fetch");
 
       const data = await res.json();
       setItems(Array.isArray(data) ? data : []);
@@ -103,92 +108,188 @@ function PickupDropListPage({
       day: "numeric",
     });
 
-  if (loading)
+    if (loading) return <PickupDropListSkeleton />;
+
+  if (error)
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        Loading...
+      <div className="flex justify-center items-center min-h-screen text-red-500">
+        {error}
       </div>
     );
 
   if (!selectedEvent?.id)
     return (
-      <div className="flex items-center justify-center min-h-screen">
-        Select event first
+      <div className="flex justify-center items-center min-h-screen text-gray-500">
+        Select an event first
       </div>
     );
 
   return (
     <div
-      className="min-h-screen bg-[#F4F6F8]"
-      style={{ marginLeft: "var(--drawer-width,240px)", padding: "32px" }}
+      className="min-h-screen bg-[#F4F6F8] transition-all duration-300"
+      style={{
+        marginLeft: isMobileView ? 0 : "var(--drawer-width, 240px)",
+        padding: isMobileView ? "16px" : "32px",
+      }}
     >
       <div className="max-w-6xl mx-auto">
 
-        <div className="flex justify-between mb-6">
-          <h1 className="text-xl font-semibold">
-            {fixedDirection === "PICKUP" ? "Pickup Transport" : "Drop Transport"}
-          </h1>
+        {/* Page Header */}
+        <div className="flex justify-between items-center mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-gray-800">
+              {isPickup ? "Pickup Arrivals" : "Drop Departures"}
+            </h1>
+            <p className="text-gray-500 text-sm mt-1">
+              {isPickup
+                ? "Manage all guest pickup schedules"
+                : "Manage all guest drop-off schedules"}
+            </p>
+          </div>
 
           <Link
-            href={
-              fixedDirection === "PICKUP"
-                ? "/transport/pickup/create"
-                : "/transport/drop/create"
-            }
-            className="bg-pink-500 text-white px-4 py-2 rounded-lg text-sm"
+            href={isPickup ? "/transport/pickup/create" : "/transport/drop/create"}
+            className="bg-pink-500 hover:bg-pink-600 text-white px-5 py-2 rounded-lg font-medium shadow-sm transition-colors"
           >
-            + Add
+            + Create New
           </Link>
         </div>
 
-        {items.length === 0 ? (
-          <div className="bg-white p-10 rounded-lg text-center">
-            No schedules created
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-
-            {items.map((item) => (
-              <div
+        {/* Cards Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {items.length === 0 ? (
+            <div className="col-span-full text-center py-12 bg-white rounded-xl border border-dashed border-gray-300">
+              <p className="text-gray-400">No schedules created yet.</p>
+            </div>
+          ) : (
+            items.map((item) => (
+              <PickupDropCard
                 key={item.id}
-                className="bg-white rounded-xl border border-gray-200 p-5"
-              >
-                <h3 className="font-semibold mb-1">
-                  {item.pickupPoint} → {item.dropPoint}
-                </h3>
+                data={item}
+                isPickup={isPickup}
+                formatDate={formatDate}
+              />
+            ))
+          )}
+        </div>
 
-                <p className="text-sm text-gray-500">
-                  {formatDate(item.date)} • {item.time}
-                </p>
-
-                <p className="text-sm mt-2">
-                  {item.vehicleType} • {item.vehicleNo} • Capacity{" "}
-                  {item.capacity}
-                </p>
-
-                <p className="text-sm">
-                  Driver: {item.driverName} ({item.driverPhone})
-                </p>
-
-                <p className="text-sm mt-3 font-medium">
-                  Guests ({item.guests.length})
-                </p>
-
-                <div className="mt-2 space-y-1 max-h-28 overflow-y-auto">
-                  {item.guests.map((g) => (
-                    <div key={g.id} className="text-xs">
-                      {g.first_name} {g.last_name}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            ))}
-
-          </div>
-        )}
       </div>
     </div>
   );
 }
+
+/* ─── Card Component ─────────────────────────────────────────────────────── */
+
+const PickupDropCard = ({
+  data,
+  isPickup,
+  formatDate,
+}: {
+  data: PickupDropItem;
+  isPickup: boolean;
+  formatDate: (d: string) => string;
+}) => {
+
+  const getVehicleLabel = (type: string) => {
+    switch (type) {
+      case "BUS": return "🚌 Bus";
+      case "CAR": return "🚗 Car";
+      default: return type;
+    }
+  };
+
+  const badgeColor = isPickup
+    ? "bg-pink-50 text-pink-700 border-pink-100"
+    : "bg-purple-50 text-purple-700 border-purple-100";
+
+  const editBgColor = isPickup
+    ? "bg-pink-500 hover:bg-pink-600"
+    : "bg-purple-600 hover:bg-purple-700";
+
+  return (
+    <div className="bg-white rounded-xl shadow-sm border border-gray-200 hover:shadow-md transition-shadow flex flex-col h-full">
+
+      {/* Header */}
+      <div className="p-5 border-b border-gray-100">
+        <div className="flex justify-between items-start mb-2">
+          <h3 className="font-bold text-gray-800 text-lg leading-tight">
+            {isPickup ? data.pickupPoint : data.dropPoint}
+          </h3>
+          <span className={`text-xs px-2 py-1 rounded border font-medium ${badgeColor}`}>
+            {isPickup ? "Pickup" : "Drop"}
+          </span>
+        </div>
+
+        <div className="text-sm text-gray-500 flex items-center gap-2 mt-2 flex-wrap">
+          <span>📅 {formatDate(data.date)}</span>
+          <span className="w-1 h-1 bg-gray-300 rounded-full" />
+          <span>⏰ {data.time || "TBA"}</span>
+          <span className="w-1 h-1 bg-gray-300 rounded-full" />
+          <span>{getVehicleLabel(data.vehicleType)}</span>
+        </div>
+      </div>
+
+      {/* Body */}
+      <div className="p-5 flex-grow">
+
+        {/* Vehicle & Driver Info */}
+        <div className="mb-4 space-y-1">
+          <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">
+            Vehicle Details
+          </p>
+          <p className="text-sm text-gray-600">
+            🔢 {data.vehicleNo} &nbsp;•&nbsp; Capacity: {data.capacity}
+          </p>
+          <p className="text-sm text-gray-600">
+            👤 {data.driverName}
+            {data.driverPhone && (
+              <span className="text-gray-400"> · {data.driverPhone}</span>
+            )}
+          </p>
+        </div>
+
+        {/* Guests */}
+        <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3">
+          Passengers ({data.guests.length})
+        </p>
+
+        <div className="space-y-2 max-h-40 overflow-y-auto pr-1">
+          {data.guests.length > 0 ? (
+            data.guests.map((guest) => (
+              <div key={guest.id} className="flex items-center gap-2">
+                <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center text-xs text-gray-600 font-bold flex-shrink-0">
+                  {guest.first_name[0]}
+                </div>
+                <span className="text-sm text-gray-700 truncate">
+                  {guest.first_name} {guest.last_name}
+                </span>
+              </div>
+            ))
+          ) : (
+            <p className="text-sm text-gray-400 italic">No passengers assigned</p>
+          )}
+        </div>
+      </div>
+
+      {/* Footer */}
+      <div className="p-4 bg-gray-50 border-t border-gray-100 rounded-b-xl grid grid-cols-2 gap-3">
+        <Link
+          href={`/transport/${isPickup ? "pickup" : "drop"}/${data.id}/view`}
+          className="flex items-center justify-center px-4 py-2 bg-white border border-gray-300 text-gray-700 text-sm font-medium rounded-lg hover:bg-gray-100 transition-colors"
+        >
+          View Details
+        </Link>
+
+        <Link
+          href={`/transport/${isPickup ? "pickup" : "drop"}/${data.id}/edit`}
+          className={`flex items-center justify-center px-4 py-2 text-white text-sm font-medium rounded-lg transition-colors ${editBgColor}`}
+        >
+          Edit
+        </Link>
+      </div>
+
+    </div>
+  );
+};
 
 export default withAuth(PickupDropListPage);

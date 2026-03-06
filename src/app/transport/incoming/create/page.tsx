@@ -7,6 +7,7 @@ import { useSession } from "next-auth/react";
 import { useSelector } from "react-redux";
 import { withAuth } from "../../../../../src/components/withAuth";
 import { RootState } from "../../../../lib/store";
+import { EditIncomingSkeleton } from "../../../../components/ui/skeletons/edit-incoming-skeleton";
 
 interface Guest {
   id: string;
@@ -112,8 +113,7 @@ function CreateIncomingPage() {
       };
 
       const res = await fetch(
-        `${API_BASE_URL}/api/transport/incoming-outgoing/create`,
-        {
+        `${API_BASE_URL}/api/transport/incoming-outgoing/create/${selectedEvent?.id}`,        {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -142,7 +142,9 @@ function CreateIncomingPage() {
         .includes(guestSearch.toLowerCase())
     )
     .filter((g) => !selectedGuestIds.includes(g.id));
-
+  
+    if (loading) return <EditIncomingSkeleton />;
+    
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-6">
       <div className="bg-white rounded-xl shadow-lg w-full max-w-lg border border-gray-100">

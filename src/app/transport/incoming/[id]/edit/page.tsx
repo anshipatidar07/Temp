@@ -1,3 +1,4 @@
+
 "use client";
 
 import React, { useState, useEffect, useRef } from "react";
@@ -6,6 +7,8 @@ import { useSession } from "next-auth/react";
 import { useSelector } from "react-redux";
 import { withAuth } from "../../../../../components/withAuth";
 import { RootState } from "../../../../../lib/store";
+import { EditIncomingSkeleton } from "../../../../../components/ui/skeletons/edit-incoming-skeleton";
+
 
 interface Guest {
   id: string;
@@ -21,12 +24,14 @@ function EditIncomingPage() {
 
   const { data: session } = useSession();
   const selectedEvent = useSelector((state: RootState) => state.event.selectedEvent);
+
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
   const [point, setPoint] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
   const [method, setMethod] = useState("");
+
   const [selectedGuestIds, setSelectedGuestIds] = useState<string[]>([]);
   const [guests, setGuests] = useState<Guest[]>([]);
 
@@ -34,25 +39,32 @@ function EditIncomingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Dropdown states
   const [isGuestDropdownOpen, setIsGuestDropdownOpen] = useState(false);
   const [guestSearch, setGuestSearch] = useState("");
+
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  // Close dropdown when clicking outside
+  // Close dropdown
   useEffect(() => {
     const handleClickOutside = (event: any) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
         setIsGuestDropdownOpen(false);
       }
     };
+
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Load transport + guests
   useEffect(() => {
-    if (id) fetchTransport();
-    if (selectedEvent?.id && session?.accessToken) fetchGuests();
+    if (!id) return;
+
+    fetchTransport();
+
+    if (selectedEvent?.id && session?.accessToken) {
+      fetchGuests();
+    }
   }, [id, selectedEvent?.id, session?.accessToken]);
 
   const fetchTransport = async () => {
@@ -74,7 +86,7 @@ function EditIncomingPage() {
       setTime(data.time || "");
       setMethod(data.method || "");
       setDate(data.date ? data.date.split("T")[0] : "");
-      setSelectedGuestIds(data.guests.map((g: any) => g.id));
+      setSelectedGuestIds(data.guests?.map((g: any) => g.id) || []);
     } catch (err) {
       setError("Failed to load transport details.");
     } finally {
@@ -105,6 +117,7 @@ function EditIncomingPage() {
           last_name: g.last_name || g.surname || "",
           phoneNo: g.phoneNo || ""
         }));
+
         setGuests(mappedGuests);
       }
     } catch (err) {
@@ -113,19 +126,20 @@ function EditIncomingPage() {
   };
 
   const removeGuest = (idToRemove: string) => {
-    setSelectedGuestIds(selectedGuestIds.filter(id => id !== idToRemove));
+    setSelectedGuestIds((prev) => prev.filter((id) => id !== idToRemove));
   };
 
   const filteredGuests = guests
-    .filter(g =>
+    .filter((g) =>
       `${g.first_name} ${g.last_name}`
         .toLowerCase()
         .includes(guestSearch.toLowerCase())
     )
-    .filter(g => !selectedGuestIds.includes(g.id));
+    .filter((g) => !selectedGuestIds.includes(g.id));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
     setSubmitting(true);
     setError(null);
 
@@ -163,20 +177,16 @@ function EditIncomingPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex justify-center items-center min-h-screen text-gray-500">
-        Loading transport details...
-      </div>
-    );
-  }
+  if (loading) return <EditIncomingSkeleton />;
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-6">
       <div className="bg-white rounded-xl shadow-lg w-full max-w-lg border border-gray-100">
-        
+
         <div className="bg-blue-600 px-6 py-4">
-          <h1 className="text-xl font-bold text-white">✏️ Edit Incoming Arrival</h1>
+          <h1 className="text-xl font-bold text-white">
+            ✏️ Edit Incoming Arrival
+          </h1>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
@@ -217,6 +227,7 @@ function EditIncomingPage() {
               onChange={(e) => setDate(e.target.value)}
               className="w-full px-4 py-2 border border-gray-300 rounded-lg"
             />
+
             <input
               required
               type="time"
@@ -226,7 +237,7 @@ function EditIncomingPage() {
             />
           </div>
 
-          {/* Searchable Guest Dropdown */}
+          {/* Guest dropdown */}
           <div className="relative" ref={dropdownRef}>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Select Guests
@@ -239,12 +250,14 @@ function EditIncomingPage() {
               {selectedGuestIds.length > 0 ? (
                 selectedGuestIds.map((gid) => {
                   const guest = guests.find((g) => g.id === gid);
+
                   return (
                     <span
                       key={gid}
                       className="flex items-center gap-1 bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-sm"
                     >
                       {guest?.first_name} {guest?.last_name}
+
                       <button
                         type="button"
                         onClick={(e) => {
@@ -258,12 +271,15 @@ function EditIncomingPage() {
                   );
                 })
               ) : (
-                <span className="text-gray-400 text-sm">Select guests...</span>
+                <span className="text-gray-400 text-sm">
+                  Select guests...
+                </span>
               )}
             </div>
 
             {isGuestDropdownOpen && (
               <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 flex flex-col">
+
                 <div className="p-2 border-b">
                   <input
                     type="text"
@@ -275,12 +291,13 @@ function EditIncomingPage() {
                 </div>
 
                 <div className="overflow-y-auto">
+
                   {filteredGuests.length > 0 ? (
                     filteredGuests.map((guest) => (
                       <div
                         key={guest.id}
                         onClick={() => {
-                          setSelectedGuestIds([...selectedGuestIds, guest.id]);
+                          setSelectedGuestIds((prev) => [...prev, guest.id]);
                           setGuestSearch("");
                         }}
                         className="p-3 cursor-pointer hover:bg-gray-100"
@@ -288,6 +305,7 @@ function EditIncomingPage() {
                         <p className="font-semibold text-sm">
                           {guest.first_name} {guest.last_name}
                         </p>
+
                         {guest.phoneNo && (
                           <p className="text-xs text-gray-500">
                             {guest.phoneNo}
@@ -300,6 +318,7 @@ function EditIncomingPage() {
                       No matching guests
                     </div>
                   )}
+
                 </div>
               </div>
             )}
@@ -313,6 +332,7 @@ function EditIncomingPage() {
             >
               Cancel
             </button>
+
             <button
               type="submit"
               disabled={submitting}

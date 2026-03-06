@@ -1,196 +1,13 @@
-// "use client";
-// import React, { useEffect, useState } from 'react';
-// import { useRouter } from 'next/navigation';
-// import { useSession } from "next-auth/react";
-
-// // --- Types based on your Prisma Model ---
-// interface Guest {
-//   id: string;
-//   first_name: string;
-//   last_name: string;
-//   phoneNo: string | null;
-// }
-
-// interface Transport {
-//   id: string;
-//   time: string | null;
-//   date: string;
-//   point: string | null;
-//   type: 'Incoming' | 'Outgoing';
-//   guests: Guest[];
-// }
-
-// const TransportDashboard: React.FC = () => {
-//   const [incomingList, setIncomingList] = useState<Transport[]>([]);
-//   const [outgoingList, setOutgoingList] = useState<Transport[]>([]);
-//   const [loading, setLoading] = useState<boolean>(true);
-//   const [error, setError] = useState<string | null>(null);
-
-//   const router = useRouter();
-//   const { data: session } = useSession();
-
-//   useEffect(() => {
-//     fetchTransports();
-//   }, []);
-
-//   const fetchTransports = async () => {
-//     try {
-//       setLoading(true);
-//       const response = await fetch('http://localhost:5000/api/transport/incoming-outgoing',
-//         {
-//           headers: {
-//             Authorization: `Bearer ${session?.accessToken}`,
-//             "Cache-Control": "no-cache",
-//           },
-//         }
-//       );
-
-//       if (!response.ok) {
-//         throw new Error('Failed to fetch data');
-//       }
-
-//       const data: Transport[] = await response.json();
-
-//       setIncomingList(data.filter((t) => t.type === 'Incoming'));
-//       setOutgoingList(data.filter((t) => t.type === 'Outgoing'));
-//     } catch (err) {
-//       console.error(err);
-//       setError('Could not load transport details.');
-//     } finally {
-//       setLoading(false);
-//     }
-//   };
-
-//   const formatDate = (dateString: string) => {
-//     if (!dateString) return '-';
-//     return new Date(dateString).toLocaleDateString(undefined, {
-//       weekday: 'short',
-//       month: 'short',
-//       day: 'numeric',
-//     });
-//   };
-
-//   if (loading) return <div className="p-8 text-center">Loading transports...</div>;
-//   if (error) return <div className="p-8 text-center text-red-500">{error}</div>;
-
-//   return (
-//     <div className="min-h-screen bg-gray-50 p-8">
-//       <h1 className="text-3xl font-bold text-gray-800 mb-8">Transport Dashboard</h1>
-
-//       {/* ✅ 2 x 2 GRID */}
-//       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-
-//         {/* ================= INCOMING ================= */}
-//         <TransportCard
-//           title="✈️ Incoming Arrivals"
-//           count={incomingList.length}
-//           color="blue"
-//           viewAllRoute="incoming/list"
-//           data={incomingList.slice(0, 3)}
-//           formatDate={formatDate}
-//         />
-
-//         {/* ================= OUTGOING ================= */}
-//         <TransportCard
-//           title="🚗 Outgoing Departures"
-//           count={outgoingList.length}
-//           color="blue"
-//           viewAllRoute="outgoing/list"
-//           data={outgoingList.slice(0, 3)}
-//           formatDate={formatDate}
-//         />
-
-//         {/* ================= SCHEDULED PICKUP ================= */}
-//         <TransportCard
-//           title="📦 Scheduled Pickup"
-//           count={incomingList.length}
-//           color="green"
-//           viewAllRoute="/pickup/list"
-//           data={incomingList.slice(0, 3)}
-//           formatDate={formatDate}
-//         />
-
-//         {/* ================= SCHEDULED DROP ================= */}
-//         <TransportCard
-//           title="📤 Scheduled Drop"
-//           count={outgoingList.length}
-//           color="purple"
-//           viewAllRoute="/drop/list"
-//           data={outgoingList.slice(0, 3)}
-//           formatDate={formatDate}
-//         />
-
-//       </div>
-//     </div>
-//   );
-// };
-
-// /* ===================== REUSABLE CARD ===================== */
-// const TransportCard: React.FC<{
-//   title: string;
-//   count: number;
-//   color: string;
-//   viewAllRoute: string;
-//   data: Transport[];
-//   formatDate: (d: string) => string;
-// }> = ({ title, count, color, viewAllRoute, data, formatDate }) => {
-//   const router = useRouter();
-
-//   return (
-//     <div className="bg-white rounded-xl shadow-md border border-gray-100 h-[320px] flex flex-col">
-//       <div className={`bg-${color}-600 px-5 py-3 flex items-center justify-between`}>
-//         <h2 className="text-white font-semibold text-sm flex items-center gap-2">
-//           {title}
-//           <span className={`bg-${color}-500 text-xs px-2 py-0.5 rounded-full`}>
-//             {count}
-//           </span>
-//         </h2>
-
-//         <button
-//           onClick={() => router.push(viewAllRoute)}
-//           className="text-xs bg-white/20 hover:bg-white/30 text-white px-3 py-1 rounded border border-white/30"
-//         >
-//           View All
-//         </button>
-//       </div>
-
-//       <div className="flex-1 divide-y divide-gray-100 overflow-hidden">
-//         {data.length === 0 ? (
-//           <p className="p-4 text-xs text-gray-400 italic">No records available</p>
-//         ) : (
-//           data.map((item) => (
-//             <TransportItem key={item.id} data={item} formatDate={formatDate} />
-//           ))
-//         )}
-//       </div>
-//     </div>
-//   );
-// };
-
-// /* ===================== ITEM ===================== */
-// const TransportItem: React.FC<{
-//   data: Transport;
-//   formatDate: (d: string) => string;
-// }> = ({ data, formatDate }) => {
-//   return (
-//     <div className="px-4 py-2 text-xs">
-//       <p className="font-semibold text-gray-800">{data.point || 'Unknown Point'}</p>
-//       <p className="text-gray-500">
-//         {formatDate(data.date)} • {data.time || 'TBA'}
-//       </p>
-//     </div>
-//   );
-// };
-
-// export default TransportDashboard;
 "use client";
 
-import React, { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useSelector } from "react-redux";
+import { RootState } from "../../../lib/store";
 import { useTheme, useMediaQuery } from "@mui/material";
+import { TransportDashboardSkeleton } from "../../../components/ui/skeletons/transport-dashboard-skeleton";
 
-// --- Types based on your Prisma Model ---
 interface Guest {
   id: string;
   first_name: string;
@@ -203,182 +20,227 @@ interface Transport {
   time: string | null;
   date: string;
   point: string | null;
-  type: 'Incoming' | 'Outgoing';
+  type: "Incoming" | "Outgoing";
   guests: Guest[];
 }
 
+interface PickupDrop {
+  id: string;
+  pickupPoint?: string;
+  dropPoint?: string;
+  date: string;
+  time: string;
+}
+
 const TransportDashboard: React.FC = () => {
-  const [incomingList, setIncomingList] = useState<Transport[]>([]);
-  const [outgoingList, setOutgoingList] = useState<Transport[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
-  const [error, setError] = useState<string | null>(null);
 
   const router = useRouter();
   const { data: session } = useSession();
+  const selectedEvent = useSelector((state: RootState) => state.event.selectedEvent);
 
-  // ✅ Same responsive logic as GuestPage
+  const [incomingList, setIncomingList] = useState<Transport[]>([]);
+  const [outgoingList, setOutgoingList] = useState<Transport[]>([]);
+  const [pickupList, setPickupList] = useState<PickupDrop[]>([]);
+  const [dropList, setDropList] = useState<PickupDrop[]>([]);
+
+  const [loading, setLoading] = useState<boolean>(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
   const theme = useTheme();
   const isMobileView = useMediaQuery(theme.breakpoints.down("md"));
 
   useEffect(() => {
-    fetchTransports();
-  }, []);
+    if (selectedEvent?.id && session?.accessToken) {
+      fetchTransports();
+    }
+  }, [selectedEvent?.id, session?.accessToken]);
 
   const fetchTransports = async () => {
     try {
       setLoading(true);
-      const response = await fetch(
-        'http://localhost:5000/api/transport/incoming-outgoing',
+
+      /* -------- Incoming / Outgoing -------- */
+
+      const transportRes = await fetch(
+        `${API_BASE_URL}/api/transport/incoming-outgoing?eventId=${selectedEvent?.id}`,
         {
           headers: {
             Authorization: `Bearer ${session?.accessToken}`,
-            "Cache-Control": "no-cache",
           },
         }
       );
 
-      if (!response.ok) {
-        throw new Error('Failed to fetch data');
-      }
+      const transportData: Transport[] = await transportRes.json();
 
-      const data: Transport[] = await response.json();
+      setIncomingList(transportData.filter((t) => t.type === "Incoming"));
+      setOutgoingList(transportData.filter((t) => t.type === "Outgoing"));
 
-      setIncomingList(data.filter((t) => t.type === 'Incoming'));
-      setOutgoingList(data.filter((t) => t.type === 'Outgoing'));
+      /* -------- Pickup -------- */
+
+      const pickupRes = await fetch(
+        `${API_BASE_URL}/api/pickup-drop?eventId=${selectedEvent?.id}&direction=PICKUP`,
+        {
+          headers: {
+            Authorization: `Bearer ${session?.accessToken}`,
+          },
+        }
+      );
+
+      const pickupData = await pickupRes.json();
+      setPickupList(pickupData);
+
+      /* -------- Drop -------- */
+
+      const dropRes = await fetch(
+        `${API_BASE_URL}/api/pickup-drop?eventId=${selectedEvent?.id}&direction=DROP`,
+        {
+          headers: {
+            Authorization: `Bearer ${session?.accessToken}`,
+          },
+        }
+      );
+
+      const dropData = await dropRes.json();
+      setDropList(dropData);
+
     } catch (err) {
       console.error(err);
-      setError('Could not load transport details.');
+      setError("Could not load transport details.");
     } finally {
       setLoading(false);
     }
   };
 
   const formatDate = (dateString: string) => {
-    if (!dateString) return '-';
+    if (!dateString) return "-";
     return new Date(dateString).toLocaleDateString(undefined, {
-      weekday: 'short',
-      month: 'short',
-      day: 'numeric',
+      weekday: "short",
+      month: "short",
+      day: "numeric",
     });
   };
 
-  if (loading) return <div className="p-8 text-center">Loading transports...</div>;
-  if (error) return <div className="p-8 text-center text-red-500">{error}</div>;
+  
+  if (loading) return <TransportDashboardSkeleton />;
+
+  if (error)
+    return <div className="p-8 text-center text-red-500">{error}</div>;
 
   return (
     <div
-      className="min-h-screen bg-[#F4F6F8] transition-all duration-300"
+      className="min-h-screen bg-[#F4F6F8]"
       style={{
         marginLeft: isMobileView ? 0 : "var(--drawer-width, 240px)",
         padding: isMobileView ? "16px" : "32px",
       }}
     >
       <div className="max-w-7xl mx-auto">
+
         <h1 className="text-3xl font-bold text-gray-800 mb-8">
           Transport Dashboard
         </h1>
 
-        {/* 2 x 2 GRID */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
 
-          {/* INCOMING */}
           <TransportCard
             title="✈️ Incoming Arrivals"
             count={incomingList.length}
             color="blue"
-            viewAllRoute="incoming/list"
+            viewAllRoute="/transport/incoming/list"
             data={incomingList.slice(0, 3)}
             formatDate={formatDate}
           />
 
-          {/* OUTGOING */}
           <TransportCard
             title="🚗 Outgoing Departures"
             count={outgoingList.length}
             color="blue"
-            viewAllRoute="outgoing/list"
+            viewAllRoute="/transport/outgoing/list"
             data={outgoingList.slice(0, 3)}
             formatDate={formatDate}
           />
 
-          {/* SCHEDULED PICKUP */}
           <TransportCard
             title="📦 Scheduled Pickup"
-            count={incomingList.length}
+            count={pickupList.length}
             color="green"
-            viewAllRoute="/pickup/list"
-            data={incomingList.slice(0, 3)}
+            viewAllRoute="/transport/pickup/list"
+            data={pickupList.slice(0, 3)}
             formatDate={formatDate}
           />
 
-          {/* SCHEDULED DROP */}
           <TransportCard
             title="📤 Scheduled Drop"
-            count={outgoingList.length}
+            count={dropList.length}
             color="purple"
-            viewAllRoute="/drop/list"
-            data={outgoingList.slice(0, 3)}
+            viewAllRoute="/transport/drop/list"
+            data={dropList.slice(0, 3)}
             formatDate={formatDate}
           />
 
         </div>
+
       </div>
     </div>
   );
 };
 
-/* ===================== REUSABLE CARD ===================== */
-const TransportCard: React.FC<{
-  title: string;
-  count: number;
-  color: string;
-  viewAllRoute: string;
-  data: Transport[];
-  formatDate: (d: string) => string;
-}> = ({ title, count, color, viewAllRoute, data, formatDate }) => {
+const TransportCard: React.FC<any> = ({
+  title,
+  count,
+  color,
+  viewAllRoute,
+  data,
+  formatDate,
+}) => {
+
   const router = useRouter();
 
   return (
     <div className="bg-white rounded-xl shadow-md border border-gray-100 h-[320px] flex flex-col">
-      <div className={`bg-${color}-600 px-5 py-3 flex items-center justify-between`}>
-        <h2 className="text-white font-semibold text-sm flex items-center gap-2">
-          {title}
-          <span className={`bg-${color}-500 text-xs px-2 py-0.5 rounded-full`}>
-            {count}
-          </span>
+
+      <div className={`bg-${color}-600 px-5 py-3 flex justify-between`}>
+
+        <h2 className="text-white text-sm font-semibold">
+          {title} ({count})
         </h2>
 
         <button
           onClick={() => router.push(viewAllRoute)}
-          className="text-xs bg-white/20 hover:bg-white/30 text-white px-3 py-1 rounded border border-white/30"
+          className="text-xs text-white bg-white/20 px-3 py-1 rounded"
         >
           View All
         </button>
+
       </div>
 
-      <div className="flex-1 divide-y divide-gray-100 overflow-hidden">
+      <div className="flex-1 divide-y overflow-hidden">
+
         {data.length === 0 ? (
-          <p className="p-4 text-xs text-gray-400 italic">No records available</p>
+          <p className="p-4 text-xs text-gray-400">No records</p>
         ) : (
-          data.map((item) => (
+          data.map((item: any) => (
             <TransportItem key={item.id} data={item} formatDate={formatDate} />
           ))
         )}
+
       </div>
+
     </div>
   );
 };
 
-/* ===================== ITEM ===================== */
-const TransportItem: React.FC<{
-  data: Transport;
-  formatDate: (d: string) => string;
-}> = ({ data, formatDate }) => {
+const TransportItem = ({ data, formatDate }: any) => {
   return (
     <div className="px-4 py-2 text-xs">
-      <p className="font-semibold text-gray-800">{data.point || 'Unknown Point'}</p>
+      <p className="font-semibold text-gray-800">
+        {data.point || data.pickupPoint || data.dropPoint || "Location"}
+      </p>
+
       <p className="text-gray-500">
-        {formatDate(data.date)} • {data.time || 'TBA'}
+        {formatDate(data.date)} • {data.time || "TBA"}
       </p>
     </div>
   );

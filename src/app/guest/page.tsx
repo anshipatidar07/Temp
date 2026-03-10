@@ -414,11 +414,17 @@ const renderHeaderButtons = () => {
               <option value="Pending">Pending</option>
               <option value="Declined">Declined</option>
             </select>
-            <select className="w-1/2 p-2 border rounded text-sm" value={filterSide || ""} onChange={(e) => setFilterSide(e.target.value as any || null)}>
-              <option value="">All Sides</option>
-              <option value="Bride">Bride</option>
-              <option value="Groom">Groom</option>
-            </select>
+           {selectedEvent?.isWedding && (
+<select
+  className="w-1/2 p-2 border rounded text-sm"
+  value={filterSide || ""}
+  onChange={(e) => setFilterSide(e.target.value as any || null)}
+>
+  <option value="">All Sides</option>
+  <option value="Bride">Bride</option>
+  <option value="Groom">Groom</option>
+</select>
+)}
           </div>
         </div>
 
@@ -527,10 +533,11 @@ const renderHeaderButtons = () => {
               </div>
             )}
           </div>
-          <div className="relative">
-            <button className="inline-flex items-center gap-2 border rounded-md px-4 py-2 bg-white" onClick={() => setIsSideOpen(!isSideOpen)}>
-              {filterSide || "Side"} <ExpandMoreIcon sx={{ fontSize: 16 }} />
-            </button>
+         {selectedEvent?.isWedding && (
+  <div className="relative">
+    <button className="inline-flex items-center gap-2 border rounded-md px-4 py-2 bg-white" onClick={() => setIsSideOpen(!isSideOpen)}>
+      {filterSide || "Side"} <ExpandMoreIcon sx={{ fontSize: 16 }} />
+    </button>
             {isSideOpen && (
               <div className="absolute right-0 mt-2 bg-white border rounded-md shadow-md w-32 z-10">
                 {["Bride", "Groom"].map((side) => (
@@ -540,24 +547,31 @@ const renderHeaderButtons = () => {
               </div>
             )}
           </div>
+         )}
         </div>
-
+         
         {/* Guest Table */}
         <div className="bg-white rounded-lg shadow overflow-hidden">
-          <div className="flex bg-gray-50 py-4 px-6 border-b font-bold text-gray-700">
-            <span style={{ flex: 1.5 }}>Name</span>
-            <span style={{ flex: 1 }}>Side</span>
-            <span style={{ flex: 0.7 }}>RSVP</span>
-            <span style={{ flex: 0.6, textAlign: "right" }}>Actions</span>
-          </div>
+         <div className="flex bg-gray-50 py-4 px-6 border-b font-bold text-gray-700">
+  <span style={{ flex: 1.5 }}>Name</span>
+
+  {selectedEvent?.isWedding && (
+    <span style={{ flex: 1 }}>Side</span>
+  )}
+
+  <span style={{ flex: 0.7 }}>RSVP</span>
+  <span style={{ flex: 0.6, textAlign: "right" }}>Actions</span>
+</div>
           <div className="divide-y">
             {guests.length === 0 ? (
               <div className="p-12 text-center text-gray-500">No guests found.</div>
             ) : (
               guests.map((guest) => (
                 <div key={guest.id} className="flex items-center py-4 px-6 hover:bg-gray-50 transition">
+                  
                   <span style={{ flex: 1.5 }} className="font-medium">{guest.name}</span>
-                  <span style={{ flex: 1 }} className="text-gray-500">{guest.side}</span>
+                
+                  {selectedEvent?.isWedding && <span style={{ flex: 1 }} className="text-gray-500">{guest.side}</span> }
                   <div style={{ flex: 0.7 }}>
                      {/* DISABLED RSVP SELECT */}
                     <Tooltip title={!canWrite ? disabledTooltip : ""}>

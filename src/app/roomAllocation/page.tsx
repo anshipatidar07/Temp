@@ -93,6 +93,7 @@ const RoomAllocationPage = () => {
   // --- AUTH & GLOBAL STATE ---
   const { data: session } = useSession();
   const { selectedEvent } = useSelector((state: RootState) => state.event);
+  const isWedding = selectedEvent?.isWedding;
 
   // ✅ GET PERMISSION STATUS
   const { canWrite } = useAccess();
@@ -906,12 +907,14 @@ const RoomAllocationPage = () => {
                 </select>
                 <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
               </div>
+              {isWedding && (
               <div className="relative flex-1">
                 <select value={sideFilter} onChange={(e) => setSideFilter(e.target.value)} className={`w-full px-3 ${isMobile ? 'py-2 text-sm' : 'py-2'} border border-gray-300 rounded-lg appearance-none bg-white focus:ring-2 focus:ring-blue-500 focus:border-transparent`}>
                   <option>Side</option> <option>Bride</option> <option>Groom</option> <option>Both</option>
                 </select>
                 <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
               </div>
+              )}
             </div>
           </div>
           <div className="flex-1 overflow-y-auto p-4 space-y-2 min-h-0 bg-gray-50/30" style={{ maxHeight: '100%' }}>
@@ -933,7 +936,7 @@ const RoomAllocationPage = () => {
               <div>
                 <p className="small-text font-semibold text-gray-800">{guest.name}</p>
                 <p className="small-text">
-                  {guest.rsvp} • {guest.side}
+                  {guest.rsvp} {isWedding && `• ${guest.side}`}
                 </p>
               </div>
               {/* ✅ VISUAL CUE FOR LOCKED STATE */}
@@ -1160,7 +1163,7 @@ const RoomAllocationPage = () => {
                                                         <Image src={guest.avatar} alt={guest.name} className="w-8 h-8 rounded-full" width={32} height={32} />
                                                         <div>
                                                             <p className="font-semibold text-sm text-gray-800">{guest.name}</p>
-                                                            <p className="small-text">{guest.side} • {guest.rsvp}</p>
+                                                             {guest.rsvp} {isWedding && `• ${guest.side}`}
                                                         </div>
                                                     </div>
                                                 )) : <div className="p-4 text-center text-sm text-gray-500">No matching guests found.</div>}

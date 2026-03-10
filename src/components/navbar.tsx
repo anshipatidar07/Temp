@@ -298,7 +298,7 @@ const defaultNavItems = [
   { text: "Dashboard", icon: <LayoutDashboard size={20} />, path: "/dashboard" },
   { text: "Guests", icon: <Users size={20} />, path: "/guest" },
   { text: "Rooms", icon: <Hotel size={20} />, path: "/roomAllocation" },
-  { text: "Transport", icon: <Car size={20} />, path: "/transport/list" },
+  { text: "Transport", icon: <Car size={20} />, path: "/transport/show" },
 ];
 
 export default function Navbar(props: any) {

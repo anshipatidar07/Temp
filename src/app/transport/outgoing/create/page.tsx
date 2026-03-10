@@ -1,55 +1,63 @@
-
 // "use client";
 
-// import React, { useState, useEffect } from "react";
+// import React, { useState, useEffect, useRef } from "react";
 // import { useRouter } from "next/navigation";
 // import { useSession } from "next-auth/react";
 // import { useSelector } from "react-redux";
-// import { withAuth } from "../../../../../src/components/withAuth"; 
-// import { RootState } from "../../../../lib/store"; 
+// import { withAuth } from "../../../../../src/components/withAuth";
+// import { RootState } from "../../../../lib/store";
+// import { EditIncomingSkeleton } from "../../../../components/ui/skeletons/edit-incoming-skeleton";
 
 // interface Guest {
 //   id: string;
 //   first_name: string;
 //   last_name: string;
 //   phoneNo: string | null;
-//   name?: string; 
+//   name?: string;
 //   surname?: string;
 // }
 
 // function CreateOutgoingPage() {
 //   const router = useRouter();
 //   const { data: session } = useSession();
-  
 //   const selectedEvent = useSelector((state: RootState) => state.event.selectedEvent);
 //   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
-//   // --- Form State ---
 //   const [point, setPoint] = useState("");
 //   const [date, setDate] = useState("");
 //   const [time, setTime] = useState("");
-//   const [method, setMethod] = useState(""); // ✅ ADDED
+//   const [method, setMethod] = useState("");
 //   const [selectedGuestIds, setSelectedGuestIds] = useState<string[]>([]);
-  
-//   // --- Data State ---
 //   const [guests, setGuests] = useState<Guest[]>([]);
 //   const [loading, setLoading] = useState(false);
 //   const [submitting, setSubmitting] = useState(false);
 //   const [error, setError] = useState<string | null>(null);
 
+//   // Dropdown states (same as incoming)
+//   const [isGuestDropdownOpen, setIsGuestDropdownOpen] = useState(false);
+//   const [guestSearch, setGuestSearch] = useState("");
+//   const dropdownRef = useRef<HTMLDivElement>(null);
+
+//   // Close dropdown on outside click
+//   useEffect(() => {
+//     const handleClickOutside = (event: any) => {
+//       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+//         setIsGuestDropdownOpen(false);
+//       }
+//     };
+//     document.addEventListener("mousedown", handleClickOutside);
+//     return () => document.removeEventListener("mousedown", handleClickOutside);
+//   }, []);
+
 //   useEffect(() => {
 //     const fetchGuests = async () => {
-//       if (!selectedEvent?.id || !session?.accessToken) {
-//         return;
-//       }
+//       if (!selectedEvent?.id || !session?.accessToken) return;
 
 //       try {
 //         setLoading(true);
-        
 //         const res = await fetch(
 //           `${API_BASE_URL}/api/eventguest/event/${selectedEvent.id}`,
 //           {
-//             method: "GET",
 //             headers: {
 //               "Content-Type": "application/json",
 //               Authorization: `Bearer ${session.accessToken}`,
@@ -57,15 +65,10 @@
 //           }
 //         );
 
-//         if (!res.ok) {
-//           throw new Error("Failed to load guests");
-//         }
+//         if (!res.ok) throw new Error("Failed to load guests");
 
 //         const data = await res.json();
-        
-//         let guestList = data;
-//         if (data.data) guestList = data.data;
-//         if (data.guests) guestList = data.guests;
+//         const guestList = data.data || data.guests || data;
 
 //         if (Array.isArray(guestList)) {
 //           const mappedGuests = guestList.map((g: any) => ({
@@ -76,58 +79,48 @@
 //           }));
 //           setGuests(mappedGuests);
 //         }
-
-//       } catch (err: any) {
+//       } catch (err) {
 //         console.error(err);
-//         setError("Could not load guest list for this event.");
+//         setError("Could not load guest list.");
 //       } finally {
 //         setLoading(false);
 //       }
 //     };
 
 //     fetchGuests();
-//   }, [selectedEvent?.id, session?.accessToken, API_BASE_URL]);
+//   }, [selectedEvent?.id, session?.accessToken]);
 
-//   const handleGuestChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-//     const selectedId = e.target.value;
-//     if (!selectedId) return;
-//     if (!selectedGuestIds.includes(selectedId)) {
-//       setSelectedGuestIds([...selectedGuestIds, selectedId]);
-//     }
-//   };
-
-//   const removeGuest = (idToRemove: string) => {
-//     setSelectedGuestIds(selectedGuestIds.filter(id => id !== idToRemove));
+//   const removeGuest = (id: string) => {
+//     setSelectedGuestIds(selectedGuestIds.filter((g) => g !== id));
 //   };
 
 //   const handleSubmit = async (e: React.FormEvent) => {
 //     e.preventDefault();
-//     if (!selectedEvent?.id) {
-//       setError("No event selected.");
-//       return;
-//     }
+//     if (!selectedEvent?.id) return;
 
 //     setSubmitting(true);
 //     setError(null);
 
 //     try {
 //       const payload = {
-//         type: "Outgoing",
-//         method, // ✅ ADDED
+//         type: "Outgoing", // ✅ Only difference
+//         method,
 //         point,
-//         date, 
+//         date,
 //         time,
 //         guestIds: selectedGuestIds
 //       };
 
-//       const res = await fetch(`${API_BASE_URL}/api/transport/incoming-outgoing/create`, {
-//         method: "POST",
-//         headers: { 
-//           "Content-Type": "application/json",
-//           Authorization: `Bearer ${session?.accessToken || ""}`,
-//         },
-//         body: JSON.stringify(payload),
-//       });
+//       const res = await fetch(
+//         `${API_BASE_URL}/api/transport/incoming-outgoing/create/${selectedEvent?.id}`,        {
+//           method: "POST",
+//           headers: {
+//             "Content-Type": "application/json",
+//             Authorization: `Bearer ${session?.accessToken || ""}`,
+//           },
+//           body: JSON.stringify(payload),
+//         }
+//       );
 
 //       if (!res.ok) {
 //         const errData = await res.json();
@@ -135,34 +128,41 @@
 //       }
 
 //       router.push("/transport/show");
-
 //     } catch (err: any) {
-//       console.error(err);
 //       setError(err.message);
 //       setSubmitting(false);
 //     }
 //   };
 
+//   const filteredGuests = guests
+//     .filter((g) =>
+//       `${g.first_name} ${g.last_name}`
+//         .toLowerCase()
+//         .includes(guestSearch.toLowerCase())
+//     )
+//     .filter((g) => !selectedGuestIds.includes(g.id));
+//     if (loading) return <EditIncomingSkeleton />;
+
 //   return (
 //     <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-6">
-//       <div className="bg-white rounded-xl shadow-lg w-full max-w-lg overflow-hidden border border-gray-100">
-        
+//       <div className="bg-white rounded-xl shadow-lg w-full max-w-lg border border-gray-100">
+
 //         <div className="bg-blue-600 px-6 py-4">
-//           <h1 className="text-xl font-bold text-white">✈️ Schedule Outgoing Departures</h1>
+//           <h1 className="text-xl font-bold text-white">✈️ Schedule Outgoing Departure</h1>
 //           <p className="text-blue-100 text-sm">
 //             For Event: {selectedEvent?.name || "Loading..."}
 //           </p>
 //         </div>
 
 //         <form onSubmit={handleSubmit} className="p-6 space-y-5">
-          
+
 //           {error && (
 //             <div className="bg-red-50 text-red-600 text-sm p-3 rounded-lg border border-red-100">
 //               {error}
 //             </div>
 //           )}
 
-//           {/* ✅ Transport Method Added */}
+//           {/* Transport Method */}
 //           <div>
 //             <label className="block text-sm font-medium text-gray-700 mb-1">
 //               Transport Method
@@ -171,7 +171,7 @@
 //               required
 //               value={method}
 //               onChange={(e) => setMethod(e.target.value)}
-//               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
+//               className="w-full px-4 py-2 border border-gray-300 rounded-lg"
 //             >
 //               <option value="">Select method</option>
 //               <option value="TRAIN">🚆 Train</option>
@@ -181,108 +181,125 @@
 //             </select>
 //           </div>
 
-//           <div>
-//             <label className="block text-sm font-medium text-gray-700 mb-1">
-//               Arrival Point / Terminal
-//             </label>
+//           {/* Departure Point */}
+//           <input
+//             required
+//             type="text"
+//             placeholder="Departure Point"
+//             value={point}
+//             onChange={(e) => setPoint(e.target.value)}
+//             className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+//           />
+
+//           {/* Date & Time */}
+//           <div className="grid grid-cols-2 gap-4">
 //             <input
 //               required
-//               type="text"
-//               placeholder="e.g. Mumbai Airport T2"
-//               value={point}
-//               onChange={(e) => setPoint(e.target.value)}
-//               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
+//               type="date"
+//               value={date}
+//               onChange={(e) => setDate(e.target.value)}
+//               className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+//             />
+//             <input
+//               required
+//               type="time"
+//               value={time}
+//               onChange={(e) => setTime(e.target.value)}
+//               className="w-full px-4 py-2 border border-gray-300 rounded-lg"
 //             />
 //           </div>
 
-//           <div className="grid grid-cols-2 gap-4">
-//             <div>
-//               <label className="block text-sm font-medium text-gray-700 mb-1">Date</label>
-//               <input
-//                 required
-//                 type="date"
-//                 value={date}
-//                 onChange={(e) => setDate(e.target.value)}
-//                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
-//               />
-//             </div>
-//             <div>
-//               <label className="block text-sm font-medium text-gray-700 mb-1">Time</label>
-//               <input
-//                 required
-//                 type="time"
-//                 value={time}
-//                 onChange={(e) => setTime(e.target.value)}
-//                 className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none"
-//               />
-//             </div>
-//           </div>
-
-//           {/* Guest Selection */}
-//           <div>
+//           {/* Searchable Guest Dropdown (same as incoming) */}
+//           <div className="relative" ref={dropdownRef}>
 //             <label className="block text-sm font-medium text-gray-700 mb-1">
-//               Select Guests ({guests.length} available)
+//               Select Guests
 //             </label>
-//             <select
-//               onChange={handleGuestChange}
-//               disabled={loading || guests.length === 0}
-//               className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none bg-white"
-//               defaultValue=""
-//             >
-//               <option value="" disabled>
-//                 {loading ? "Loading guests..." : "Select a guest..."}
-//               </option>
-//               {guests.map((guest) => (
-//                 <option key={guest.id} value={guest.id}>
-//                   {guest.first_name} {guest.last_name}
-//                 </option>
-//               ))}
-//             </select>
-//             {guests.length === 0 && !loading && (
-//                <p className="text-xs text-orange-500 mt-1">No guests found for this event.</p>
-//             )}
-//           </div>
 
-//           {/* Selected Guests Tags */}
-//           <div className="min-h-[40px]">
-//             {selectedGuestIds.length > 0 ? (
-//               <div className="flex flex-wrap gap-2 mt-2">
-//                 {selectedGuestIds.map((id) => {
+//             <div
+//               onClick={() => setIsGuestDropdownOpen(!isGuestDropdownOpen)}
+//               className="flex flex-wrap gap-2 p-2 min-h-[42px] border border-gray-300 rounded-lg bg-white cursor-pointer"
+//             >
+//               {selectedGuestIds.length > 0 ? (
+//                 selectedGuestIds.map((id) => {
 //                   const guest = guests.find((g) => g.id === id);
 //                   return (
 //                     <span
 //                       key={id}
-//                       className="inline-flex items-center px-3 py-1 rounded-full text-sm bg-blue-50 text-blue-700 border border-blue-200"
+//                       className="flex items-center gap-1 bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-sm"
 //                     >
 //                       {guest?.first_name} {guest?.last_name}
 //                       <button
 //                         type="button"
-//                         onClick={() => removeGuest(id)}
-//                         className="ml-2 text-blue-400 hover:text-blue-900 font-bold"
+//                         onClick={(e) => {
+//                           e.stopPropagation();
+//                           removeGuest(id);
+//                         }}
 //                       >
 //                         ×
 //                       </button>
 //                     </span>
 //                   );
-//                 })}
+//                 })
+//               ) : (
+//                 <span className="text-gray-400 text-sm">Select guests...</span>
+//               )}
+//             </div>
+
+//             {isGuestDropdownOpen && (
+//               <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 flex flex-col">
+//                 <div className="p-2 border-b">
+//                   <input
+//                     type="text"
+//                     placeholder="Search guest..."
+//                     value={guestSearch}
+//                     onChange={(e) => setGuestSearch(e.target.value)}
+//                     className="w-full px-3 py-1.5 text-sm border rounded-md"
+//                   />
+//                 </div>
+
+//                 <div className="overflow-y-auto">
+//                   {filteredGuests.length > 0 ? (
+//                     filteredGuests.map((guest) => (
+//                       <div
+//                         key={guest.id}
+//                         onClick={() => {
+//                           setSelectedGuestIds([...selectedGuestIds, guest.id]);
+//                           setGuestSearch("");
+//                         }}
+//                         className="p-3 cursor-pointer hover:bg-gray-100"
+//                       >
+//                         <p className="font-semibold text-sm">
+//                           {guest.first_name} {guest.last_name}
+//                         </p>
+//                         {guest.phoneNo && (
+//                           <p className="text-xs text-gray-500">
+//                             {guest.phoneNo}
+//                           </p>
+//                         )}
+//                       </div>
+//                     ))
+//                   ) : (
+//                     <div className="p-3 text-center text-sm text-gray-500">
+//                       No matching guests
+//                     </div>
+//                   )}
+//                 </div>
 //               </div>
-//             ) : (
-//               <p className="text-sm text-gray-400 mt-1 italic">No guests added yet.</p>
 //             )}
 //           </div>
 
-//           <div className="pt-4 flex items-center justify-end gap-3">
+//           <div className="pt-4 flex justify-end gap-3">
 //             <button
 //               type="button"
 //               onClick={() => router.back()}
-//               className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-800"
+//               className="px-4 py-2 text-gray-600"
 //             >
 //               Cancel
 //             </button>
 //             <button
 //               type="submit"
 //               disabled={submitting}
-//               className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold shadow-md transition-all disabled:opacity-50"
+//               className="px-6 py-2 bg-blue-600 text-white rounded-lg"
 //             >
 //               {submitting ? "Creating..." : "Create Schedule"}
 //             </button>
@@ -304,6 +321,11 @@ import { useSession } from "next-auth/react";
 import { useSelector } from "react-redux";
 import { withAuth } from "../../../../../src/components/withAuth";
 import { RootState } from "../../../../lib/store";
+import { EditIncomingSkeleton } from "../../../../components/ui/skeletons/edit-incoming-skeleton";
+import { Lock } from "lucide-react";
+import { Tooltip } from "@mui/material";
+// ✅ RBAC
+import { useAccess } from "../../../../hooks/useAccess";
 
 interface Guest {
   id: string;
@@ -320,6 +342,10 @@ function CreateOutgoingPage() {
   const selectedEvent = useSelector((state: RootState) => state.event.selectedEvent);
   const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
+  // ✅ RBAC
+  const { canWrite } = useAccess();
+  const disabledTooltip = "You need 'Write' access to perform this action.";
+
   const [point, setPoint] = useState("");
   const [date, setDate] = useState("");
   const [time, setTime] = useState("");
@@ -330,7 +356,6 @@ function CreateOutgoingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Dropdown states (same as incoming)
   const [isGuestDropdownOpen, setIsGuestDropdownOpen] = useState(false);
   const [guestSearch, setGuestSearch] = useState("");
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -368,13 +393,14 @@ function CreateOutgoingPage() {
         const guestList = data.data || data.guests || data;
 
         if (Array.isArray(guestList)) {
-          const mappedGuests = guestList.map((g: any) => ({
-            id: g._id || g.id,
-            first_name: g.first_name || g.name || "Unknown",
-            last_name: g.last_name || g.surname || "",
-            phoneNo: g.phoneNo || ""
-          }));
-          setGuests(mappedGuests);
+          setGuests(
+            guestList.map((g: any) => ({
+              id: g._id || g.id,
+              first_name: g.first_name || g.name || "Unknown",
+              last_name: g.last_name || g.surname || "",
+              phoneNo: g.phoneNo || "",
+            }))
+          );
         }
       } catch (err) {
         console.error(err);
@@ -393,6 +419,9 @@ function CreateOutgoingPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // ✅ Guard: block submit if no write access
+    if (!canWrite) return;
     if (!selectedEvent?.id) return;
 
     setSubmitting(true);
@@ -400,16 +429,16 @@ function CreateOutgoingPage() {
 
     try {
       const payload = {
-        type: "Outgoing", // ✅ Only difference
+        type: "Outgoing",
         method,
         point,
         date,
         time,
-        guestIds: selectedGuestIds
+        guestIds: selectedGuestIds,
       };
 
       const res = await fetch(
-        `${API_BASE_URL}/api/transport/incoming-outgoing/create`,
+        `${API_BASE_URL}/api/transport/incoming-outgoing/create/${selectedEvent?.id}`,
         {
           method: "POST",
           headers: {
@@ -440,6 +469,8 @@ function CreateOutgoingPage() {
     )
     .filter((g) => !selectedGuestIds.includes(g.id));
 
+  if (loading) return <EditIncomingSkeleton />;
+
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-6">
       <div className="bg-white rounded-xl shadow-lg w-full max-w-lg border border-gray-100">
@@ -450,6 +481,14 @@ function CreateOutgoingPage() {
             For Event: {selectedEvent?.name || "Loading..."}
           </p>
         </div>
+
+        {/* ✅ RBAC: Read-only banner */}
+        {!canWrite && (
+          <div className="mx-6 mt-4 flex items-center gap-2 bg-yellow-50 border border-yellow-200 text-yellow-700 text-sm px-4 py-3 rounded-lg">
+            <Lock size={16} className="shrink-0" />
+            <span>You have read-only access. Creating a schedule is disabled.</span>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="p-6 space-y-5">
 
@@ -468,7 +507,10 @@ function CreateOutgoingPage() {
               required
               value={method}
               onChange={(e) => setMethod(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+              disabled={!canWrite}
+              className={`w-full px-4 py-2 border border-gray-300 rounded-lg ${
+                !canWrite ? "bg-gray-100 text-gray-400 cursor-not-allowed" : ""
+              }`}
             >
               <option value="">Select method</option>
               <option value="TRAIN">🚆 Train</option>
@@ -485,7 +527,10 @@ function CreateOutgoingPage() {
             placeholder="Departure Point"
             value={point}
             onChange={(e) => setPoint(e.target.value)}
-            className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+            disabled={!canWrite}
+            className={`w-full px-4 py-2 border border-gray-300 rounded-lg ${
+              !canWrite ? "bg-gray-100 text-gray-400 cursor-not-allowed" : ""
+            }`}
           />
 
           {/* Date & Time */}
@@ -495,26 +540,34 @@ function CreateOutgoingPage() {
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+              disabled={!canWrite}
+              className={`w-full px-4 py-2 border border-gray-300 rounded-lg ${
+                !canWrite ? "bg-gray-100 text-gray-400 cursor-not-allowed" : ""
+              }`}
             />
             <input
               required
               type="time"
               value={time}
               onChange={(e) => setTime(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg"
+              disabled={!canWrite}
+              className={`w-full px-4 py-2 border border-gray-300 rounded-lg ${
+                !canWrite ? "bg-gray-100 text-gray-400 cursor-not-allowed" : ""
+              }`}
             />
           </div>
 
-          {/* Searchable Guest Dropdown (same as incoming) */}
+          {/* Guest Dropdown */}
           <div className="relative" ref={dropdownRef}>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Select Guests
             </label>
 
             <div
-              onClick={() => setIsGuestDropdownOpen(!isGuestDropdownOpen)}
-              className="flex flex-wrap gap-2 p-2 min-h-[42px] border border-gray-300 rounded-lg bg-white cursor-pointer"
+              onClick={() => canWrite && setIsGuestDropdownOpen(!isGuestDropdownOpen)}
+              className={`flex flex-wrap gap-2 p-2 min-h-[42px] border border-gray-300 rounded-lg bg-white ${
+                canWrite ? "cursor-pointer" : "cursor-not-allowed bg-gray-100"
+              }`}
             >
               {selectedGuestIds.length > 0 ? (
                 selectedGuestIds.map((id) => {
@@ -525,15 +578,18 @@ function CreateOutgoingPage() {
                       className="flex items-center gap-1 bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-sm"
                     >
                       {guest?.first_name} {guest?.last_name}
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          removeGuest(id);
-                        }}
-                      >
-                        ×
-                      </button>
+                      {/* ✅ Only show remove button if canWrite */}
+                      {canWrite && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeGuest(id);
+                          }}
+                        >
+                          ×
+                        </button>
+                      )}
                     </span>
                   );
                 })
@@ -542,7 +598,7 @@ function CreateOutgoingPage() {
               )}
             </div>
 
-            {isGuestDropdownOpen && (
+            {isGuestDropdownOpen && canWrite && (
               <div className="absolute z-10 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 flex flex-col">
                 <div className="p-2 border-b">
                   <input
@@ -569,9 +625,7 @@ function CreateOutgoingPage() {
                           {guest.first_name} {guest.last_name}
                         </p>
                         {guest.phoneNo && (
-                          <p className="text-xs text-gray-500">
-                            {guest.phoneNo}
-                          </p>
+                          <p className="text-xs text-gray-500">{guest.phoneNo}</p>
                         )}
                       </div>
                     ))
@@ -586,20 +640,31 @@ function CreateOutgoingPage() {
           </div>
 
           <div className="pt-4 flex justify-end gap-3">
+            {/* Cancel — always accessible */}
             <button
               type="button"
               onClick={() => router.back()}
-              className="px-4 py-2 text-gray-600"
+              className="px-4 py-2 text-sm font-medium text-gray-600 rounded-md hover:bg-gray-100 transition-colors"
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="px-6 py-2 bg-blue-600 text-white rounded-lg"
-            >
-              {submitting ? "Creating..." : "Create Schedule"}
-            </button>
+
+            {/* ✅ RBAC: Locked vs Active — dashboard-matched style */}
+            {canWrite ? (
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm font-medium shadow-sm transition-colors disabled:opacity-60"
+              >
+                {submitting ? "Creating..." : "Create Schedule"}
+              </button>
+            ) : (
+              <Tooltip title={disabledTooltip}>
+                <div className="px-4 py-2 bg-gray-300 text-gray-500 rounded-md text-sm font-medium shadow-sm cursor-not-allowed inline-flex items-center gap-2 select-none">
+                  <Lock size={16} /> Create Schedule
+                </div>
+              </Tooltip>
+            )}
           </div>
 
         </form>

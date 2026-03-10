@@ -675,6 +675,7 @@ const EventDetailsView = () => {
         id: updatedEvent.id,
         name: updatedEvent.name,
         description: updatedEvent.description,
+        isWedding: updatedEvent.isWedding
       }));
       setIsEditing(false);
     } catch (err: any) {

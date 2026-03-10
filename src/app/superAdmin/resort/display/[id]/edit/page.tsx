@@ -151,10 +151,14 @@ const EditResortPage: React.FC = () => {
             smoking_policy: pol.smoking_policy ?? "",
             guest_policy: pol.guest_policy ?? "",
           });
-          const addPol = pol.additional_policies as Record<string, string> | undefined;
+          const addPol = pol.additional_policies as unknown as Record<string, string> | undefined;
+
           if (addPol && typeof addPol === "object") {
             setAdditionalPolicies(
-              Object.entries(addPol).map(([key, value]) => ({ key, value: String(value) }))
+              Object.entries(addPol).map(([key, value]) => ({
+                key,
+                value: String(value),
+              }))
             );
           }
         }
